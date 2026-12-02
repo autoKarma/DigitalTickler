@@ -11,7 +11,7 @@
 **Close Part 1.4:** the user reviews the style-guide screenshots (`screenshots/<project>/styleguide*.png`, or `#/styleguide` in the app). Apply any requested changes. On approval, tick 1.4 and open the Phase 1 PR (see the 1.2 and 1.3 notes for what the PR description must include). Then **Phase 2, Part 2.1 — Data model**, on a new branch `phase-02-domain-core`, once the Phase 1 PR is merged.
 
 ## Open questions for the user
-- Do the style guide and the default pastel colors (D-037) look right? Approval closes Phase 1.
+- The default colors are approved. Does the revised style guide (card box, tab stack, selected tab, toast, icon) look right? Approval closes Phase 1.
 
 ## Part checklist
 
@@ -92,7 +92,8 @@
   - `src/ui/theme/theme.ts`: `createTheme(settings)` turns settings into swatches. `themeCssVars` turns the theme into CSS variables. `swatchVars` sets the local `--swatch-*` variables.
   - `ThemeProvider` sets the variables on `<html>`. `useTheme()` is in `useTheme.ts`.
   - When Settings arrives (Phase 7), pass its colors and handwriting flag as `ThemeProvider settings`.
-- **Components:** `IndexCard` (`fill` for 2–3 slot cards), `TabDivider`, `MiniCard` (`underneath` stacks), `MiniCardBox` (empty or full, samples ≤ 8 edges), `CardSlotGrid`/`CardSlot`, `Button`, `Toast`/`ToastRegion`, and icons. They are purely presentational and take colors from the theme by category id.
+- **Review round 1 (user feedback):** the user kept the colors. Since then, the tab stack runs back to front, the selected tab is raised and outlined (D-042), the card box is a 45° miniature of the user's box (D-041), the icon was redrawn to match (D-043), and the toast is cream (D-044).
+- **Components:** `IndexCard` (`fill` for 2–3 slot cards), `TabDivider`, `MiniCard` (`underneath` stacks), `MiniCardBox` (`sections` front to back; geometry in `layout.ts`), `CardSlotGrid`/`CardSlot`, `Button`, `Toast`/`ToastRegion`, and icons. They are purely presentational and take colors from the theme by category id.
 - **Motion:** `src/ui/motion/`, covering `MotionCard` (`state` resting, lifted or filed, `fileTo`, `layoutId` for miniaturize) and the presets. Reduced motion is respected (D-038).
 - **Style guide:** at `#/styleguide`, lazy-loaded from `src/features/styleguide/`. The home placeholder links to it. The metrics strip shown there is a stand-in. Build the real one in 4.2 inside the `IndexCard` `metrics` slot.
 - **Install look:** colors and the icon now come from the tokens (D-037). `npm run icons` was re-run.

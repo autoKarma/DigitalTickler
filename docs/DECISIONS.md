@@ -114,3 +114,16 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Pencil:** it is 28px visually, with an invisible 44px tap target.
 - **Slot grid:** `CardSlotGrid` uses 2 columns on phones, 3 from 640px and 4 from 960px of container width. Row height equals one card height. Empty slots are dashed.
 - **Style guide metrics:** the metrics shown are a stand-in; the real metrics strip is Phase 4.
+
+**D-041 · 2026-12-02 · 1.4 · user** — The mini card box is a miniature of the user's own box, seen from the front and about 45° above.
+- **What it shows:** the box, the dividers with staggered tabs (left to right from the front, 5 positions by default), and card edges behind each divider. A tab's depth shows roughly how many cards it holds. The cards drawn per tab are capped (the depth still counts every card), and an overfull box squeezes to fit.
+- **Order:** front to back follows the user's tab order: days (pink) at the front, then future tabs (blue), then the archive (purple).
+- **Where it lives:** the geometry is a pure, tested function (`src/ui/MiniCardBox/layout.ts`), drawn as SVG. Tab names appear from 240px wide.
+- **Reuse:** the same component with one section is used for the "This week" icon. That icon's look gets another pass when the Today view is built (3.4).
+- **Supersedes:** the 1.4 first draft, which had flat card edges in a box.
+
+**D-042 · 2026-12-02 · 1.4 · user** — The open/selected tab divider is raised (6px) and outlined all the way round, tab and body, in its darker shade, with a bold label. This replaces the first draft's underline. The style guide's divider stack is reversed, so the back of the box (Archive) is at the top and the front (the days) at the bottom, matching a real box.
+
+**D-043 · 2026-12-02 · 1.4 · user** — The home-screen icon is static: browsers fix it at install time, so it can't show the user's live box. It is drawn with the same 45° geometry as the mini card box, with pink day tabs in front, then blue, then purple at the back. The live miniature of the user's box is the in-app `MiniCardBox`.
+
+**D-044 · 2026-12-02 · 1.4 · user** — Toasts are gentler: a cream card (surface color) with normal ink text, a thin edge and a soft shadow. This replaces the dark toast. The unused `inverse` colors were removed.
