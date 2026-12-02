@@ -1,0 +1,28 @@
+.box {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+}
+
+button.box {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+}
+
+.svg {
+  display: block;
+  height: auto;
+  overflow: visible;
+}
+
+.tabText {
+  font-family: var(--font-sans);
+  font-weight: 600;
+}

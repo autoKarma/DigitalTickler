@@ -1,0 +1,77 @@
+import { useId, type ReactNode } from 'react';
+import { PencilIcon } from '@ui/icons/icons';
+import { categorySwatch, swatchVars } from '@ui/theme/theme';
+import { useTheme } from '@ui/theme/useTheme';
+import styles from './IndexCard.module.css';
+
+export interface IndexCardProps {
+  /** Category id (built-in or custom); picks the card color from the theme. */
+  categoryId: string;
+  /** Category name shown in the top-left corner. */
+  categoryLabel: string;
+  /** Optional zone or other grouping, shown under the category. */
+  zone?: string | undefined;
+  title: string;
+  /** Notes / details area (free text and checklists). Blank by default. */
+  children?: ReactNode;
+  /** Metrics strip content for the bottom fifth. */
+  metrics?: ReactNode;
+  /** When set, the card is "finished" and shows the pencil (edit) button. */
+  onEdit?: (() => void) | undefined;
+  headingLevel?: 2 | 3 | 4;
+  /** Stretch to the height of the parent (a 2- or 3-slot card) instead of keeping 3×5. */
+  fill?: boolean;
+  className?: string | undefined;
+}
+
+/** A 3×5 index card (WL 7.4). Purely presentational. */
+export function IndexCard({
+  categoryId,
+  categoryLabel,
+  zone,
+  title,
+  children,
+  metrics,
+  onEdit,
+  headingLevel = 3,
+  fill = false,
+  className,
+}: IndexCardProps) {
+  const theme = useTheme();
+  const titleId = useId();
+  const Heading = `h${String(headingLevel)}` as 'h3';
+  const classes = [styles.card, fill ? styles.fill : '', className ?? ''].filter(Boolean).join(' ');
+
+  return (
+    <article
+      className={classes}
+      style={swatchVars(categorySwatch(theme, categoryId))}
+      aria-labelledby={titleId}
+      data-category={categoryId}
+    >
+      <div className={styles.inner}>
+        <div className={styles.top}>
+          <div className={styles.corner}>
+            <span className={styles.category}>{categoryLabel}</span>
+            {zone !== undefined && zone !== '' && <span className={styles.zone}>{zone}</span>}
+          </div>
+          {onEdit !== undefined && (
+            <button
+              type="button"
+              className={styles.edit}
+              onClick={onEdit}
+              aria-label={`Edit ${title}`}
+            >
+              <PencilIcon size="1.15em" />
+            </button>
+          )}
+          <Heading id={titleId} className={styles.title}>
+            {title}
+          </Heading>
+        </div>
+        <div className={styles.notes}>{children}</div>
+        <div className={styles.metrics}>{metrics}</div>
+      </div>
+    </article>
+  );
+}

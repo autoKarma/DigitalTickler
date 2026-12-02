@@ -88,15 +88,19 @@ Every part ships its tests in the same part. A part is not done without them.
 
 ## 10. Commands
 
-_Filled in by part 1.1. Until then there is no app code._
+Node 22 (see `.nvmrc`), npm.
 
 | Task | Command |
 |---|---|
-| Install | _tbd_ |
-| Dev server | _tbd_ |
-| Unit/integration tests | _tbd_ |
-| Coverage | _tbd_ |
-| E2E | _tbd_ |
-| Lint / typecheck | _tbd_ |
-| Build | _tbd_ |
-| Full local check | _tbd_ |
+| Install | `npm ci` |
+| Dev server | `npm run dev` (http://localhost:5173) |
+| Unit/integration tests | `npm test` (watch mode: `npm run test:watch`) |
+| Coverage | `npm run test:coverage` (fails below the D-016 thresholds; HTML report in `coverage/`) |
+| E2E | `npm run test:e2e` (builds, serves the preview on :4173, runs `phone` + `desktop`; one project: `-- --project=phone`; debug: `-- --trace on`). Report: `npm run test:e2e:report`. Screenshots in `screenshots/<project>/`. In the cloud container use the pre-installed Chromium; don't run `playwright install`. |
+| Lint / typecheck | `npm run lint` / `npm run typecheck` |
+| Format | `npm run format` (check only: `npm run format:check`) |
+| Build | `npm run build` (output in `dist/`; serve with `npm run preview`) |
+| Icons | `npm run icons` (regenerates the PNG icons in `public/icons/` from `icon.svg`; commit the results) |
+| Full local check | `npm run check && npm run test:e2e` (`check` = format check, lint, typecheck, tests with coverage, build) |
+| CI | `.github/workflows/ci.yml` runs the same on every push and on PRs to `main`; artifacts: coverage, Playwright report, screenshots. |
+| Deploy | `.github/workflows/deploy.yml` builds with `BASE_PATH=<repo>` and publishes to GitHub Pages on every push to `main` (needs Settings → Pages → Source "GitHub Actions"). Local Pages-style build: `BASE_PATH=DigitalTickler npm run build`. |

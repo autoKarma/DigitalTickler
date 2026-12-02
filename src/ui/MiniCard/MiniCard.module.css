@@ -1,0 +1,46 @@
+.mini {
+  position: relative;
+  display: inline-block;
+  width: var(--mini-width, 72px);
+  aspect-ratio: var(--card-aspect);
+  flex: none;
+}
+
+.face,
+.under {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-mini);
+  border: 1px solid var(--swatch-edge);
+  background: var(--swatch-paper);
+  color: var(--swatch-ink);
+  box-shadow: var(--shadow-mini);
+}
+
+.under {
+  /* Each card underneath peeks out a little lower and to the right. */
+  transform: translate(calc(var(--depth) * 3px), calc(var(--depth) * 3px));
+}
+
+.face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+  font-family: var(--font-card);
+  font-size: calc(var(--mini-width, 72px) * 0.13);
+  line-height: 1.1;
+  text-align: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+button.mini {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  /* Keep a 44px tap target around small minis. */
+  min-height: 44px;
+  min-width: 44px;
+}

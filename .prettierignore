@@ -1,0 +1,9 @@
+dist
+coverage
+playwright-report
+test-results
+package-lock.json
+
+# Project docs are hand-written Markdown; keep them out of auto-formatting.
+*.md
+screenshots

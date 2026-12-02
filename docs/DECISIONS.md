@@ -43,3 +43,98 @@ Newest at the bottom. Format: **ID · date · part · decided by** — decision.
 **D-016 · 2026-12-02 · 0.1 · Claude** — Coverage thresholds: `src/domain` ≥ 90%, overall ≥ 75%.
 
 **D-017 · 2026-12-02 · 0.1 · Claude** — Bootstrapped `main` with one commit (README + .gitignore) because the repo was empty and a PR needs a base branch. No other direct pushes to `main`.
+
+**D-018 · 2026-12-02 · 1.1 · Claude** — Toolchain versions: React 18.3 (per D-015/CLAUDE.md), Vite 8, Vitest 5 with `@vitest/coverage-v8`, jsdom, React Testing Library 16 + jest-dom + user-event, TypeScript 6.0, ESLint 9 (flat config) with typescript-eslint (strict + stylistic, type-checked), eslint-plugin-react-hooks, eslint-plugin-react-refresh, eslint-plugin-jsx-a11y, eslint-config-prettier, Prettier 3.
+*Latest stable releases that fit together. ESLint stays on 9 because jsx-a11y does not support ESLint 10 yet; TypeScript stays on 6.0 because typescript-eslint supports < 6.1. Revisit when those plugins catch up.*
+
+**D-019 · 2026-12-02 · 1.1 · Claude** — Path aliases (`@app`, `@data`, `@domain`, `@features`, `@state`, `@ui`) are defined once in `tsconfig.app.json`; Vite reads them with its built-in `resolve.tsconfigPaths`, so there is no separate alias list or plugin.
+*One source of truth, no extra dependency.*
+
+**D-020 · 2026-12-02 · 1.1 · Claude** — ESLint enforces the layering rule: files in `src/domain` may not import React, Dexie, Zustand or the other app layers, and may not call `new Date()` / `Date.now()`. The only exception is `src/domain/clock.ts`, which defines `Clock`, `fixedClock` (tests) and `systemClock` (composition root only).
+*Makes CLAUDE.md §9 a checked rule instead of a convention.*
+
+**D-021 · 2026-12-02 · 1.1 · Claude** — Prettier formats code and config only; Markdown is in `.prettierignore`.
+*Running Prettier on the hand-written docs rewrote large parts of the wish list. Docs keep their authored formatting.*
+
+**D-022 · 2026-12-02 · 1.1 · Claude** — Vitest runs with `globals: true` (needed for React Testing Library's automatic cleanup); tests still import `describe`/`it`/`expect` from `vitest` explicitly for clarity.
+
+**D-023 · 2026-12-02 · 1.2 · Claude** — Added `@playwright/test`, pinned to exactly 1.63.0.
+*It matches the Chromium pre-installed in the cloud container, so E2E runs here without a browser download. Bump the pin and the container together.*
+
+**D-024 · 2026-12-02 · 1.2 · user** — The `phone` E2E project uses the iPhone 14 profile (screen size, pixel density, touch, mobile user agent) on the Chromium engine, not WebKit. WebKit (true Safari engine) coverage is added in part 11.5.
+*Only Chromium is available in the container, so phone tests can be run locally before pushing; it's also faster and steadier in CI. Trade-off: Safari-only quirks aren't caught until 11.5. The profile is a test tool only and does not ship in the app.*
+
+**D-025 · 2026-12-02 · 1.2 · Claude** — CI design: one workflow on every branch push and on PRs to `main`, with jobs `check` → (parallel) `e2e` → `pr-comment`. `pr-comment` keeps a single comment per PR updated (found by a hidden marker) with the job results and artifact links, and runs only for same-repo PRs. Actions are pinned to major versions (`checkout@v7`, `setup-node@v7`, `upload-artifact@v7`, `github-script@v9`). Playwright retries once in CI and not locally; E2E is not part of `npm run check`, so that check stays fast.
+*Matches D-010; one updated comment avoids clutter on long-running phase PRs.*
+
+**D-026 · 2026-12-02 · 1.3 · Claude** — Added `vite-plugin-pwa` 2.0 (planned in D-015) in `generateSW` mode: it writes the manifest and a Workbox service worker that precaches the app shell, with `navigateFallback: index.html`. `skipWaiting` and `clientsClaim` are set explicitly, because plugin v2 no longer sets `clientsClaim` for `autoUpdate`, and without it the first visit is not controlled.
+*`npm audit` reports moderate advisories in `glob`/`minimatch` pulled in by `workbox-build`. These are build-time only and never shipped; the only "fix" is downgrading the plugin to 1.x. Revisit when workbox updates.*
+
+**D-027 · 2026-12-02 · 1.3 · user** — App updates install silently in the background and load on the next launch (`registerType: 'autoUpdate'`). There is no "new version available" prompt for now.
+*A prompt needs UI that comes in later phases; silent updates are the least intrusive. Can revisit in 7.3 or 11.x.*
+
+**D-028 · 2026-12-02 · 1.3 · user** — Placeholder look for install: theme color `#f7e9c6` (manila), background `#fffbf0` (card cream), and a simple index-card icon (`public/icons/icon.svg`). Home-screen short name "Tickler" (Claude's pick within the approved defaults). All of these are revisited with the design tokens in 1.4.
+
+**D-029 · 2026-12-02 · 1.3 · Claude** — Deploy base path comes from the `BASE_PATH` env var (set to the repo name in `deploy.yml`), defaulting to `/` for dev, unit tests and E2E. The manifest uses relative `start_url`/`scope`/icon paths, so one build works at any base path. Manifest data and the base-path helper live in `src/app/pwa-config.ts` (pure, unit-tested) and `vite.config.ts` imports them; `index.html` takes its theme color from the same constant.
+
+**D-030 · 2026-12-02 · 1.3 · Claude** — Icon PNGs (192, 512, maskable 512, apple-touch 180) are generated from the SVG by `npm run icons` (a small script using Playwright's Chromium) and committed. No new image dependency is needed.
+
+**D-031 · 2026-12-02 · 1.3 · Claude** — The E2E installability check uses Chromium's own `Page.getInstallabilityErrors` over CDP, the same check that enables the install prompt. The offline test waits for the service worker to control the page, goes offline, reloads, and expects the app to render.
+
+**D-032 · 2026-12-02 · 1.4 · user** — Card look: "subtle paper". Flat pastel fill with a faint paper grain, a soft shadow and slightly rounded corners.
+*Feels like a real index card but stays crisp and fast.*
+
+**D-033 · 2026-12-02 · 1.4 · user** — Handwritten font option: Patrick Hand, bundled with the app through `@fontsource/patrick-hand` (new dependency, latin subset only, about 24 kB woff2, precached for offline).
+*Neat print handwriting that stays legible at small sizes. Bundling it keeps the app offline-capable with no Google Fonts request.*
+
+**D-034 · 2026-12-02 · 1.4 · user** — The handwritten font is **off by default**. Card text uses the sans-serif font unless the user turns handwriting on. It is a theme setting (`ThemeSettings.handwriting`, CSS `--font-card`). For now, the style guide has the toggle; Settings gets it in Phase 7.
+
+**D-035 · 2026-12-02 · 1.4 · user** — Icons are simple line icons: 24×24, 1.75 stroke, `currentColor`, drawn as inline SVG in `src/ui/icons/icons.tsx`. There is no icon library.
+
+**D-036 · 2026-12-02 · 1.4 · Claude** — Routing uses a tiny hash router (`src/app/router.ts`, e.g. `#/styleguide`), with no router library.
+*Hash routes work on GitHub Pages, offline and at any base path without server rewrites or a 404.html trick. We can revisit if real URLs become important.*
+*Revisit when accounts and family groups arrive (Phase 12+).*
+- **User IDs:** routing doesn't depend on them. They live in the data and sync layers (`ownerId`/`assigneeId`), never in URLs.
+- **Sign-in:** check that the provider's redirect suits hash routes. The standard authorization-code + PKCE flow returns `?code=…` in the query string, which is compatible. Avoid flows that return tokens in the `#` fragment.
+- **Outside links:** invite and "accept this card" links can be hash routes (e.g. `#/invite/<code>`).
+- **Clean URLs:** switching is a change to `src/app/router.ts`, plus a GitHub Pages SPA fallback.
+
+**D-037 · 2026-12-02 · 1.4 · Claude** (colors to be confirmed by the user at the 1.4 review) — Default pastels:
+- Daily `#f9d5df`, Recurring `#d4e5f7`, One-time `#fffdf8`, Idea `#fbf0b9`, Project `#d6eed3`.
+- Tabs: Days `#f6c4d2`, Future `#bfd7f1`, Archive `#ddd0f1`.
+- Table `#efebe3`, Skip gray `#d7d6db`.
+
+Each color is a single base color. `swatchFromBase` derives the edge (darker), the "completed" metric color (slightly darker still, WL 7.5) and the ink (contrast ≥ 7:1). Custom and user-chosen colors work the same way with no extra input. The install theme and background colors now use the table color. The app icon was redrawn in the palette as a kraft card box holding pastel cards. This replaces the D-028 placeholders.
+
+**D-038 · 2026-12-02 · 1.4 · Claude** — Added `framer-motion` 14.14.0, as planned in D-015.
+- `ThemeProvider` wraps the app in `MotionConfig reducedMotion="user"`. `transitionFor`/`dropSpring` also return instant transitions when reduced motion is on. Global CSS cuts CSS transitions under `prefers-reduced-motion`.
+- Presets: lift/drop, slide-to-file, and miniaturize (via shared `layoutId`). They live in `src/ui/motion/`.
+- The style guide is lazy-loaded, so its demo code and most of Framer Motion stay out of the start-up bundle (main chunk ≈ 50 kB gzip). In 11.2, consider `LazyMotion` once screens animate.
+
+**D-039 · 2026-12-02 · 1.4 · Claude** — Styling uses CSS Modules and CSS custom properties. The TS token files (`src/ui/tokens/`) are the single source of truth. `themeCssVars` turns them into `--space-*`, `--color-*`, `--cat-<id>-*`, `--tab-<id>-*` and others on the document root. A component paints itself in a category's color through local `--swatch-*` variables. UI text uses the system font stack (no download). Cards scale their text with container-query units, so the same component works full-size and in a grid.
+
+**D-040 · 2026-12-02 · 1.4 · Claude** — Card layout and grid details:
+- **Card bands:** the top band (category, zone, pencil, title) is at least one third of a 3×5 card. A long title pushes the notes down instead of overlapping the corner. The metrics band is one fifth.
+- **Long cards:** `IndexCard fill` stretches a card over 2 or 3 slots and keeps the bands at single-card sizes.
+- **Pencil:** it is 28px visually, with an invisible 44px tap target.
+- **Slot grid:** `CardSlotGrid` uses 2 columns on phones, 3 from 640px and 4 from 960px of container width. Row height equals one card height. Empty slots are dashed.
+- **Style guide metrics:** the metrics shown are a stand-in; the real metrics strip is Phase 4.
+
+**D-041 · 2026-12-02 · 1.4 · user** — The mini card box is a miniature of the user's own box, seen from the front and about 45° above.
+- **What it shows:** the box, the dividers with staggered tabs (left to right from the front, 5 positions by default), and card edges behind each divider. A tab's depth shows roughly how many cards it holds. The cards drawn per tab are capped (the depth still counts every card), and an overfull box squeezes to fit.
+- **Order:** front to back follows the user's tab order: days (pink) at the front, then future tabs (blue), then the archive (purple).
+- **Where it lives:** the geometry is a pure, tested function (`src/ui/MiniCardBox/layout.ts`), drawn as SVG. Tab names appear from 240px wide.
+- **Reuse:** the same component with one section is used for the "This week" icon. That icon's look gets another pass when the Today view is built (3.4).
+- **Supersedes:** the 1.4 first draft, which had flat card edges in a box.
+
+**D-042 · 2026-12-02 · 1.4 · user** — The open/selected tab divider is raised (6px) and outlined all the way round, tab and body, in its darker shade, with a bold label. This replaces the first draft's underline. The style guide's divider stack is reversed, so the back of the box (Archive) is at the top and the front (the days) at the bottom, matching a real box.
+
+**D-043 · 2026-12-02 · 1.4 · user** — The home-screen icon is static: browsers fix it at install time, so it can't show the user's live box. It is drawn with the same 45° geometry as the mini card box, with pink day tabs in front, then blue, then purple at the back. The live miniature of the user's box is the in-app `MiniCardBox`.
+
+**D-044 · 2026-12-02 · 1.4 · user** — Toasts are gentler: a cream card (surface color) with normal ink text, a thin edge and a soft shadow. This replaces the dark toast. The unused `inverse` colors were removed.
+
+**D-045 · 2026-12-02 · 1.4 · user** — Two design questions are deferred, not settled:
+1. **Tab divider look** (`TabDivider` and the tabs drawn in `MiniCardBox`). The user isn't fully satisfied, and will have more specific ideas once the dividers are in real use. Revisit before 7.1 (Card box view), or earlier if a part puts dividers in front of the user. The current design stays as a placeholder.
+2. **This-week icon.** Empty and "a few cards" look nearly the same at icon size. Revisit in 3.1, where the top bar and the icon are built.
+
+*Both are marked ⏸ in PLAN.md and listed under "Deferred design decisions" in STATUS.md.*

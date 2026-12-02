@@ -1,0 +1,85 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    transform var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.small {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+/* Small buttons keep a 44px tap target on touch screens. */
+@media (pointer: coarse) {
+  .small {
+    min-height: 44px;
+  }
+}
+
+.primary {
+  background: var(--color-ink);
+  color: var(--color-surface);
+  box-shadow: var(--shadow-mini);
+}
+
+.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-ink) 85%, white);
+}
+
+.secondary {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-color: var(--color-line);
+  box-shadow: var(--shadow-mini);
+}
+
+.secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-surface) 92%, var(--color-ink));
+}
+
+.quiet {
+  background: transparent;
+  color: var(--color-ink);
+}
+
+.quiet:hover:not(:disabled) {
+  background: rgb(0 0 0 / 0.06);
+}
+
+.danger {
+  background: var(--color-surface);
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 40%, var(--color-line));
+}
+
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
+}
+
+.iconOnly {
+  width: 44px;
+  padding: 0;
+}
