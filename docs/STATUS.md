@@ -106,7 +106,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - **Short names:** Sun…Sat, NxWk, ThisMo, NxMo, Jan…Dec, Spr, Sum, Fall, Win, Smdy, Arch.
 - **Tests:** 75. They cover:
   - fixed tables for a normal week, year end, a next week that runs into next month, weeks starting Monday, a leap day, mid-winter, late fall, and daylight saving,
-  - a property check that, for every day of 2027–2028 as "today" and four settings combinations, each of the next 400 days falls in exactly one tab, and `tabFor` agrees (about 1.5 s).
+  - a property check that, for every day of 2027–2028 as "today" and four settings combinations, each of the next 400 days falls in exactly one tab, and `tabFor` agrees. It runs as one test per settings combination, about 0.4 s each locally with coverage, with a 15 s limit for slower CI runners (the 5 s default timed out once in CI).
 - **For 2.4:** `tabLayout` covers dated cards only. Rules for cards filed by hand without a date, and for advancing tabs, belong to 2.4. Ask the D-052 questions first (see Open questions).
 
 ### 2026-12-02 — Part 2.1
