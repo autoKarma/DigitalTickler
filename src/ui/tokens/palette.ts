@@ -44,9 +44,6 @@ export const neutrals = {
   /** The miniature card box (kraft cardboard). */
   box: '#d2b78f',
   boxShade: '#b89a6e',
-  /** Toast background. */
-  inverse: '#2e2a30',
-  inverseInk: '#fffdf8',
 } as const;
 
 export type NeutralId = keyof typeof neutrals;

@@ -36,6 +36,7 @@ button.tab {
 }
 
 .body {
+  position: relative;
   height: 2.25rem;
   background: var(--swatch-paper);
   border: 1px solid var(--swatch-edge);
@@ -43,7 +44,23 @@ button.tab {
   box-shadow: var(--shadow-card);
 }
 
+.divider {
+  transition: transform var(--duration-fast) ease;
+}
+
+/* The open tab is pulled up a little and outlined all the way round (D-042). */
+.active {
+  transform: translateY(-6px);
+}
+
 .active .tab {
   font-weight: var(--weight-bold);
-  box-shadow: inset 0 -3px 0 var(--swatch-metric);
+  border: 2px solid var(--swatch-metric);
+  border-bottom: 0;
+  z-index: 2;
+}
+
+.active .body {
+  border: 2px solid var(--swatch-metric);
+  box-shadow: var(--shadow-lifted);
 }

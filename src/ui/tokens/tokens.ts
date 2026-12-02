@@ -57,7 +57,7 @@ export const shadow = {
   card: '0 1px 1px rgb(60 45 30 / 0.10), 0 2px 6px rgb(60 45 30 / 0.10)',
   lifted: '0 6px 12px rgb(60 45 30 / 0.16), 0 14px 28px rgb(60 45 30 / 0.14)',
   mini: '0 1px 2px rgb(60 45 30 / 0.18)',
-  toast: '0 8px 24px rgb(40 30 20 / 0.22)',
+  toast: '0 4px 14px rgb(60 45 30 / 0.14)',
 } as const;
 
 /** Durations in seconds (Framer Motion's unit) and cubic-bezier easings. */
