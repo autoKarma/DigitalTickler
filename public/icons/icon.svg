@@ -1,16 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>Digital Tickler</title>
-  <!-- table -->
+  <!-- Card box seen from 45° above: day tabs (pink) in front, future (blue), archive (purple) at the back (D-043). Same geometry as MiniCardBox. -->
   <rect width="512" height="512" rx="96" fill="#efebe3"/>
-  <!-- box back wall -->
-  <rect x="92" y="176" width="328" height="236" rx="14" fill="#b89a6e"/>
-  <!-- cards, back to front: purple tab, blue, pink, yellow, green, white -->
-  <path d="M124 128h96l10-22h70l10 22h78a10 10 0 0 1 10 10v170H114V138a10 10 0 0 1 10-10z" fill="#ddd0f1" stroke="#c6b7dc" stroke-width="4"/>
-  <rect x="124" y="152" width="264" height="170" rx="8" fill="#d4e5f7" stroke="#b7cee6" stroke-width="4"/>
-  <rect x="132" y="176" width="248" height="160" rx="8" fill="#f9d5df" stroke="#eab6c5" stroke-width="4"/>
-  <rect x="124" y="200" width="264" height="150" rx="8" fill="#fbf0b9" stroke="#eddf9a" stroke-width="4"/>
-  <rect x="132" y="222" width="248" height="140" rx="8" fill="#d6eed3" stroke="#bfd7bd" stroke-width="4"/>
-  <!-- box front panel with finger notch -->
-  <path d="M80 262h134a42 42 0 0 0 84 0h134v138a24 24 0 0 1-24 24H104a24 24 0 0 1-24-24V262z" fill="#d2b78f"/>
-  <path d="M80 262h134a42 42 0 0 0 84 0h134" fill="none" stroke="#b89a6e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M68.0 367.0 L86.84 174.4 L425.16 174.4 L444.0 367.0 Z" fill="#d2b78f"/>
+  <path d="M78.0 367.0 L96.84 177.6 L415.16 177.6 L434.0 367.0 Z" fill="#b89a6e"/>
+  <rect x="96.02" y="162.7" width="319.96" height="236.3" rx="3" fill="#d6eed3" stroke="#bfd7bd" stroke-width="3"/>
+  <rect x="95.5" y="170.5" width="321.0" height="228.5" rx="3" fill="#d6eed3" stroke="#bfd7bd" stroke-width="3"/>
+  <path d="M94.5 399.0 V181.5 Q94.5 177.5 98.5 177.5 H309.83 V160.3 Q309.83 155.5 314.63 155.5 H412.7 Q417.5 155.5 417.5 160.3 V177.5 H413.5 Q417.5 177.5 417.5 181.5 V399.0 Z" fill="#ddd0f1" stroke="#c6b7dc" stroke-width="3"/>
+  <rect x="93.98" y="193.3" width="324.04" height="205.7" rx="3" fill="#d4e5f7" stroke="#b7cee6" stroke-width="3"/>
+  <rect x="93.46" y="201.1" width="325.08" height="197.9" rx="3" fill="#fbf0b9" stroke="#eddf9a" stroke-width="3"/>
+  <path d="M92.46 399.0 V212.1 Q92.46 208.1 96.46 208.1 H201.49 V190.9 Q201.49 186.1 206.29 186.1 H305.71 Q310.51 186.1 310.51 190.9 V208.1 H415.54 Q419.54 208.1 419.54 212.1 V399.0 Z" fill="#bfd7f1" stroke="#a6c0dc" stroke-width="3"/>
+  <rect x="91.94" y="223.9" width="328.12" height="175.1" rx="3" fill="#fffdf8" stroke="#faeecf" stroke-width="3"/>
+  <rect x="91.42" y="231.7" width="329.16" height="167.3" rx="3" fill="#d4e5f7" stroke="#b7cee6" stroke-width="3"/>
+  <rect x="90.9" y="239.5" width="330.2" height="159.5" rx="3" fill="#fffdf8" stroke="#faeecf" stroke-width="3"/>
+  <path d="M89.9 399.0 V250.5 Q89.9 246.5 93.9 246.5 H89.9 V229.3 Q89.9 224.5 94.7 224.5 H195.83 Q200.63 224.5 200.63 229.3 V246.5 H418.1 Q422.1 246.5 422.1 250.5 V399.0 Z" fill="#bfd7f1" stroke="#a6c0dc" stroke-width="3"/>
+  <rect x="89.38" y="262.3" width="333.24" height="136.7" rx="3" fill="#f9d5df" stroke="#eab6c5" stroke-width="3"/>
+  <rect x="88.86" y="270.1" width="334.28" height="128.9" rx="3" fill="#fffdf8" stroke="#faeecf" stroke-width="3"/>
+  <path d="M87.86 399.0 V281.1 Q87.86 277.1 91.86 277.1 H312.05 V259.9 Q312.05 255.1 316.85 255.1 H419.34 Q424.14 255.1 424.14 259.9 V277.1 H420.14 Q424.14 277.1 424.14 281.1 V399.0 Z" fill="#f6c4d2" stroke="#e5a8b9" stroke-width="3"/>
+  <rect x="87.34" y="292.9" width="337.32" height="106.1" rx="3" fill="#d4e5f7" stroke="#b7cee6" stroke-width="3"/>
+  <path d="M86.34 399.0 V303.9 Q86.34 299.9 90.34 299.9 H199.45 V282.7 Q199.45 277.9 204.25 277.9 H307.75 Q312.55 277.9 312.55 282.7 V299.9 H421.66 Q425.66 299.9 425.66 303.9 V399.0 Z" fill="#f6c4d2" stroke="#e5a8b9" stroke-width="3"/>
+  <rect x="85.82" y="315.7" width="340.36" height="83.3" rx="3" fill="#f9d5df" stroke="#eab6c5" stroke-width="3"/>
+  <rect x="85.3" y="323.5" width="341.4" height="75.5" rx="3" fill="#fffdf8" stroke="#faeecf" stroke-width="3"/>
+  <path d="M84.3 399.0 V334.5 Q84.3 330.5 88.3 330.5 H84.3 V313.3 Q84.3 308.5 89.1 308.5 H193.97 Q198.77 308.5 198.77 313.3 V330.5 H423.7 Q427.7 330.5 427.7 334.5 V399.0 Z" fill="#f6c4d2" stroke="#e5a8b9" stroke-width="3"/>
+  <path d="M68.0 367.0 H228.0 A28.0 28.0 0 0 0 284.0 367.0 H444.0 V415.0 Q444.0 431.0 428.0 431.0 H84.0 Q68.0 431.0 68.0 415.0 Z" fill="#d2b78f"/>
+  <path d="M68.0 367.0 H228.0 A28.0 28.0 0 0 0 284.0 367.0 H444.0" fill="none" stroke="#b89a6e" stroke-width="5"/>
 </svg>
