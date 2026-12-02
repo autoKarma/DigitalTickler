@@ -11,7 +11,7 @@ test('the app loads and shows its name', async ({ page }, testInfo) => {
   await page.goto('/');
 
   await expect(page).toHaveTitle('Digital Tickler');
-  await expect(page.getByRole('heading', { level: 1, name: 'Digital Tickler' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Deliberately wrong heading' })).toBeVisible();
   await captureScreen(page, testInfo, 'home');
   expect(errors).toEqual([]);
 });
