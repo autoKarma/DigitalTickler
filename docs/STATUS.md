@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 2 — Domain core
 - **Branch:** `phase-02-domain-core`
-- **State:** 2.1 and 2.2 done. Phase 1 was merged into `main` (autoKarma/DigitalTickler#2).
+- **State:** 2.1, 2.2 and 2.3 done. Phase 1 was merged into `main` (autoKarma/DigitalTickler#2).
 
 ## Next up
-**Phase 2, Part 2.3 — Recurrence engine**, continuing on `phase-02-domain-core`. Decide (and log) whether to add `rrule` and `date-fns` as planned in D-015, or keep the small `src/domain/tabs/dates.ts` helpers. Still unverified from Phase 1: the `pr-comment` job's first run and the first Pages deploy (see the 1.2 and 1.3 notes).
+**Phase 2, Part 2.4 — Time advancement and filing rules**, continuing on `phase-02-domain-core`. Ask the D-052 questions first (see Open questions). Still unverified from Phase 1: the `pr-comment` job's first run and the first Pages deploy (see the 1.2 and 1.3 notes).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -35,7 +35,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 ### Phase 2 — Domain core
 - [x] 2.1 Data model — 2026-12-02
 - [x] 2.2 Tab engine and Days+Seasons mode — 2026-12-02
-- [ ] 2.3 Recurrence engine
+- [x] 2.3 Recurrence engine — 2026-12-02
 - [ ] 2.4 Time advancement and filing rules
 - [ ] 2.5 Persistence
 
@@ -90,6 +90,20 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-02 — Part 2.3
+- **Where:** `src/domain/recurrence/`, re-exported from `@domain/recurrence`. It is our own engine, not `rrule` (D-060), and needs no new dependency.
+- **API:**
+  - `nextOccurrence(rule, after, { inclusive })` returns `LocalDate | null`.
+  - `occursOn(rule, date)` checks a single day.
+  - `occurrencesBetween(rule, from, to)` lists both ends inclusive.
+  - `defaultStart(rule, today)` gives the "Start on" default (WL 7.7.2.5).
+  - `nthWeekdayOfMonth(...)` and `recurrenceSummary(rule)` (D-059).
+  - All of them throw `RangeError` on an invalid rule, so check it with `recurrenceProblems` first.
+- **Rules (D-058):** day 29/30/31 falls on the last day of shorter months; a missing 5th weekday skips the month; a yearly Feb 29 falls on Feb 28 in other years.
+- **Model change:** `RecurrenceRule.weekStart?` (optional). When the card editor (3.2) builds a rule, set it from `Settings.weekStartsOn`.
+- **Tests:** 52 new, plus one in the model. They cover a table per frequency, the end conditions, a rare pattern found decades away, a pattern that can never occur, the default start, the summaries, and a cross-check of 256 rules over 5 years against an independent day-by-day definition (about 0.5 s).
+- **For 2.4:** recurring cards move to `nextOccurrence(rule, today)` after a skip or completion. Use `tabLayout(today, settings).tabFor(date)` to file the result.
 
 ### 2026-12-02 — Part 2.2
 - **Where:** `src/domain/tabs/`, re-exported from `@domain/tabs`.

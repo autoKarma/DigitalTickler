@@ -60,7 +60,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **WL:** 4.1, 6. **Tests:** boundary-heavy (week rollovers, month ends, Dec→Jan, season edges, configurable week start).
 
 ### 2.3 Recurrence engine
-- Wrap `rrule`: daily, every N days, weekly on chosen days, monthly by date or by nth weekday, yearly, with end conditions (never/until/count). Matches Google Calendar's options.
+- Own small engine on `LocalDate` (D-060; `rrule` dropped): daily, every N days, weekly on chosen days, monthly by date or by nth weekday, yearly, with end conditions (never/until/count). Matches Google Calendar's options.
 - `nextOccurrence(rule, after)`, default "start on" date, human-readable summary text.
 - **WL:** 7.7.2. **Tests:** DST, leap years, 31st-of-month, 5th-weekday cases.
 

@@ -172,3 +172,18 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 
 **D-057 · 2026-12-02 · 2.2 · Claude** — No date library for the tab engine. A few small `LocalDate` helpers in `src/domain/tabs/dates.ts` work in UTC days, so daylight saving can't shift a day. A mode is a `ModeDefinition` (`tabs(settings)`, `ranges(today, settings)`), and the engine is generic over it. Its non-overlapping, full-coverage contract is checked by a property test over two years of "todays". Whether to add `date-fns` alongside `rrule` will be decided in 2.3.
 *Keeps the bundle small, and the helpers are trivial to test exhaustively.*
+
+**D-058 · 2026-12-02 · 2.3 · user** — How recurrences handle short months:
+- **Monthly on day 29/30/31** falls on the month's last day when the month is shorter, so it happens every month. Google Calendar skips those months instead.
+- **Monthly on the 5th weekday** skips months that don't have one, as Google does. "Last <weekday>" is the option for every month.
+- **Yearly from Feb 29** falls on Feb 28 in non-leap years.
+
+**D-059 · 2026-12-02 · 2.3 · user** — Recurrence summaries are Google-style: "Daily", "Every 3 days", "Weekly on Mon, Wed, Fri", "Every 2 weeks on Tue", "Weekly on weekdays", "Weekly on all days", "Monthly on day 15", "Monthly on the last Friday", "Annually on Mar 3", "Every 2 years on Feb 29". Endings: ", until Jun 1, 2027", ", 10 times", ", once". Weekdays are listed from the week start.
+
+**D-060 · 2026-12-02 · 2.3 · Claude** — Recurrence is our own small engine (`src/domain/recurrence/`) on `LocalDate`, **instead of `rrule`** (planned in D-015, never installed). No new dependency.
+- **How it works:** occurrences are pattern matches on or after `start`, and intervals count periods from the start's period. A "count" end counts from the start. `nextOccurrence` jumps straight to the right period unless the rule ends after a count. Search gives up after 600 empty periods in a row, for patterns that can't occur.
+- **Week start:** `RecurrenceRule.weekStart` (optional, like iCalendar's WKST) records the week start for "every N weeks" when the rule is made, so changing the setting later doesn't shift existing schedules.
+- **Default "Start on":** the first day from today that fits the pattern, ignoring the interval.
+- **Testing:** a cross-check compares 256 rules over 5 years with an independent day-by-day definition.
+
+*`rrule` works on JS `Date`s, where calendar-only dates are a known source of off-by-one-day bugs across time zones and DST. Its English summaries don't match D-059. And it is about 690 kB unpacked for options that fit in about 150 lines here. `date-fns` also isn't needed yet. CLAUDE.md's stack line was updated.*
