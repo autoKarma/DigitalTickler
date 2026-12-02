@@ -280,36 +280,47 @@ describe('every date has exactly one tab (property check)', () => {
     { ...DEFAULT, weekStartsOn: 1 },
     { ...MONTHS_ON, weekStartsOn: 6 },
   ];
+  const DAYS_AHEAD = 400;
+
+  // Every day from 2027-01-01 to 400 days past 2028-12-31, computed once.
+  const calendar: LocalDate[] = [];
+  for (let date = d('2027-01-01'); calendar.length < 731 + DAYS_AHEAD; date = addDays(date, 1)) {
+    calendar.push(date);
+  }
 
   const contains = (r: DateRange, date: LocalDate) =>
     r.start <= date && (r.end === null || date <= r.end);
 
-  it('holds for every day of 2027–2028 as "today", over the next 400 days', () => {
-    for (const settings of allSettings) {
-      for (let today = d('2027-01-01'); today <= '2028-12-31'; today = addDays(today, 1)) {
+  it.each(allSettings)(
+    'holds for every day of 2027–2028 as "today", over the next 400 days: %o',
+    (settings) => {
+      for (let t = 0; t < 731; t += 1) {
+        const today = calendar[t] as LocalDate;
         const layout = tabLayout(today, settings);
         const ranges = [...layout.ranges.entries()].filter(
           (entry): entry is [string, DateRange] => entry[1] !== null,
         );
         for (const [, r] of ranges) {
-          if (r.end !== null) expect(r.start <= r.end).toBe(true);
+          if (r.end !== null && r.start > r.end) throw new Error(`${today}: empty range kept`);
         }
-        for (let offset = 0; offset < 400; offset += 1) {
-          const date = addDays(today, offset);
+        for (let offset = 0; offset < DAYS_AHEAD; offset += 1) {
+          const date = calendar[t + offset] as LocalDate;
           const owners = ranges.filter(([, r]) => contains(r, date)).map(([id]) => id);
           if (owners.length !== 1 || owners[0] !== layout.tabFor(date)) {
             throw new Error(
-              `${today} ${JSON.stringify(settings)}: ${date} in [${owners.join(', ')}], tabFor=${layout.tabFor(date)}`,
+              `${today}: ${date} in [${owners.join(', ')}], tabFor=${layout.tabFor(date)}`,
             );
           }
-        }
-        // Each day tab is one date within the coming 7 days.
-        for (let offset = 0; offset < 7; offset += 1) {
-          const date = addDays(today, offset);
-          const owner = layout.tabFor(date);
-          expect(layout.ranges.get(owner)).toEqual({ start: date, end: date });
+          // Each of the coming 7 days is a day tab standing for exactly that date.
+          if (offset < 7) {
+            const r = layout.ranges.get(owners[0]);
+            if (r?.start !== date || r.end !== date) {
+              throw new Error(`${today}: ${date} is not a single-day tab`);
+            }
+          }
         }
       }
-    }
-  });
+    },
+    15_000,
+  );
 });
