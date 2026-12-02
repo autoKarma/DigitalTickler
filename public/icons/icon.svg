@@ -1,12 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>Digital Tickler</title>
-  <rect width="512" height="512" rx="96" fill="#f7e9c6"/>
-  <!-- back card with tab -->
-  <path d="M120 150h92l14-30h76l14 30h76a16 16 0 0 1 16 16v190a16 16 0 0 1-16 16H120a16 16 0 0 1-16-16V166a16 16 0 0 1 16-16z" fill="#b9dcc8"/>
-  <!-- front index card -->
-  <rect x="104" y="196" width="304" height="196" rx="16" fill="#fffbf0" stroke="#d9c48f" stroke-width="6"/>
-  <line x1="136" y1="248" x2="376" y2="248" stroke="#e8a5a5" stroke-width="8" stroke-linecap="round"/>
-  <line x1="136" y1="290" x2="376" y2="290" stroke="#a9c4e4" stroke-width="6" stroke-linecap="round"/>
-  <line x1="136" y1="326" x2="376" y2="326" stroke="#a9c4e4" stroke-width="6" stroke-linecap="round"/>
-  <line x1="136" y1="362" x2="300" y2="362" stroke="#a9c4e4" stroke-width="6" stroke-linecap="round"/>
+  <!-- table -->
+  <rect width="512" height="512" rx="96" fill="#efebe3"/>
+  <!-- box back wall -->
+  <rect x="92" y="176" width="328" height="236" rx="14" fill="#b89a6e"/>
+  <!-- cards, back to front: purple tab, blue, pink, yellow, green, white -->
+  <path d="M124 128h96l10-22h70l10 22h78a10 10 0 0 1 10 10v170H114V138a10 10 0 0 1 10-10z" fill="#ddd0f1" stroke="#c6b7dc" stroke-width="4"/>
+  <rect x="124" y="152" width="264" height="170" rx="8" fill="#d4e5f7" stroke="#b7cee6" stroke-width="4"/>
+  <rect x="132" y="176" width="248" height="160" rx="8" fill="#f9d5df" stroke="#eab6c5" stroke-width="4"/>
+  <rect x="124" y="200" width="264" height="150" rx="8" fill="#fbf0b9" stroke="#eddf9a" stroke-width="4"/>
+  <rect x="132" y="222" width="248" height="140" rx="8" fill="#d6eed3" stroke="#bfd7bd" stroke-width="4"/>
+  <!-- box front panel with finger notch -->
+  <path d="M80 262h134a42 42 0 0 0 84 0h134v138a24 24 0 0 1-24 24H104a24 24 0 0 1-24-24V262z" fill="#d2b78f"/>
+  <path d="M80 262h134a42 42 0 0 0 84 0h134" fill="none" stroke="#b89a6e" stroke-width="6" stroke-linejoin="round"/>
 </svg>

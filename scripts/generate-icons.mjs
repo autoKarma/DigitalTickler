@@ -10,8 +10,8 @@ const dataUrl = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')
 const outputs = [
   { file: 'icon-192.png', size: 192, padding: 0, background: 'transparent' },
   { file: 'icon-512.png', size: 512, padding: 0, background: 'transparent' },
-  { file: 'icon-maskable-512.png', size: 512, padding: 0.1, background: '#f7e9c6' },
-  { file: 'apple-touch-icon.png', size: 180, padding: 0.06, background: '#f7e9c6' },
+  { file: 'icon-maskable-512.png', size: 512, padding: 0.1, background: '#efebe3' },
+  { file: 'apple-touch-icon.png', size: 180, padding: 0.06, background: '#efebe3' },
 ];
 
 const browser = await chromium.launch();

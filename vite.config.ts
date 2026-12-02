@@ -22,7 +22,7 @@ export default defineConfig({
       manifest: buildManifest(),
       workbox: {
         // Precache the whole app shell so it opens offline after the first visit.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         // Take control on the first visit and activate updates right away (plugin v2 no longer
