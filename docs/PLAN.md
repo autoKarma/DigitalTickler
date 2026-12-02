@@ -82,6 +82,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ### 3.1 App shell and first run
 - Routing (Today, Cards, Card box, Settings, Style guide). First-run mode chooser (Days+Seasons active, the other two shown as "coming soon").
 - Top bar: mini card box (top-left, reflects real counts and colors), This-week icon (empty vs filled).
+- ⏸ **Pending design decision (D-045):** the This-week icon must look clearly different when empty and when it holds a few cards. Ask the user with concrete options (2–4 mock-ups) before building it.
 - Zustand stores wired to repositories.
 - **WL:** 4, 8.1. **Tests:** component and E2E for first run.
 
@@ -166,6 +167,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 7.1 Card box view
 - Full card-box visual: dividers in order, card counts and colors accurately stacked per tab; tap a divider to open that tab's cards. The mini box in the top bar shares this rendering.
+- ⏸ **Pending design decision (D-045):** the look of the tab dividers (`TabDivider`, and the tabs in `MiniCardBox`) is provisional. Before building this part, show the user the dividers in real use and ask how to tweak them (2–4 concrete options). Any part that uses dividers earlier (e.g. 3.3 Filing) uses the current design and flags this as still open.
 - **WL:** 3.
 
 ### 7.2 Cards management

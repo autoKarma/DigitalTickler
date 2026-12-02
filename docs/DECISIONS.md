@@ -127,3 +127,9 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 **D-043 · 2026-12-02 · 1.4 · user** — The home-screen icon is static: browsers fix it at install time, so it can't show the user's live box. It is drawn with the same 45° geometry as the mini card box, with pink day tabs in front, then blue, then purple at the back. The live miniature of the user's box is the in-app `MiniCardBox`.
 
 **D-044 · 2026-12-02 · 1.4 · user** — Toasts are gentler: a cream card (surface color) with normal ink text, a thin edge and a soft shadow. This replaces the dark toast. The unused `inverse` colors were removed.
+
+**D-045 · 2026-12-02 · 1.4 · user** — Two design questions are deferred, not settled:
+1. **Tab divider look** (`TabDivider` and the tabs drawn in `MiniCardBox`). The user isn't fully satisfied, and will have more specific ideas once the dividers are in real use. Revisit before 7.1 (Card box view), or earlier if a part puts dividers in front of the user. The current design stays as a placeholder.
+2. **This-week icon.** Empty and "a few cards" look nearly the same at icon size. Revisit in 3.1, where the top bar and the icon are built.
+
+*Both are marked ⏸ in PLAN.md and listed under "Deferred design decisions" in STATUS.md.*

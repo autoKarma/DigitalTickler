@@ -10,6 +10,10 @@
 ## Next up
 **Close Part 1.4:** the user reviews the style-guide screenshots (`screenshots/<project>/styleguide*.png`, or `#/styleguide` in the app). Apply any requested changes. On approval, tick 1.4 and open the Phase 1 PR (see the 1.2 and 1.3 notes for what the PR description must include). Then **Phase 2, Part 2.1 — Data model**, on a new branch `phase-02-domain-core`, once the Phase 1 PR is merged.
 
+## Deferred design decisions (D-045)
+- ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
+- ⏸ **This-week icon:** it must clearly differ when empty and when it holds a few cards. Ask with mock-ups before building it in 3.1.
+
 ## Open questions for the user
 - The default colors are approved. Does the revised style guide (card box, tab stack, selected tab, toast, icon) look right? Approval closes Phase 1.
 
