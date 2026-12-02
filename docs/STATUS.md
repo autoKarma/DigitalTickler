@@ -5,17 +5,17 @@
 ## Current position
 - **Phase:** 1 — Foundation
 - **Branch:** `phase-01-foundation`
-- **State:** Parts 1.1–1.3 complete. Part 1.4 is built and pushed, and **awaiting the user's review of the style guide** (✋ checkpoint).
+- **State:** Phase 1 complete (1.1–1.4). Phase 1 PR open, **awaiting human review and merge**.
 
 ## Next up
-**Close Part 1.4:** the user reviews the style-guide screenshots (`screenshots/<project>/styleguide*.png`, or `#/styleguide` in the app). Apply any requested changes. On approval, tick 1.4 and open the Phase 1 PR (see the 1.2 and 1.3 notes for what the PR description must include). Then **Phase 2, Part 2.1 — Data model**, on a new branch `phase-02-domain-core`, once the Phase 1 PR is merged.
+**Phase 2, Part 2.1 — Data model**, on a new branch `phase-02-domain-core` from `main`, after the Phase 1 PR is merged. Before then, check the PR's CI, its `pr-comment` job (first run) and, after merge, the first Pages deploy (see the 1.2 and 1.3 notes).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
 - ⏸ **This-week icon:** it must clearly differ when empty and when it holds a few cards. Ask with mock-ups before building it in 3.1.
 
 ## Open questions for the user
-- The default colors are approved. Does the revised style guide (card box, tab stack, selected tab, toast, icon) look right? Approval closes Phase 1.
+_None right now._
 
 ## Part checklist
 
@@ -26,7 +26,7 @@
 - [x] 1.1 Project scaffold — 2026-12-02
 - [x] 1.2 Continuous integration and E2E harness — 2026-12-02
 - [x] 1.3 PWA and hosting — 2026-12-02
-- [ ] 1.4 Design system and style guide ✋ — built 2026-12-02, awaiting approval
+- [x] 1.4 Design system and style guide ✋ — 2026-12-02 (approved by the user; two design items deferred, D-045)
 
 ### Phase 2 — Domain core
 - [ ] 2.1 Data model
@@ -87,7 +87,7 @@
 
 ## Hand-off notes (latest first)
 
-### 2026-12-02 — Part 1.4 (built, awaiting approval)
+### 2026-12-02 — Part 1.4 (approved)
 - **Tokens:**
   - `src/ui/tokens/tokens.ts` holds spacing, type, radius, shadow, motion and card geometry.
   - `palette.ts` holds the default pastels and neutrals.
