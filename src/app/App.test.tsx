@@ -1,0 +1,15 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { App } from '@app/App';
+
+describe('App', () => {
+  it('shows the app name as the main heading', () => {
+    render(<App />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Digital Tickler' })).toBeVisible();
+  });
+
+  it('renders inside a main landmark', () => {
+    render(<App />);
+    expect(screen.getByRole('main')).toBeInTheDocument();
+  });
+});
