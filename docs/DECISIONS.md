@@ -138,3 +138,21 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 2. **This-week icon.** Empty and "a few cards" look nearly the same at icon size. Revisit in 3.1, where the top bar and the icon are built.
 
 *Both are marked ⏸ in PLAN.md and listed under "Deferred design decisions" in STATUS.md.*
+
+**D-046 · 2026-12-02 · 2.1 · Claude** — Calendar days (due dates, completion days, recurrence start/until) are stored as `LocalDate`: a branded `YYYY-MM-DD` string, checked for real days (leap years, month lengths). Instants (created/updated/recorded) are ISO UTC strings from the injected clock.
+*A day on the user's wall calendar must not move when the time zone or daylight saving changes, and the strings sort and index correctly in IndexedDB.*
+
+**D-047 · 2026-12-02 · 2.1 · Claude** — Validators return a list of problems (`{ code, field }`) instead of a boolean, e.g. `finishProblems(card, kind)`. `canFinish` is a thin wrapper. Codes are stable ids; the user-facing wording is chosen in the UI parts.
+*The editor can say exactly what is missing (WL 7.7.4.4: "the user should be notified"), and the wording stays a UI decision.*
+
+**D-048 · 2026-12-02 · 2.1 · Claude** — Card lifecycle: `draft` → `active` (finished, in the box) → `done` (one-time, idea and project cards when completed) or `archived`. Daily and recurring cards stay `active`; each day's outcome is a `CompletionRecord` (`completed`, `skipped`, or `blank` beyond the back-fill window, WL 8.8).
+*Completions are history, not card state, so metrics (Phase 4) can be computed from records.*
+
+**D-049 · 2026-12-02 · 2.1 · Claude** — Categories carry a behavior `kind` (one of the five built-ins). Built-in categories store `color: null`, meaning "use the theme default", so the defaults live only in the design tokens. Custom categories must have their own color and pick a kind; a default frequency is allowed only on recurring ones (WL 5.9). Built-in names follow the wish list: Daily, Recurring, One-time, Idea, Project.
+*One source of truth for default colors, and custom categories behave like a built-in kind instead of needing new rules.*
+
+**D-050 · 2026-12-02 · 2.1 · Claude** — The category and tab-color id lists now live in `src/domain/model`; `src/ui/tokens/palette.ts` re-exports them. The neutral colors moved to `src/ui/tokens/neutrals.ts` (re-exported from `palette.ts`) so `pwa-config.ts`, which the Vite config loads, doesn't pull in the domain model.
+*One list of ids, and the Vite config stays free of app-layer imports.*
+
+**D-051 · 2026-12-02 · 2.1 · Claude** — Factories take a `ModelContext` (`clock` + `newId`). The app uses `randomIds()` (`crypto.randomUUID`); tests use `sequentialIds(prefix)`. Routine membership is stored both ways: `Routine.cardIds` holds the order, `Card.routineId` the membership; the data layer (2.5) keeps them in step.
+*Repeatable tests; fast lookups both ways.*

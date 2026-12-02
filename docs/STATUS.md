@@ -3,19 +3,19 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 1 — Foundation
-- **Branch:** `phase-01-foundation`
-- **State:** Phase 1 complete (1.1–1.4). Phase 1 PR open, **awaiting human review and merge**.
+- **Phase:** 2 — Domain core
+- **Branch:** `phase-02-domain-core`
+- **State:** 2.1 done. Phase 1 was merged into `main` (autoKarma/DigitalTickler#2).
 
 ## Next up
-**Phase 2, Part 2.1 — Data model**, on a new branch `phase-02-domain-core` from `main`, after the Phase 1 PR is merged. Before then, check the PR's CI, its `pr-comment` job (first run) and, after merge, the first Pages deploy (see the 1.2 and 1.3 notes).
+**Phase 2, Part 2.2 — Tab engine and the Days+Seasons mode**, continuing on `phase-02-domain-core`. Ask the user first whether the optional Jan–Dec tabs are on or off by default (see Open questions). Still unverified from Phase 1: the `pr-comment` job's first run and the first Pages deploy (see the 1.2 and 1.3 notes).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
 - ⏸ **This-week icon:** it must clearly differ when empty and when it holds a few cards. Ask with mock-ups before building it in 3.1.
 
 ## Open questions for the user
-_None right now._
+- **Jan–Dec tabs default (for 2.2):** WL 6.5 says the box "could have" each month's tab. `Settings.showMonthTabs` is provisionally `false`. Ask before building the tab engine.
 
 ## Part checklist
 
@@ -29,7 +29,7 @@ _None right now._
 - [x] 1.4 Design system and style guide ✋ — 2026-12-02 (approved by the user; two design items deferred, D-045)
 
 ### Phase 2 — Domain core
-- [ ] 2.1 Data model
+- [x] 2.1 Data model — 2026-12-02
 - [ ] 2.2 Tab engine and Days+Seasons mode
 - [ ] 2.3 Recurrence engine
 - [ ] 2.4 Time advancement and filing rules
@@ -86,6 +86,16 @@ _None right now._
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-02 — Part 2.1
+- **Where:** `src/domain/model/`, one file per entity, re-exported from `@domain/model` (`index.ts`). 124 domain tests; `domain/model` coverage is 99.5%.
+- **Entities:** `Card` (+ `TextBlock`/`ChecklistItem` details), `Category`, `Tab` (shape only; the concrete tabs come from 2.2), `RecurrenceRule` (shape and validation only; the date engine is 2.3), `Routine`, `Zone` (+ `ZoneTask`), `CompletionRecord`, `Settings` (with `SCHEMA_VERSION = 1`), and the `MetricsSettings`/`MetricsOverride` pair with `resolveMetricsSettings`.
+- **Dates:** `LocalDate` (`YYYY-MM-DD`, D-046). `toLocalDate(instant)` uses the local calendar day; `compareLocalDates`, `isLeapYear`, `daysInMonth` are there for 2.2–2.4.
+- **Factories** take a `ModelContext` (`clock`, `newId`; D-051): `createCard`, `textBlock`, `checklistItem`, `defaultCategories`, `createCustomCategory`, `createRoutine`, `createZone`, `zoneTask`, `createCompletion`, `defaultSettings`. `touch(entity, clock)` bumps `updatedAt`.
+- **Validation** returns problem lists (D-047): `finishProblems`/`canFinish`/`finishCard` (the WL rules for finishing a card), plus integrity checks `cardProblems`, `categoryProblems`, `recurrenceProblems`, `routineProblems`, `zoneProblems`, `completionProblems`, `settingsProblems`, `metricsOverrideProblems`. A category's behavior comes from `kindOf(categoryId, categories)`.
+- **Card lifecycle** (D-048): `draft` → `active` → `done`/`archived`; daily and recurring outcomes are `CompletionRecord`s.
+- **UI tokens:** category/tab-color ids now come from the domain; `neutrals` moved to `src/ui/tokens/neutrals.ts` (D-050). No visible change (E2E green).
+- **For 2.2:** define the concrete `TabId`s per mode, and use `Settings.weekStartsOn` and `showMonthTabs`. `Tab.abbreviation` is there for the project-card subtask labels.
 
 ### 2026-12-02 — Part 1.4 (approved)
 - **Tokens:**
