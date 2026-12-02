@@ -93,6 +93,11 @@ Newest at the bottom. Format: **ID · date · part · decided by** — decision.
 
 **D-036 · 2026-12-02 · 1.4 · Claude** — Routing uses a tiny hash router (`src/app/router.ts`, e.g. `#/styleguide`), with no router library.
 *Hash routes work on GitHub Pages, offline and at any base path without server rewrites or a 404.html trick. We can revisit if real URLs become important.*
+*Revisit when accounts and family groups arrive (Phase 12+).*
+- **User IDs:** routing doesn't depend on them. They live in the data and sync layers (`ownerId`/`assigneeId`), never in URLs.
+- **Sign-in:** check that the provider's redirect suits hash routes. The standard authorization-code + PKCE flow returns `?code=…` in the query string, which is compatible. Avoid flows that return tokens in the `#` fragment.
+- **Outside links:** invite and "accept this card" links can be hash routes (e.g. `#/invite/<code>`).
+- **Clean URLs:** switching is a change to `src/app/router.ts`, plus a GitHub Pages SPA fallback.
 
 **D-037 · 2026-12-02 · 1.4 · Claude** (colors to be confirmed by the user at the 1.4 review) — Default pastels:
 - Daily `#f9d5df`, Recurring `#d4e5f7`, One-time `#fffdf8`, Idea `#fbf0b9`, Project `#d6eed3`.
