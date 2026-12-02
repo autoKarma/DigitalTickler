@@ -1,0 +1,11 @@
+.home {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.home a {
+  color: var(--color-ink);
+}

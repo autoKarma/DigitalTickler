@@ -43,3 +43,12 @@ describe('buildManifest', () => {
     );
   });
 });
+
+describe('install colors', () => {
+  it('come from the design tokens', async () => {
+    const { neutrals } = await import('@ui/tokens/palette');
+    const manifest = buildManifest();
+    expect(manifest.theme_color).toBe(neutrals.table);
+    expect(manifest.background_color).toBe(neutrals.table);
+  });
+});

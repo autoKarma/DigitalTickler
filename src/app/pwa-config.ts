@@ -2,8 +2,9 @@
  * Web app manifest and base-path settings, shared by `vite.config.ts` and its tests.
  * Pure data: no Vite or browser imports.
  *
- * Colors are placeholders until the design tokens arrive in part 1.4.
+ * Colors come from the design tokens (D-037).
  */
+import { neutrals } from '../ui/tokens/palette.ts';
 
 /** Manifest fields the app needs to be installable (shape matches vite-plugin-pwa's `manifest`). */
 export interface AppManifest {
@@ -21,9 +22,9 @@ export interface AppManifest {
 }
 
 export const APP_NAME = 'Digital Tickler';
-/** Manila index-card pastel (placeholder until 1.4 tokens). */
-export const THEME_COLOR = '#f7e9c6';
-export const BACKGROUND_COLOR = '#fffbf0';
+/** Browser toolbar and splash screen: the "table" color the cards lie on. */
+export const THEME_COLOR: string = neutrals.table;
+export const BACKGROUND_COLOR: string = neutrals.table;
 
 /**
  * Normalizes the deploy base path (e.g. `DigitalTickler` → `/DigitalTickler/`).
