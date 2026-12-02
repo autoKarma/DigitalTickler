@@ -288,6 +288,12 @@ describe('every date has exactly one tab (property check)', () => {
     calendar.push(date);
   }
 
+  const day = (i: number): LocalDate => {
+    const date = calendar[i];
+    if (date === undefined) throw new Error(`calendar has no day ${String(i)}`);
+    return date;
+  };
+
   const contains = (r: DateRange, date: LocalDate) =>
     r.start <= date && (r.end === null || date <= r.end);
 
@@ -295,7 +301,7 @@ describe('every date has exactly one tab (property check)', () => {
     'holds for every day of 2027–2028 as "today", over the next 400 days: %o',
     (settings) => {
       for (let t = 0; t < 731; t += 1) {
-        const today = calendar[t] as LocalDate;
+        const today = day(t);
         const layout = tabLayout(today, settings);
         const ranges = [...layout.ranges.entries()].filter(
           (entry): entry is [string, DateRange] => entry[1] !== null,
@@ -304,7 +310,7 @@ describe('every date has exactly one tab (property check)', () => {
           if (r.end !== null && r.start > r.end) throw new Error(`${today}: empty range kept`);
         }
         for (let offset = 0; offset < DAYS_AHEAD; offset += 1) {
-          const date = calendar[t + offset] as LocalDate;
+          const date = day(t + offset);
           const owners = ranges.filter(([, r]) => contains(r, date)).map(([id]) => id);
           if (owners.length !== 1 || owners[0] !== layout.tabFor(date)) {
             throw new Error(
