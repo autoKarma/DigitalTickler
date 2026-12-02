@@ -80,3 +80,37 @@ Newest at the bottom. Format: **ID · date · part · decided by** — decision.
 **D-030 · 2026-12-02 · 1.3 · Claude** — Icon PNGs (192, 512, maskable 512, apple-touch 180) are generated from the SVG by `npm run icons` (a small script using Playwright's Chromium) and committed. No new image dependency is needed.
 
 **D-031 · 2026-12-02 · 1.3 · Claude** — The E2E installability check uses Chromium's own `Page.getInstallabilityErrors` over CDP, the same check that enables the install prompt. The offline test waits for the service worker to control the page, goes offline, reloads, and expects the app to render.
+
+**D-032 · 2026-12-02 · 1.4 · user** — Card look: "subtle paper". Flat pastel fill with a faint paper grain, a soft shadow and slightly rounded corners.
+*Feels like a real index card but stays crisp and fast.*
+
+**D-033 · 2026-12-02 · 1.4 · user** — Handwritten font option: Patrick Hand, bundled with the app through `@fontsource/patrick-hand` (new dependency, latin subset only, about 24 kB woff2, precached for offline).
+*Neat print handwriting that stays legible at small sizes. Bundling it keeps the app offline-capable with no Google Fonts request.*
+
+**D-034 · 2026-12-02 · 1.4 · user** — The handwritten font is **off by default**. Card text uses the sans-serif font unless the user turns handwriting on. It is a theme setting (`ThemeSettings.handwriting`, CSS `--font-card`). For now, the style guide has the toggle; Settings gets it in Phase 7.
+
+**D-035 · 2026-12-02 · 1.4 · user** — Icons are simple line icons: 24×24, 1.75 stroke, `currentColor`, drawn as inline SVG in `src/ui/icons/icons.tsx`. There is no icon library.
+
+**D-036 · 2026-12-02 · 1.4 · Claude** — Routing uses a tiny hash router (`src/app/router.ts`, e.g. `#/styleguide`), with no router library.
+*Hash routes work on GitHub Pages, offline and at any base path without server rewrites or a 404.html trick. We can revisit if real URLs become important.*
+
+**D-037 · 2026-12-02 · 1.4 · Claude** (colors to be confirmed by the user at the 1.4 review) — Default pastels:
+- Daily `#f9d5df`, Recurring `#d4e5f7`, One-time `#fffdf8`, Idea `#fbf0b9`, Project `#d6eed3`.
+- Tabs: Days `#f6c4d2`, Future `#bfd7f1`, Archive `#ddd0f1`.
+- Table `#efebe3`, Skip gray `#d7d6db`.
+
+Each color is a single base color. `swatchFromBase` derives the edge (darker), the "completed" metric color (slightly darker still, WL 7.5) and the ink (contrast ≥ 7:1). Custom and user-chosen colors work the same way with no extra input. The install theme and background colors now use the table color. The app icon was redrawn in the palette as a kraft card box holding pastel cards. This replaces the D-028 placeholders.
+
+**D-038 · 2026-12-02 · 1.4 · Claude** — Added `framer-motion` 14.14.0, as planned in D-015.
+- `ThemeProvider` wraps the app in `MotionConfig reducedMotion="user"`. `transitionFor`/`dropSpring` also return instant transitions when reduced motion is on. Global CSS cuts CSS transitions under `prefers-reduced-motion`.
+- Presets: lift/drop, slide-to-file, and miniaturize (via shared `layoutId`). They live in `src/ui/motion/`.
+- The style guide is lazy-loaded, so its demo code and most of Framer Motion stay out of the start-up bundle (main chunk ≈ 50 kB gzip). In 11.2, consider `LazyMotion` once screens animate.
+
+**D-039 · 2026-12-02 · 1.4 · Claude** — Styling uses CSS Modules and CSS custom properties. The TS token files (`src/ui/tokens/`) are the single source of truth. `themeCssVars` turns them into `--space-*`, `--color-*`, `--cat-<id>-*`, `--tab-<id>-*` and others on the document root. A component paints itself in a category's color through local `--swatch-*` variables. UI text uses the system font stack (no download). Cards scale their text with container-query units, so the same component works full-size and in a grid.
+
+**D-040 · 2026-12-02 · 1.4 · Claude** — Card layout and grid details:
+- **Card bands:** the top band (category, zone, pencil, title) is at least one third of a 3×5 card. A long title pushes the notes down instead of overlapping the corner. The metrics band is one fifth.
+- **Long cards:** `IndexCard fill` stretches a card over 2 or 3 slots and keeps the bands at single-card sizes.
+- **Pencil:** it is 28px visually, with an invisible 44px tap target.
+- **Slot grid:** `CardSlotGrid` uses 2 columns on phones, 3 from 640px and 4 from 960px of container width. Row height equals one card height. Empty slots are dashed.
+- **Style guide metrics:** the metrics shown are a stand-in; the real metrics strip is Phase 4.

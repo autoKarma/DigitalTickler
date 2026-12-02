@@ -5,13 +5,13 @@
 ## Current position
 - **Phase:** 1 — Foundation
 - **Branch:** `phase-01-foundation`
-- **State:** Parts 1.1, 1.2 and 1.3 complete and pushed.
+- **State:** Parts 1.1–1.3 complete. Part 1.4 is built and pushed, and **awaiting the user's review of the style guide** (✋ checkpoint).
 
 ## Next up
-**Part 1.4 — Design system and style guide ✋** on the existing branch `phase-01-foundation`. This is a user approval checkpoint. It replaces the placeholder theme color, background and icon from 1.3 (D-028), and then the Phase 1 PR opens.
+**Close Part 1.4:** the user reviews the style-guide screenshots (`screenshots/<project>/styleguide*.png`, or `#/styleguide` in the app). Apply any requested changes. On approval, tick 1.4 and open the Phase 1 PR (see the 1.2 and 1.3 notes for what the PR description must include). Then **Phase 2, Part 2.1 — Data model**, on a new branch `phase-02-domain-core`, once the Phase 1 PR is merged.
 
 ## Open questions for the user
-_None right now._
+- Do the style guide and the default pastel colors (D-037) look right? Approval closes Phase 1.
 
 ## Part checklist
 
@@ -22,7 +22,7 @@ _None right now._
 - [x] 1.1 Project scaffold — 2026-12-02
 - [x] 1.2 Continuous integration and E2E harness — 2026-12-02
 - [x] 1.3 PWA and hosting — 2026-12-02
-- [ ] 1.4 Design system and style guide ✋
+- [ ] 1.4 Design system and style guide ✋ — built 2026-12-02, awaiting approval
 
 ### Phase 2 — Domain core
 - [ ] 2.1 Data model
@@ -82,6 +82,21 @@ _None right now._
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-02 — Part 1.4 (built, awaiting approval)
+- **Tokens:**
+  - `src/ui/tokens/tokens.ts` holds spacing, type, radius, shadow, motion and card geometry.
+  - `palette.ts` holds the default pastels and neutrals.
+  - `color.ts` has pure color math: hex, HSL, adjust and WCAG contrast.
+- **Theme:**
+  - `src/ui/theme/theme.ts`: `createTheme(settings)` turns settings into swatches. `themeCssVars` turns the theme into CSS variables. `swatchVars` sets the local `--swatch-*` variables.
+  - `ThemeProvider` sets the variables on `<html>`. `useTheme()` is in `useTheme.ts`.
+  - When Settings arrives (Phase 7), pass its colors and handwriting flag as `ThemeProvider settings`.
+- **Components:** `IndexCard` (`fill` for 2–3 slot cards), `TabDivider`, `MiniCard` (`underneath` stacks), `MiniCardBox` (empty or full, samples ≤ 8 edges), `CardSlotGrid`/`CardSlot`, `Button`, `Toast`/`ToastRegion`, and icons. They are purely presentational and take colors from the theme by category id.
+- **Motion:** `src/ui/motion/`, covering `MotionCard` (`state` resting, lifted or filed, `fileTo`, `layoutId` for miniaturize) and the presets. Reduced motion is respected (D-038).
+- **Style guide:** at `#/styleguide`, lazy-loaded from `src/features/styleguide/`. The home placeholder links to it. The metrics strip shown there is a stand-in. Build the real one in 4.2 inside the `IndexCard` `metrics` slot.
+- **Install look:** colors and the icon now come from the tokens (D-037). `npm run icons` was re-run.
+- **E2E:** `e2e/styleguide.spec.ts` checks the sections, the absence of sideways scrolling, the 3×5 ratio, the card color, the bundled handwritten font, the motion demo and reduced motion. Screenshots: `styleguide`, `styleguide-handwritten` and `styleguide-motion-lifted` for both projects.
 
 ### 2026-12-02 — Part 1.3
 - `vite-plugin-pwa` 2.0 is set up in `vite.config.ts`. Manifest data, colors and the base-path helper are in `src/app/pwa-config.ts`. The service worker precaches the whole app shell, with `skipWaiting` and `clientsClaim` (D-026). Updates are silent (D-027).
