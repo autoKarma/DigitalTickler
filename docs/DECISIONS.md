@@ -57,3 +57,12 @@ Newest at the bottom. Format: **ID · date · part · decided by** — decision.
 *Running Prettier on the hand-written docs rewrote large parts of the wish list. Docs keep their authored formatting.*
 
 **D-022 · 2026-12-02 · 1.1 · Claude** — Vitest runs with `globals: true` (needed for React Testing Library's automatic cleanup); tests still import `describe`/`it`/`expect` from `vitest` explicitly for clarity.
+
+**D-023 · 2026-12-02 · 1.2 · Claude** — Added `@playwright/test`, pinned to exactly 1.63.0.
+*It matches the Chromium pre-installed in the cloud container, so E2E runs here without a browser download. Bump the pin and the container together.*
+
+**D-024 · 2026-12-02 · 1.2 · user** — The `phone` E2E project uses the iPhone 14 profile (screen size, pixel density, touch, mobile user agent) on the Chromium engine, not WebKit. WebKit (true Safari engine) coverage is added in part 11.5.
+*Only Chromium is available in the container, so phone tests can be run locally before pushing; it's also faster and steadier in CI. Trade-off: Safari-only quirks aren't caught until 11.5. The profile is a test tool only and does not ship in the app.*
+
+**D-025 · 2026-12-02 · 1.2 · Claude** — CI design: one workflow on every branch push and on PRs to `main`, with jobs `check` → (parallel) `e2e` → `pr-comment`. `pr-comment` keeps a single comment per PR updated (found by a hidden marker) with the job results and artifact links, and runs only for same-repo PRs. Actions are pinned to major versions (`checkout@v7`, `setup-node@v7`, `upload-artifact@v7`, `github-script@v9`). Playwright retries once in CI and not locally; E2E is not part of `npm run check`, so that check stays fast.
+*Matches D-010; one updated comment avoids clutter on long-running phase PRs.*

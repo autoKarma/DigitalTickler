@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 1 — Foundation
 - **Branch:** `phase-01-foundation`
-- **State:** Part 1.1 complete and pushed. Phase 0 PR merged into `main`.
+- **State:** Parts 1.1 and 1.2 complete and pushed; CI green on the branch.
 
 ## Next up
-**Part 1.2 — Continuous integration and E2E harness** on the existing branch `phase-01-foundation`.
+**Part 1.3 — PWA and hosting** on the existing branch `phase-01-foundation`.
 
 ## Open questions for the user
 _None right now._
@@ -20,7 +20,7 @@ _None right now._
 
 ### Phase 1 — Foundation
 - [x] 1.1 Project scaffold — 2026-12-02
-- [ ] 1.2 Continuous integration and E2E harness
+- [x] 1.2 Continuous integration and E2E harness — 2026-12-02
 - [ ] 1.3 PWA and hosting
 - [ ] 1.4 Design system and style guide ✋
 
@@ -82,6 +82,14 @@ _None right now._
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-02 — Part 1.2
+- Playwright 1.63.0 with projects `phone` (iPhone 14 size, touch and user agent, on Chromium; D-024) and `desktop` (Desktop Chrome). It tests the production build on port 4173. The smoke test checks the title and heading, that there are no console errors and no sideways scrolling, and saves `screenshots/<project>/home.png`. Use `captureScreen()` from `e2e/screenshot.ts` for screenshots in new E2E tests.
+- `e2e/` has its own `tsconfig.e2e.json` (adds DOM types for `page.evaluate` callbacks).
+- CI (`.github/workflows/ci.yml`) has three jobs: `check` (format, lint, typecheck, coverage thresholds, build), `e2e`, and `pr-comment`. The artifacts are `coverage-report`, `playwright-report` and `screenshots`.
+- Verified: run 46962294627 green; deliberately broken unit + E2E test → run 46962594618 red on both jobs; revert → run 46962807159 green.
+- **Not yet verified:** the `pr-comment` job only runs on a pull request, so it was skipped. It runs for the first time when the Phase 1 PR opens after 1.4. Check the comment appears then.
+- `npm run check` does not include E2E (it stays fast). Before pushing, run `npm run check && npm run test:e2e`.
 
 ### 2026-12-02 — Part 1.1
 - Scaffold is in place: Vite 8 + React 18 + TypeScript 6 (strict, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`). Folders `src/{domain,data,state,features,ui,app}` each have a short README describing what belongs there.

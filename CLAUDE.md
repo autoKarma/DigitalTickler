@@ -96,8 +96,9 @@ Node 22 (see `.nvmrc`), npm.
 | Dev server | `npm run dev` (http://localhost:5173) |
 | Unit/integration tests | `npm test` (watch mode: `npm run test:watch`) |
 | Coverage | `npm run test:coverage` (fails below the D-016 thresholds; HTML report in `coverage/`) |
-| E2E | _arrives in part 1.2_ |
+| E2E | `npm run test:e2e` (builds, serves the preview on :4173, runs `phone` + `desktop`; one project: `-- --project=phone`; debug: `-- --trace on`). Report: `npm run test:e2e:report`. Screenshots in `screenshots/<project>/`. In the cloud container use the pre-installed Chromium; don't run `playwright install`. |
 | Lint / typecheck | `npm run lint` / `npm run typecheck` |
 | Format | `npm run format` (check only: `npm run format:check`) |
 | Build | `npm run build` (output in `dist/`; serve with `npm run preview`) |
-| Full local check | `npm run check` (format check, lint, typecheck, tests with coverage, build) |
+| Full local check | `npm run check && npm run test:e2e` (`check` = format check, lint, typecheck, tests with coverage, build) |
+| CI | `.github/workflows/ci.yml` runs the same on every push and on PRs to `main`; artifacts: coverage, Playwright report, screenshots. |
