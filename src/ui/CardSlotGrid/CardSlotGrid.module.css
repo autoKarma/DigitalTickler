@@ -1,0 +1,56 @@
+.outer {
+  container-type: inline-size;
+  width: 100%;
+}
+
+.grid {
+  --cols: 2;
+  --gap: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  /* One row = the height of one 3×5 card at the current column width. */
+  grid-auto-rows: calc(
+    (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols) / var(--card-aspect)
+  );
+  grid-auto-flow: row dense;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container (min-width: 640px) {
+  .grid {
+    --cols: 3;
+    --gap: var(--space-4);
+  }
+}
+
+@container (min-width: 960px) {
+  .grid {
+    --cols: 4;
+  }
+}
+
+.slot {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.slot > * {
+  flex: 1;
+}
+
+.span2 {
+  grid-row: span 2;
+}
+
+.span3 {
+  grid-row: span 3;
+}
+
+.empty {
+  border: 2px dashed var(--color-line);
+  border-radius: var(--radius-card);
+}

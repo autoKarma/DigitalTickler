@@ -1,0 +1,46 @@
+import type { ReactNode } from 'react';
+import styles from './CardSlotGrid.module.css';
+
+export interface CardSlotGridProps {
+  /** Accessible name for the list of cards. */
+  label: string;
+  children: ReactNode;
+}
+
+/**
+ * Lays cards out "on the table" in a grid of 3×5 slots (WL 8.1–8.2).
+ * 2 columns on phones, 3 on tablets, 4 on wide screens.
+ */
+export function CardSlotGrid({ label, children }: CardSlotGridProps) {
+  return (
+    <div className={styles.outer}>
+      <ul className={styles.grid} aria-label={label}>
+        {children}
+      </ul>
+    </div>
+  );
+}
+
+export interface CardSlotProps {
+  /** Number of card slots this item fills, top to bottom (routine cards can be 2 or 3 long). */
+  span?: 1 | 2 | 3;
+  /** Children to place in the slot; leave out for an empty slot (where a completed card was). */
+  children?: ReactNode;
+}
+
+export function CardSlot({ span = 1, children }: CardSlotProps) {
+  const empty = children === undefined || children === null;
+  const classes = [
+    styles.slot,
+    span === 2 ? styles.span2 : '',
+    span === 3 ? styles.span3 : '',
+    empty ? styles.empty : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <li className={classes} data-span={span} data-empty={empty || undefined}>
+      {children}
+    </li>
+  );
+}
