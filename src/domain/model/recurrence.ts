@@ -26,6 +26,11 @@ export interface RecurrenceRule {
   interval: number;
   /** Weekly only: which days. */
   byWeekday?: Weekday[];
+  /**
+   * First day of the week for "every N weeks" (like iCalendar's WKST), captured from
+   * Settings when the rule is made so later setting changes don't shift it. Default Sunday.
+   */
+  weekStart?: Weekday;
   /** Monthly only. */
   monthly?: MonthlyPattern;
   /** First day the rule applies ("Start on"). Yearly rules repeat on this date. */
@@ -39,6 +44,7 @@ export type RecurrenceProblemCode =
   | 'invalidStart'
   | 'weekdayRequired'
   | 'invalidWeekday'
+  | 'invalidWeekStart'
   | 'monthlyPatternRequired'
   | 'invalidMonthlyPattern'
   | 'invalidUntil'
@@ -71,6 +77,9 @@ export function recurrenceProblems(rule: RecurrenceRule): Problem<RecurrenceProb
     else if (!days.every(isWeekday) || hasDuplicates(days)) {
       problems.push(problem('invalidWeekday', 'byWeekday'));
     }
+  }
+  if (rule.weekStart !== undefined && !isWeekday(rule.weekStart)) {
+    problems.push(problem('invalidWeekStart', 'weekStart'));
   }
   if (rule.freq === 'monthly') {
     if (!rule.monthly) problems.push(problem('monthlyPatternRequired', 'monthly'));

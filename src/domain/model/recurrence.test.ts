@@ -88,6 +88,11 @@ describe('recurrenceProblems', () => {
     });
   });
 
+  it('accepts a week start and rejects an invalid one', () => {
+    expect(codes(rule({ freq: 'weekly', byWeekday: [1], weekStart: 1 }))).toEqual([]);
+    expect(codes(rule({ weekStart: 9 as never }))).toEqual(['invalidWeekStart']);
+  });
+
   it('accepts a yearly rule (repeats on the start date)', () => {
     expect(codes(rule({ freq: 'yearly' }))).toEqual([]);
   });
