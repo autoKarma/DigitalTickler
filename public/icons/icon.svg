@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Digital Tickler</title>
+  <rect width="512" height="512" rx="96" fill="#f7e9c6"/>
+  <!-- back card with tab -->
+  <path d="M120 150h92l14-30h76l14 30h76a16 16 0 0 1 16 16v190a16 16 0 0 1-16 16H120a16 16 0 0 1-16-16V166a16 16 0 0 1 16-16z" fill="#b9dcc8"/>
+  <!-- front index card -->
+  <rect x="104" y="196" width="304" height="196" rx="16" fill="#fffbf0" stroke="#d9c48f" stroke-width="6"/>
+  <line x1="136" y1="248" x2="376" y2="248" stroke="#e8a5a5" stroke-width="8" stroke-linecap="round"/>
+  <line x1="136" y1="290" x2="376" y2="290" stroke="#a9c4e4" stroke-width="6" stroke-linecap="round"/>
+  <line x1="136" y1="326" x2="376" y2="326" stroke="#a9c4e4" stroke-width="6" stroke-linecap="round"/>
+  <line x1="136" y1="362" x2="300" y2="362" stroke="#a9c4e4" stroke-width="6" stroke-linecap="round"/>
+</svg>
