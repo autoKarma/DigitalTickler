@@ -5,7 +5,7 @@ import { App } from '@app/App';
 describe('App', () => {
   it('shows the app name as the main heading', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Deliberately wrong heading' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Digital Tickler' })).toBeVisible();
   });
 
   it('renders inside a main landmark', () => {
