@@ -13,7 +13,7 @@ export const FONT_SCALE_MAX = 2;
 export interface Settings {
   schemaVersion: number;
   mode: ModeId;
-  /** Days+Seasons mode: also show Jan–Dec tabs (WL 6.5). Provisional default, see STATUS. */
+  /** Days+Seasons mode: also show Jan–Dec tabs (WL 6.5; off by default, D-053). */
   showMonthTabs: boolean;
   weekStartsOn: Weekday;
   /** Day of the weekly review (WL 8.9; Sunday by default). */

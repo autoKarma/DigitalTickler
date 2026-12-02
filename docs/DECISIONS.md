@@ -156,3 +156,19 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 
 **D-051 · 2026-12-02 · 2.1 · Claude** — Factories take a `ModelContext` (`clock` + `newId`). The app uses `randomIds()` (`crypto.randomUUID`); tests use `sequentialIds(prefix)`. Routine membership is stored both ways: `Routine.cardIds` holds the order, `Card.routineId` the membership; the data layer (2.5) keeps them in step.
 *Repeatable tests; fast lookups both ways.*
+
+**D-052 · 2026-12-02 · 2.2 · user** — There is **no "This week" tab**. Skipped cards go to a specific day tab, Next week, or any tab the user picks. This changes WL 8.1 (the This-week icon), 8.7, 8.8, 8.9.1–3 and 8.10, which assumed such a tab. Their new behaviour will be asked when those parts come up (marked ⏸ in PLAN, listed in STATUS).
+*The user's call: the day tabs already cover the week, and a vague "this week" tab becomes a dumping ground.*
+
+**D-053 · 2026-12-02 · 2.2 · user** — The optional Jan–Dec tabs (WL 6.5) are **off by default** (`Settings.showMonthTabs = false`). Default box: 7 day tabs, Next week, This month, Next month, 4 seasons, Someday, Archive (16 tabs).
+
+**D-054 · 2026-12-02 · 2.2 · user** — Day tabs **roll** over the coming 7 days: each weekday stands for its next date from today to today+6. Next week holds the rest of the next calendar week (`weekStartsOn`, Sunday by default). Then This month (the rest of the month, possibly empty) and Next month. Past dates go to today's tab.
+*The coming week is always filed by day.*
+
+**D-055 · 2026-12-02 · 2.2 · user** — Dates beyond next month go to their **month tab** when month tabs are on (season tabs then hold only cards filed by hand), otherwise to their season tab. Dates past the end of the 11th month after today's month go to **Someday**, keeping their date.
+*Tabs never mean two different years at once; time advancement (2.4) moves far cards in as their date nears.*
+
+**D-056 · 2026-12-02 · 2.2 · user** — Short tab names (shown next to project subtasks): Sun–Sat, NxWk, **ThisMo** (not "ThMo", which reads like Thu/Mon), NxMo, Jan–Dec, Spr, Sum, Fall, Win, **Smdy** (not "Some"), Arch. Full labels: Sunday…Saturday, Next week, This month, Next month, January…December, Spring, Summer, Fall, Winter, Someday, Archive.
+
+**D-057 · 2026-12-02 · 2.2 · Claude** — No date library for the tab engine. A few small `LocalDate` helpers in `src/domain/tabs/dates.ts` work in UTC days, so daylight saving can't shift a day. A mode is a `ModeDefinition` (`tabs(settings)`, `ranges(today, settings)`), and the engine is generic over it. Its non-overlapping, full-coverage contract is checked by a property test over two years of "todays". Whether to add `date-fns` alongside `rrule` will be decided in 2.3.
+*Keeps the bundle small, and the helpers are trivial to test exhaustively.*

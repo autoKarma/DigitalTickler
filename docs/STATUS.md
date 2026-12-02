@@ -5,17 +5,21 @@
 ## Current position
 - **Phase:** 2 — Domain core
 - **Branch:** `phase-02-domain-core`
-- **State:** 2.1 done. Phase 1 was merged into `main` (autoKarma/DigitalTickler#2).
+- **State:** 2.1 and 2.2 done. Phase 1 was merged into `main` (autoKarma/DigitalTickler#2).
 
 ## Next up
-**Phase 2, Part 2.2 — Tab engine and the Days+Seasons mode**, continuing on `phase-02-domain-core`. Ask the user first whether the optional Jan–Dec tabs are on or off by default (see Open questions). Still unverified from Phase 1: the `pr-comment` job's first run and the first Pages deploy (see the 1.2 and 1.3 notes).
+**Phase 2, Part 2.3 — Recurrence engine**, continuing on `phase-02-domain-core`. Decide (and log) whether to add `rrule` and `date-fns` as planned in D-015, or keep the small `src/domain/tabs/dates.ts` helpers. Still unverified from Phase 1: the `pr-comment` job's first run and the first Pages deploy (see the 1.2 and 1.3 notes).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
-- ⏸ **This-week icon:** it must clearly differ when empty and when it holds a few cards. Ask with mock-ups before building it in 3.1.
+- ⏸ **This-week icon:** it must clearly differ when empty and when it holds a few cards. Ask with mock-ups before building it in 3.1. Since D-052 there is no This week tab: first ask whether the icon should summarize the rest of this week's day tabs, or be dropped.
 
 ## Open questions for the user
-- **Jan–Dec tabs default (for 2.2):** WL 6.5 says the box "could have" each month's tab. `Settings.showMonthTabs` is provisionally `false`. Ask before building the tab engine.
+Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
+- **2.4:** where missed one-time cards are refiled after more than a week away (WL 8.8); where undated cards in Next week / This month go when the review advances them (WL 8.9.2–3); what WL 8.9.1 ("this week stuff stays in this week") means now.
+- **3.1:** the This-week icon (see Deferred design decisions).
+- **3.5:** where skipped cards go when not rescheduled on the next day's first open (WL 8.7).
+- **9.3:** what replaces "third stay in This week through a review" (WL 8.10).
 
 ## Part checklist
 
@@ -30,7 +34,7 @@
 
 ### Phase 2 — Domain core
 - [x] 2.1 Data model — 2026-12-02
-- [ ] 2.2 Tab engine and Days+Seasons mode
+- [x] 2.2 Tab engine and Days+Seasons mode — 2026-12-02
 - [ ] 2.3 Recurrence engine
 - [ ] 2.4 Time advancement and filing rules
 - [ ] 2.5 Persistence
@@ -86,6 +90,24 @@
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-02 — Part 2.2
+- **Where:** `src/domain/tabs/`, re-exported from `@domain/tabs`.
+  - `dates.ts`: `LocalDate` arithmetic in UTC days, so daylight saving can't shift a day. Covers `addDays`, `addMonths` (the day is clamped to the month length), `daysBetween`, `weekdayOf`, `startOfWeek`, month bounds, `seasonOf` and `min`/`maxDate`. No new dependency.
+  - `daysSeasons.ts`: the mode. Its header comment states the date rules.
+  - `engine.ts`: works for any mode. `tabsForMode`, `findTab`, `tabForDate`, `dateRangeForTab`, and `tabLayout(today, settings)`, which computes the ranges once for filing many cards. `classic` and `broad` throw "not available yet" until Phase 10.
+- **Rules (user decisions D-052 to D-056):**
+  - There is no This week tab.
+  - Day tabs roll over today … today+6. Past dates go to today's tab.
+  - Next week is the rest of the next calendar week. Then This month (may be empty), then Next month.
+  - Later dates, up to the end of the 11th month after today's month, go to a month tab if those are on, otherwise a season tab. Past that: Someday.
+  - With month tabs on, season tabs get no dates. They hold cards filed there by hand.
+  - `Settings.showMonthTabs` stays `false` by default.
+- **Short names:** Sun…Sat, NxWk, ThisMo, NxMo, Jan…Dec, Spr, Sum, Fall, Win, Smdy, Arch.
+- **Tests:** 75. They cover:
+  - fixed tables for a normal week, year end, a next week that runs into next month, weeks starting Monday, a leap day, mid-winter, late fall, and daylight saving,
+  - a property check that, for every day of 2027–2028 as "today" and four settings combinations, each of the next 400 days falls in exactly one tab, and `tabFor` agrees (about 1.5 s).
+- **For 2.4:** `tabLayout` covers dated cards only. Rules for cards filed by hand without a date, and for advancing tabs, belong to 2.4. Ask the D-052 questions first (see Open questions).
 
 ### 2026-12-02 — Part 2.1
 - **Where:** `src/domain/model/`, one file per entity, re-exported from `@domain/model` (`index.ts`). 124 domain tests; `domain/model` coverage is 99.5%.
