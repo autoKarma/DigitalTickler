@@ -100,5 +100,7 @@ Node 22 (see `.nvmrc`), npm.
 | Lint / typecheck | `npm run lint` / `npm run typecheck` |
 | Format | `npm run format` (check only: `npm run format:check`) |
 | Build | `npm run build` (output in `dist/`; serve with `npm run preview`) |
+| Icons | `npm run icons` (regenerates the PNG icons in `public/icons/` from `icon.svg`; commit the results) |
 | Full local check | `npm run check && npm run test:e2e` (`check` = format check, lint, typecheck, tests with coverage, build) |
 | CI | `.github/workflows/ci.yml` runs the same on every push and on PRs to `main`; artifacts: coverage, Playwright report, screenshots. |
+| Deploy | `.github/workflows/deploy.yml` builds with `BASE_PATH=<repo>` and publishes to GitHub Pages on every push to `main` (needs Settings → Pages → Source "GitHub Actions"). Local Pages-style build: `BASE_PATH=DigitalTickler npm run build`. |

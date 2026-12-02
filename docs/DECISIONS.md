@@ -66,3 +66,17 @@ Newest at the bottom. Format: **ID · date · part · decided by** — decision.
 
 **D-025 · 2026-12-02 · 1.2 · Claude** — CI design: one workflow on every branch push and on PRs to `main`, with jobs `check` → (parallel) `e2e` → `pr-comment`. `pr-comment` keeps a single comment per PR updated (found by a hidden marker) with the job results and artifact links, and runs only for same-repo PRs. Actions are pinned to major versions (`checkout@v7`, `setup-node@v7`, `upload-artifact@v7`, `github-script@v9`). Playwright retries once in CI and not locally; E2E is not part of `npm run check`, so that check stays fast.
 *Matches D-010; one updated comment avoids clutter on long-running phase PRs.*
+
+**D-026 · 2026-12-02 · 1.3 · Claude** — Added `vite-plugin-pwa` 2.0 (planned in D-015) in `generateSW` mode: it writes the manifest and a Workbox service worker that precaches the app shell, with `navigateFallback: index.html`. `skipWaiting` and `clientsClaim` are set explicitly, because plugin v2 no longer sets `clientsClaim` for `autoUpdate`, and without it the first visit is not controlled.
+*`npm audit` reports moderate advisories in `glob`/`minimatch` pulled in by `workbox-build`. These are build-time only and never shipped; the only "fix" is downgrading the plugin to 1.x. Revisit when workbox updates.*
+
+**D-027 · 2026-12-02 · 1.3 · user** — App updates install silently in the background and load on the next launch (`registerType: 'autoUpdate'`). There is no "new version available" prompt for now.
+*A prompt needs UI that comes in later phases; silent updates are the least intrusive. Can revisit in 7.3 or 11.x.*
+
+**D-028 · 2026-12-02 · 1.3 · user** — Placeholder look for install: theme color `#f7e9c6` (manila), background `#fffbf0` (card cream), and a simple index-card icon (`public/icons/icon.svg`). Home-screen short name "Tickler" (Claude's pick within the approved defaults). All of these are revisited with the design tokens in 1.4.
+
+**D-029 · 2026-12-02 · 1.3 · Claude** — Deploy base path comes from the `BASE_PATH` env var (set to the repo name in `deploy.yml`), defaulting to `/` for dev, unit tests and E2E. The manifest uses relative `start_url`/`scope`/icon paths, so one build works at any base path. Manifest data and the base-path helper live in `src/app/pwa-config.ts` (pure, unit-tested) and `vite.config.ts` imports them; `index.html` takes its theme color from the same constant.
+
+**D-030 · 2026-12-02 · 1.3 · Claude** — Icon PNGs (192, 512, maskable 512, apple-touch 180) are generated from the SVG by `npm run icons` (a small script using Playwright's Chromium) and committed. No new image dependency is needed.
+
+**D-031 · 2026-12-02 · 1.3 · Claude** — The E2E installability check uses Chromium's own `Page.getInstallabilityErrors` over CDP, the same check that enables the install prompt. The offline test waits for the service worker to control the page, goes offline, reloads, and expects the app to render.

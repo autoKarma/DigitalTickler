@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 1 — Foundation
 - **Branch:** `phase-01-foundation`
-- **State:** Parts 1.1 and 1.2 complete and pushed; CI green on the branch.
+- **State:** Parts 1.1, 1.2 and 1.3 complete and pushed.
 
 ## Next up
-**Part 1.3 — PWA and hosting** on the existing branch `phase-01-foundation`.
+**Part 1.4 — Design system and style guide ✋** on the existing branch `phase-01-foundation`. This is a user approval checkpoint. It replaces the placeholder theme color, background and icon from 1.3 (D-028), and then the Phase 1 PR opens.
 
 ## Open questions for the user
 _None right now._
@@ -21,7 +21,7 @@ _None right now._
 ### Phase 1 — Foundation
 - [x] 1.1 Project scaffold — 2026-12-02
 - [x] 1.2 Continuous integration and E2E harness — 2026-12-02
-- [ ] 1.3 PWA and hosting
+- [x] 1.3 PWA and hosting — 2026-12-02
 - [ ] 1.4 Design system and style guide ✋
 
 ### Phase 2 — Domain core
@@ -82,6 +82,14 @@ _None right now._
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-02 — Part 1.3
+- `vite-plugin-pwa` 2.0 is set up in `vite.config.ts`. Manifest data, colors and the base-path helper are in `src/app/pwa-config.ts`. The service worker precaches the whole app shell, with `skipWaiting` and `clientsClaim` (D-026). Updates are silent (D-027).
+- Icons: `public/icons/icon.svg` is the source; run `npm run icons` to regenerate the PNGs, and commit them.
+- `index.html` uses `%APP_THEME_COLOR%`, filled in from `THEME_COLOR` by a tiny inline plugin in `vite.config.ts`. **In 1.4, point `THEME_COLOR`/`BACKGROUND_COLOR` at the design tokens and redraw the icon in the new palette.**
+- `e2e/pwa.spec.ts` checks: the manifest and icons, Chromium installability (CDP `Page.getInstallabilityErrors` is empty), and offline reload. I also checked by hand that a `BASE_PATH=DigitalTickler` build served under `/DigitalTickler/` is installable and reloads offline.
+- Deploy: `.github/workflows/deploy.yml` runs on pushes to `main` only, so it is **not yet exercised**. When the Phase 1 PR merges, a person must enable Pages (Settings → Pages → Source "GitHub Actions"), then check the first deploy run and https://autokarma.github.io/DigitalTickler/. Put this in the PR description.
+- The service worker caches aggressively. When debugging locally, use DevTools → Application → "Update on reload", or a private window.
 
 ### 2026-12-02 — Part 1.2
 - Playwright 1.63.0 with projects `phone` (iPhone 14 size, touch and user agent, on Chromium; D-024) and `desktop` (Desktop Chrome). It tests the production build on port 4173. The smoke test checks the title and heading, that there are no console errors and no sideways scrolling, and saves `screenshots/<project>/home.png`. Use `captureScreen()` from `e2e/screenshot.ts` for screenshots in new E2E tests.
