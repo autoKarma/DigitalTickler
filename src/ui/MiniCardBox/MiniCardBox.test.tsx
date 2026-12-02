@@ -1,44 +1,81 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { MiniCardBox } from './MiniCardBox';
-import { MAX_SLIVERS, sampleCards } from './sampleCards';
+import { createTheme } from '@ui/theme/theme';
+import { BOX } from './layout';
+import { MiniCardBox, type CardBoxSection } from './MiniCardBox';
+import { sampleCards } from './sampleCards';
 
-const cards = (...ids: string[]) => ids.map((categoryId) => ({ categoryId }));
+const theme = createTheme();
+
+const sections: CardBoxSection[] = [
+  { id: 'sun', label: 'Sunday', abbr: 'Sun', colorId: 'day', cards: [{ categoryId: 'daily' }] },
+  {
+    id: 'next',
+    label: 'Next week',
+    colorId: 'future',
+    cards: [{ categoryId: 'oneTime' }, { categoryId: 'recurring' }],
+  },
+  { id: 'archive', label: 'Archive', colorId: 'archive', cards: [] },
+];
 
 describe('MiniCardBox', () => {
   it('reads as empty when there are no cards', () => {
-    const { container } = render(<MiniCardBox label="This week" cards={[]} />);
+    render(<MiniCardBox label="This week" sections={[]} />);
     expect(screen.getByRole('img', { name: 'This week, empty' })).toBeVisible();
-    expect(container.querySelectorAll('[data-category]')).toHaveLength(0);
   });
 
-  it('draws one colored edge per card and counts them', () => {
-    const { container } = render(
-      <MiniCardBox label="Card box" cards={cards('daily', 'recurring', 'idea')} />,
-    );
+  it('counts every card across the sections', () => {
+    render(<MiniCardBox label="Card box" sections={sections} />);
     expect(screen.getByRole('img', { name: 'Card box, 3 cards' })).toBeVisible();
-    const drawn = [...container.querySelectorAll('[data-category]')].map((el) =>
-      el.getAttribute('data-category'),
-    );
-    expect(drawn.sort()).toEqual(['daily', 'idea', 'recurring']);
   });
 
   it('uses singular wording for one card', () => {
-    render(<MiniCardBox label="This week" cards={cards('oneTime')} />);
+    render(<MiniCardBox label="This week" sections={sections.slice(0, 1)} />);
     expect(screen.getByRole('img', { name: 'This week, 1 card' })).toBeVisible();
   });
 
-  it('caps the drawn edges for a full box but still counts every card', () => {
-    const many = cards(...Array<string>(40).fill('daily'));
-    const { container } = render(<MiniCardBox label="Card box" cards={many} />);
-    expect(screen.getByRole('img', { name: 'Card box, 40 cards' })).toBeVisible();
-    expect(container.querySelectorAll('[data-category]')).toHaveLength(MAX_SLIVERS);
+  it('draws a divider per section in its tab color, and the cards in their category colors', () => {
+    const { container } = render(<MiniCardBox label="Card box" sections={sections} />);
+    const tabs = [...container.querySelectorAll('[data-tab]')];
+    // Back to front.
+    expect(tabs.map((t) => t.getAttribute('data-tab'))).toEqual(['archive', 'next', 'sun']);
+    expect(tabs[2]?.querySelector('path')).toHaveAttribute('fill', theme.tabs.day.paper);
+    const recurring = container.querySelector('[data-category="recurring"]');
+    expect(recurring).toHaveAttribute('fill', theme.categories.recurring.paper);
+  });
+
+  it('shows tab names only on a large box, unless asked', () => {
+    const { container, rerender } = render(<MiniCardBox label="Box" sections={sections} />);
+    expect(container.querySelectorAll('text')).toHaveLength(0);
+    rerender(<MiniCardBox label="Box" sections={sections} width={320} />);
+    expect([...container.querySelectorAll('text')].map((t) => t.textContent)).toContain('Sun');
+    rerender(<MiniCardBox label="Box" sections={sections} showLabels={false} width={320} />);
+    expect(container.querySelectorAll('text')).toHaveLength(0);
+  });
+
+  it('caps the cards drawn for a very full tab', () => {
+    const full: CardBoxSection[] = [
+      { id: 'a', label: 'A', colorId: 'day', cards: Array(50).fill({ categoryId: 'daily' }) as [] },
+    ];
+    const { container } = render(<MiniCardBox label="Card box" sections={full} />);
+    expect(screen.getByRole('img', { name: 'Card box, 50 cards' })).toBeVisible();
+    expect(container.querySelectorAll('[data-category]')).toHaveLength(BOX.maxCardsPerSection);
+  });
+
+  it('falls back to a white divider for an unknown tab color', () => {
+    const { container } = render(
+      <MiniCardBox label="Box" sections={[{ id: 'x', label: 'X', colorId: 'nope', cards: [] }]} />,
+    );
+    expect(container.querySelector('[data-tab] path')).toHaveAttribute(
+      'fill',
+      theme.categories.oneTime.paper,
+    );
   });
 
   it('is a button when selectable', async () => {
     const onSelect = vi.fn();
-    render(<MiniCardBox label="Card box" cards={[]} onSelect={onSelect} />);
+    render(<MiniCardBox label="Card box" sections={[]} onSelect={onSelect} />);
     await userEvent.click(screen.getByRole('button', { name: 'Card box, empty' }));
     expect(onSelect).toHaveBeenCalledOnce();
   });
