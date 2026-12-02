@@ -43,3 +43,17 @@ Newest at the bottom. Format: **ID · date · part · decided by** — decision.
 **D-016 · 2026-12-02 · 0.1 · Claude** — Coverage thresholds: `src/domain` ≥ 90%, overall ≥ 75%.
 
 **D-017 · 2026-12-02 · 0.1 · Claude** — Bootstrapped `main` with one commit (README + .gitignore) because the repo was empty and a PR needs a base branch. No other direct pushes to `main`.
+
+**D-018 · 2026-12-02 · 1.1 · Claude** — Toolchain versions: React 18.3 (per D-015/CLAUDE.md), Vite 8, Vitest 5 with `@vitest/coverage-v8`, jsdom, React Testing Library 16 + jest-dom + user-event, TypeScript 6.0, ESLint 9 (flat config) with typescript-eslint (strict + stylistic, type-checked), eslint-plugin-react-hooks, eslint-plugin-react-refresh, eslint-plugin-jsx-a11y, eslint-config-prettier, Prettier 3.
+*Latest stable releases that fit together. ESLint stays on 9 because jsx-a11y does not support ESLint 10 yet; TypeScript stays on 6.0 because typescript-eslint supports < 6.1. Revisit when those plugins catch up.*
+
+**D-019 · 2026-12-02 · 1.1 · Claude** — Path aliases (`@app`, `@data`, `@domain`, `@features`, `@state`, `@ui`) are defined once in `tsconfig.app.json`; Vite reads them with its built-in `resolve.tsconfigPaths`, so there is no separate alias list or plugin.
+*One source of truth, no extra dependency.*
+
+**D-020 · 2026-12-02 · 1.1 · Claude** — ESLint enforces the layering rule: files in `src/domain` may not import React, Dexie, Zustand or the other app layers, and may not call `new Date()` / `Date.now()`. The only exception is `src/domain/clock.ts`, which defines `Clock`, `fixedClock` (tests) and `systemClock` (composition root only).
+*Makes CLAUDE.md §9 a checked rule instead of a convention.*
+
+**D-021 · 2026-12-02 · 1.1 · Claude** — Prettier formats code and config only; Markdown is in `.prettierignore`.
+*Running Prettier on the hand-written docs rewrote large parts of the wish list. Docs keep their authored formatting.*
+
+**D-022 · 2026-12-02 · 1.1 · Claude** — Vitest runs with `globals: true` (needed for React Testing Library's automatic cleanup); tests still import `describe`/`it`/`expect` from `vitest` explicitly for clarity.

@@ -88,15 +88,16 @@ Every part ships its tests in the same part. A part is not done without them.
 
 ## 10. Commands
 
-_Filled in by part 1.1. Until then there is no app code._
+Node 22 (see `.nvmrc`), npm.
 
 | Task | Command |
 |---|---|
-| Install | _tbd_ |
-| Dev server | _tbd_ |
-| Unit/integration tests | _tbd_ |
-| Coverage | _tbd_ |
-| E2E | _tbd_ |
-| Lint / typecheck | _tbd_ |
-| Build | _tbd_ |
-| Full local check | _tbd_ |
+| Install | `npm ci` |
+| Dev server | `npm run dev` (http://localhost:5173) |
+| Unit/integration tests | `npm test` (watch mode: `npm run test:watch`) |
+| Coverage | `npm run test:coverage` (fails below the D-016 thresholds; HTML report in `coverage/`) |
+| E2E | _arrives in part 1.2_ |
+| Lint / typecheck | `npm run lint` / `npm run typecheck` |
+| Format | `npm run format` (check only: `npm run format:check`) |
+| Build | `npm run build` (output in `dist/`; serve with `npm run preview`) |
+| Full local check | `npm run check` (format check, lint, typecheck, tests with coverage, build) |

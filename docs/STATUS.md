@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 0 — Project plan
-- **Branch:** `phase-00-project-plan`
-- **State:** Part 0.1 complete. Phase 0 PR open, **awaiting human review and merge**.
+- **Phase:** 1 — Foundation
+- **Branch:** `phase-01-foundation`
+- **State:** Part 1.1 complete and pushed. Phase 0 PR merged into `main`.
 
 ## Next up
-**Part 1.1 — Project scaffold** on new branch `phase-01-foundation` (from `main`, after the Phase 0 PR is merged).
+**Part 1.2 — Continuous integration and E2E harness** on the existing branch `phase-01-foundation`.
 
 ## Open questions for the user
 _None right now._
@@ -19,7 +19,7 @@ _None right now._
 - [x] 0.1 Plan, working rules, status docs — 2026-12-02
 
 ### Phase 1 — Foundation
-- [ ] 1.1 Project scaffold
+- [x] 1.1 Project scaffold — 2026-12-02
 - [ ] 1.2 Continuous integration and E2E harness
 - [ ] 1.3 PWA and hosting
 - [ ] 1.4 Design system and style guide ✋
@@ -82,6 +82,15 @@ _None right now._
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-02 — Part 1.1
+- Scaffold is in place: Vite 8 + React 18 + TypeScript 6 (strict, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`). Folders `src/{domain,data,state,features,ui,app}` each have a short README describing what belongs there.
+- `npm run check` = format check, lint, typecheck, tests with coverage, build. It passes on a clean clone. Commands are in CLAUDE.md §10.
+- Coverage thresholds from D-016 are already in `vite.config.ts` and fail the run when they're not met (verified). 1.2 only needs to run `npm run check` in CI.
+- `src/domain/clock.ts` provides `Clock`, `fixedClock(...)` (with `advanceBy`/`set`) and `systemClock`. ESLint blocks `new Date()`/`Date.now()` and UI/storage imports in `src/domain` (D-020).
+- Version constraints: ESLint is held at 9 (jsx-a11y) and TypeScript at 6.0 (typescript-eslint). See D-018.
+- Prettier skips `*.md` so the hand-written docs keep their formatting (D-021).
+- No E2E yet. Playwright, Chromium and the CI workflow arrive in 1.2. In the cloud container, use the pre-installed Playwright/Chromium and don't run `playwright install`.
 
 ### 2026-12-02 — Part 0.1
 - The repo was empty. `main` was bootstrapped with one commit (README + .gitignore) so PRs have a base. That is the only direct push to `main`, ever.
