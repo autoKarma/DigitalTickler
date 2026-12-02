@@ -1,0 +1,78 @@
+/** App-wide settings, stored as one record (WL 4, 5, 7.5, 8.1, 8.9). */
+import { metricsOverrideProblems, type MetricsSettings } from './metrics';
+import { isHexColor, isWholeNumberAtLeast, problem, type Problem } from './problem';
+import { isWeekday, type Weekday } from './recurrence';
+import { isModeId, type ModeId, type TabColorId } from './tab';
+
+/** Version of the stored data shape. Bump it with a migration in `src/data` (part 2.5). */
+export const SCHEMA_VERSION = 1;
+
+export const FONT_SCALE_MIN = 0.75;
+export const FONT_SCALE_MAX = 2;
+
+export interface Settings {
+  schemaVersion: number;
+  mode: ModeId;
+  /** Days+Seasons mode: also show Jan–Dec tabs (WL 6.5). Provisional default, see STATUS. */
+  showMonthTabs: boolean;
+  weekStartsOn: Weekday;
+  /** Day of the weekly review (WL 8.9; Sunday by default). */
+  reviewDay: Weekday;
+  /** Cards visible at once on the Today view (WL 8.1; default 8). */
+  cardsPerView: number;
+  /** Close up the gaps left by completed cards automatically (WL 8.5; off by default). */
+  autoCondense: boolean;
+  /** Card text size multiplier (WL 8.2). */
+  fontScale: number;
+  /** Handwritten card font (D-034; off by default). */
+  handwriting: boolean;
+  /** Tab colors the user changed; missing = theme default. Category colors live on categories. */
+  tabColors: Partial<Record<TabColorId, string>>;
+  metrics: MetricsSettings;
+  /** The first-run mode chooser has been completed (part 3.1). */
+  firstRunDone: boolean;
+}
+
+export function defaultSettings(): Settings {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    mode: 'daysSeasons',
+    showMonthTabs: false,
+    weekStartsOn: 0,
+    reviewDay: 0,
+    cardsPerView: 8,
+    autoCondense: false,
+    fontScale: 1,
+    handwriting: false,
+    tabColors: {},
+    metrics: { enabled: true, resetInterval: 'auto', completeColor: null, skipColor: null },
+    firstRunDone: false,
+  };
+}
+
+export type SettingsProblemCode =
+  | 'invalidMode'
+  | 'invalidWeekStart'
+  | 'invalidReviewDay'
+  | 'invalidCardsPerView'
+  | 'invalidFontScale'
+  | 'invalidColor'
+  | 'invalidResetInterval';
+
+export function settingsProblems(settings: Settings): Problem<SettingsProblemCode>[] {
+  const problems: Problem<SettingsProblemCode>[] = [];
+  if (!isModeId(settings.mode)) problems.push(problem('invalidMode', 'mode'));
+  if (!isWeekday(settings.weekStartsOn)) problems.push(problem('invalidWeekStart', 'weekStartsOn'));
+  if (!isWeekday(settings.reviewDay)) problems.push(problem('invalidReviewDay', 'reviewDay'));
+  if (!isWholeNumberAtLeast(settings.cardsPerView, 1)) {
+    problems.push(problem('invalidCardsPerView', 'cardsPerView'));
+  }
+  if (!(settings.fontScale >= FONT_SCALE_MIN && settings.fontScale <= FONT_SCALE_MAX)) {
+    problems.push(problem('invalidFontScale', 'fontScale'));
+  }
+  for (const [id, color] of Object.entries(settings.tabColors)) {
+    if (!isHexColor(color)) problems.push(problem('invalidColor', `tabColors.${id}`));
+  }
+  problems.push(...metricsOverrideProblems(settings.metrics));
+  return problems;
+}

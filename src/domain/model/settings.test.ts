@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { defaultSettings, SCHEMA_VERSION, settingsProblems, type Settings } from './settings';
+
+describe('defaultSettings', () => {
+  it('matches the wish list defaults', () => {
+    expect(defaultSettings()).toEqual<Settings>({
+      schemaVersion: SCHEMA_VERSION,
+      mode: 'daysSeasons',
+      showMonthTabs: false,
+      weekStartsOn: 0,
+      reviewDay: 0,
+      cardsPerView: 8,
+      autoCondense: false,
+      fontScale: 1,
+      handwriting: false,
+      tabColors: {},
+      metrics: {
+        enabled: true,
+        resetInterval: 'auto',
+        completeColor: null,
+        skipColor: null,
+      },
+      firstRunDone: false,
+    });
+    expect(settingsProblems(defaultSettings())).toEqual([]);
+  });
+
+  it('starts at schema version 1', () => {
+    expect(SCHEMA_VERSION).toBe(1);
+  });
+
+  it('returns a fresh object each time', () => {
+    const a = defaultSettings();
+    a.metrics.enabled = false;
+    expect(defaultSettings().metrics.enabled).toBe(true);
+  });
+});
+
+describe('settingsProblems', () => {
+  const codes = (overrides: Partial<Settings>) =>
+    settingsProblems({ ...defaultSettings(), ...overrides }).map((p) => p.code);
+
+  it('rejects an unknown mode', () => {
+    expect(codes({ mode: 'weekly' as never })).toEqual(['invalidMode']);
+  });
+
+  it('accepts the other two modes', () => {
+    expect(codes({ mode: 'classic' })).toEqual([]);
+    expect(codes({ mode: 'broad' })).toEqual([]);
+  });
+
+  it('checks week start and review day are weekdays 0–6', () => {
+    expect(codes({ weekStartsOn: 1 })).toEqual([]);
+    expect(codes({ weekStartsOn: 7 as never })).toEqual(['invalidWeekStart']);
+    expect(codes({ reviewDay: -1 as never })).toEqual(['invalidReviewDay']);
+  });
+
+  it('needs at least one card per view, a whole number', () => {
+    expect(codes({ cardsPerView: 0 })).toEqual(['invalidCardsPerView']);
+    expect(codes({ cardsPerView: 2.5 })).toEqual(['invalidCardsPerView']);
+  });
+
+  it('keeps the font scale between 0.75 and 2', () => {
+    expect(codes({ fontScale: 0.75 })).toEqual([]);
+    expect(codes({ fontScale: 2 })).toEqual([]);
+    expect(codes({ fontScale: 0.5 })).toEqual(['invalidFontScale']);
+    expect(codes({ fontScale: 2.5 })).toEqual(['invalidFontScale']);
+  });
+
+  it('checks tab and metric colors', () => {
+    expect(codes({ tabColors: { day: '#ffccdd' } })).toEqual([]);
+    expect(codes({ tabColors: { day: 'pink' } })).toEqual(['invalidColor']);
+    expect(
+      codes({
+        metrics: { enabled: true, resetInterval: 'auto', completeColor: '#123', skipColor: 'grey' },
+      }),
+    ).toEqual(['invalidColor']);
+  });
+
+  it('checks the metrics reset interval', () => {
+    expect(
+      codes({
+        metrics: {
+          enabled: true,
+          resetInterval: 'weekly' as never,
+          completeColor: null,
+          skipColor: null,
+        },
+      }),
+    ).toEqual(['invalidResetInterval']);
+  });
+});

@@ -1,0 +1,184 @@
+/** Index cards (WL 7.3–7.9): the central entity. */
+import type { Clock } from '../clock';
+import type { CardKind, CategoryId } from './category';
+import { timestamp, type ModelContext, type Timestamp } from './ids';
+import { isLocalDate, type LocalDate } from './localDate';
+import { metricsOverrideProblems, type MetricsOverride } from './metrics';
+import { hasDuplicates, isFilled, problem, type Problem } from './problem';
+import { recurrenceProblems, type RecurrenceRule } from './recurrence';
+import type { TabId } from './tab';
+
+/**
+ * Card lifecycle.
+ * - `draft`: being written; not yet finished (WL 7.8).
+ * - `active`: finished and in the box. Daily and recurring cards stay active; their
+ *   completions and skips are `CompletionRecord`s.
+ * - `done`: a one-time, idea or project card that was completed.
+ * - `archived`: in the Archive tab (WL 5.8).
+ */
+export type CardStatus = 'draft' | 'active' | 'done' | 'archived';
+
+/** A paragraph of free text in the card's details (WL 7.4.4). */
+export interface TextBlock {
+  id: string;
+  type: 'text';
+  text: string;
+}
+
+/** A checklist item in the card's details. */
+export interface ChecklistItem {
+  id: string;
+  type: 'checklist';
+  text: string;
+  checked: boolean;
+  /** Project cards: the one-time card made for this subtask (WL 7.7.5.4; part 6.2). */
+  subtaskCardId: string | null;
+}
+
+export type DetailBlock = TextBlock | ChecklistItem;
+
+export interface Card {
+  id: string;
+  /** Required to finish the card (WL 7.4.3). */
+  title: string;
+  categoryId: CategoryId;
+  details: DetailBlock[];
+  /** Where the card is filed. */
+  tabId: TabId | null;
+  /** A specific day, if the user chose one. */
+  dueDate: LocalDate | null;
+  /** Recurring cards. */
+  recurrence: RecurrenceRule | null;
+  routineId: string | null;
+  zoneId: string | null;
+  /** Subtask cards: the project card they belong to. */
+  projectId: string | null;
+  /** Card-level overrides of the global metrics settings. */
+  metrics: MetricsOverride | null;
+  /** Forward-compatible for family sharing (D-003). Null = the local user. */
+  ownerId: string | null;
+  assigneeId: string | null;
+  status: CardStatus;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+  doneAt: Timestamp | null;
+}
+
+export type CardInput = Pick<Card, 'categoryId'> &
+  Partial<Omit<Card, 'id' | 'categoryId' | 'createdAt' | 'updatedAt'>>;
+
+export function createCard(input: CardInput, ctx: ModelContext): Card {
+  const now = timestamp(ctx.clock);
+  return {
+    title: '',
+    details: [],
+    tabId: null,
+    dueDate: null,
+    recurrence: null,
+    routineId: null,
+    zoneId: null,
+    projectId: null,
+    metrics: null,
+    ownerId: null,
+    assigneeId: null,
+    status: 'draft',
+    doneAt: null,
+    ...input,
+    id: ctx.newId(),
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function textBlock(text: string, ctx: Pick<ModelContext, 'newId'>): TextBlock {
+  return { id: ctx.newId(), type: 'text', text };
+}
+
+export function checklistItem(
+  text: string,
+  ctx: Pick<ModelContext, 'newId'>,
+  checked = false,
+): ChecklistItem {
+  return { id: ctx.newId(), type: 'checklist', text, checked, subtaskCardId: null };
+}
+
+/** Drops checklist items with no text (empty rows left over while typing). */
+export function cleanDetails(details: readonly DetailBlock[]): DetailBlock[] {
+  return details.filter((b) => b.type !== 'checklist' || isFilled(b.text));
+}
+
+/** A copy of the entity with `updatedAt` set to now. */
+export function touch<T extends { updatedAt: Timestamp }>(entity: T, clock: Clock): T {
+  return { ...entity, updatedAt: timestamp(clock) };
+}
+
+export type FinishProblemCode =
+  'titleRequired' | 'recurrenceRequired' | 'invalidRecurrence' | 'tabOrDateRequired';
+
+/**
+ * What still stops a card from being finished (WL 7.3, 7.7). Every card needs a title.
+ * Recurring cards need a valid recurrence; one-time cards need a tab or a date. Daily,
+ * idea and project cards need only the title (ideas default to Someday when filed, and
+ * projects suggest their first subtask's tab).
+ */
+export function finishProblems(card: Card, kind: CardKind): Problem<FinishProblemCode>[] {
+  const problems: Problem<FinishProblemCode>[] = [];
+  if (!isFilled(card.title)) problems.push(problem('titleRequired', 'title'));
+  if (kind === 'recurring') {
+    if (!card.recurrence) problems.push(problem('recurrenceRequired', 'recurrence'));
+    else if (recurrenceProblems(card.recurrence).length > 0) {
+      problems.push(problem('invalidRecurrence', 'recurrence'));
+    }
+  }
+  if (kind === 'oneTime' && card.tabId === null && card.dueDate === null) {
+    problems.push(problem('tabOrDateRequired', 'tabId'));
+  }
+  return problems;
+}
+
+export function canFinish(card: Card, kind: CardKind): boolean {
+  return finishProblems(card, kind).length === 0;
+}
+
+export type FinishResult =
+  { ok: true; card: Card } | { ok: false; problems: Problem<FinishProblemCode>[] };
+
+/** Finishes a draft: trims the title, drops empty checklist rows and makes it active. */
+export function finishCard(card: Card, kind: CardKind, clock: Clock): FinishResult {
+  const problems = finishProblems(card, kind);
+  if (problems.length > 0) return { ok: false, problems };
+  return {
+    ok: true,
+    card: touch(
+      { ...card, title: card.title.trim(), details: cleanDetails(card.details), status: 'active' },
+      clock,
+    ),
+  };
+}
+
+export type CardProblemCode =
+  | 'invalidDueDate'
+  | 'invalidRecurrence'
+  | 'duplicateBlockId'
+  | 'doneAtMismatch'
+  | 'invalidColor'
+  | 'invalidResetInterval';
+
+/** Data-integrity checks for any stored card, finished or not. */
+export function cardProblems(card: Card): Problem<CardProblemCode>[] {
+  const problems: Problem<CardProblemCode>[] = [];
+  if (card.dueDate !== null && !isLocalDate(card.dueDate)) {
+    problems.push(problem('invalidDueDate', 'dueDate'));
+  }
+  if (card.recurrence && recurrenceProblems(card.recurrence).length > 0) {
+    problems.push(problem('invalidRecurrence', 'recurrence'));
+  }
+  if (hasDuplicates(card.details.map((b) => b.id))) {
+    problems.push(problem('duplicateBlockId', 'details'));
+  }
+  if ((card.status === 'done') !== (card.doneAt !== null)) {
+    problems.push(problem('doneAtMismatch', 'doneAt'));
+  }
+  problems.push(...metricsOverrideProblems(card.metrics));
+  return problems;
+}
