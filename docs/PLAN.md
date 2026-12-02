@@ -1,0 +1,253 @@
+# Digital Tickler — Phased Project Plan
+
+Each **phase** is one branch (`phase-NN-slug`) and one PR to `main`. Each **part** is sized to fit in one Claude session. Parts within a phase are done in order unless noted. "WL x.y" refers to sections of [`WISHLIST.md`](WISHLIST.md).
+
+Every part has the same implicit requirements: tests in the same part, a green local check, STATUS and DECISIONS updated, and changes pushed. See [`../CLAUDE.md`](../CLAUDE.md) §6–7.
+
+---
+
+## Phase 0 — Project plan · `phase-00-project-plan`
+
+### 0.1 Plan, working rules, status docs
+- **Deliverables:** `CLAUDE.md`, `docs/PLAN.md`, `docs/STATUS.md`, `docs/DECISIONS.md`, `docs/WISHLIST.md`, `docs/GLOSSARY.md`, `.github/pull_request_template.md`, `README.md`.
+- **Tests:** none (no code).
+- **Accept:** a fresh session can read the docs alone and propose 1.1.
+
+---
+
+## Phase 1 — Foundation · `phase-01-foundation`
+
+### 1.1 Project scaffold
+- Vite + React 18 + TypeScript strict; folder layout `src/{domain,data,state,features,ui,app}`; ESLint (typescript-eslint, react-hooks, jsx-a11y) + Prettier; Vitest + React Testing Library + jsdom; path aliases; npm scripts (`dev`, `build`, `test`, `test:coverage`, `lint`, `typecheck`, `check`).
+- Fill in the Commands table in CLAUDE.md.
+- **Tests:** a sample domain test and a sample component test.
+- **Accept:** `npm run check` passes on a clean clone.
+
+### 1.2 Continuous integration and E2E harness
+- GitHub Actions `ci.yml` on push and PR: install (cached), lint, typecheck, unit + coverage (thresholds: `src/domain` ≥ 90%, overall ≥ 75%), build.
+- Playwright: projects `phone` (iPhone 14) and `desktop` (Desktop Chrome), `webServer` on the preview build, smoke test that the app loads. `--trace off` by default.
+- E2E job in CI; screenshots and the HTML report uploaded as artifacts; a PR comment links to them.
+- **Accept:** CI runs green on the phase branch; a deliberately failing test turns it red (verify, then revert).
+
+### 1.3 PWA and hosting
+- vite-plugin-pwa: manifest (name, pastel theme color, icons), service worker, offline app shell.
+- `deploy.yml`: build and deploy to GitHub Pages on push to `main` (correct `base` path).
+- **Tests:** E2E checks that the manifest is served and the app loads offline after first visit.
+- **Accept:** install prompt available on desktop Chrome; offline reload works in E2E. (Pages becomes live once this phase merges. Note in the PR that Pages must be enabled in repo settings with source "GitHub Actions".)
+
+### 1.4 Design system and style guide ✋ *user approval checkpoint*
+- Design tokens: pastel palette for categories and tabs (pink daily, blue recurring/future tabs, white one-time, yellow ideas, green projects, purple archive), darker metric variants, gray skip, typography (including a handwritten-feel option for card text), spacing, card aspect ratio (3×5), shadows, motion durations.
+- Components: `IndexCard` (category label top-left, zone line, centered title in top third, unlined notes area in middle, metrics strip in bottom fifth, pencil icon top-right), `TabDivider`, `MiniCardBox`, `MiniCard`, `CardSlotGrid`, buttons, toast.
+- Base animations with Framer Motion: lift/drop, slide-to-file, miniaturize. Respect `prefers-reduced-motion`.
+- `/styleguide` route showing everything in phone and desktop sizes.
+- **Tests:** component tests; E2E screenshots of the style guide.
+- **Accept:** user reviews the style-guide screenshots and approves (ask before closing the phase).
+
+---
+
+## Phase 2 — Domain core (pure logic, test-first) · `phase-02-domain-core`
+
+### 2.1 Data model
+- Types and factories: `Card` (id, title, typeId, details as rich blocks of text and checklist items, tabId, dueDate, routineId, zoneId, projectId, recurrence, metrics overrides, `ownerId`, `assigneeId`, timestamps, status), `Category` (built-in: daily, recurring, one-time, idea, project; custom with color and default frequency), `Tab`, `Routine`, `Zone`, `CompletionRecord` (date, outcome: completed/skipped/blank), `Settings`, `schemaVersion`.
+- Validation helpers (e.g. `canFinish(card)`: title required; recurring needs recurrence; one-time needs a tab or date).
+- **WL:** 5, 7.3, 7.4, 7.7.
+- **Accept:** types compile; validation fully tested.
+
+### 2.2 Tab engine and the Days + Seasons mode
+- Mode = a tab-layout definition. Implement **Days+Seasons**: Sun–Sat (pink), Next week, This month, Next month, optional Jan–Dec, Spring/Summer/Fall/Winter (meteorological, N. hemisphere), Someday, Archive (purple).
+- Functions: `tabsForMode(mode, settings)`, `tabForDate(date, today, mode)`, `dateRangeForTab(tab, today)`, short abbreviations for tabs (used later on project cards).
+- **WL:** 4.1, 6. **Tests:** boundary-heavy (week rollovers, month ends, Dec→Jan, season edges, configurable week start).
+
+### 2.3 Recurrence engine
+- Wrap `rrule`: daily, every N days, weekly on chosen days, monthly by date or by nth weekday, yearly, with end conditions (never/until/count). Matches Google Calendar's options.
+- `nextOccurrence(rule, after)`, default "start on" date, human-readable summary text.
+- **WL:** 7.7.2. **Tests:** DST, leap years, 31st-of-month, 5th-weekday cases.
+
+### 2.4 Time advancement and filing rules
+- `rolloverDay(state, from, to)`: daily cards reappear, recurring cards move to their next occurrence, one-time cards stay put until acted on.
+- Missed days: allow back-fill up to 7 days. Beyond that, metrics are left blank (not misses) and missed one-time cards are refiled to This week (WL 8.8).
+- Weekly-review advancement rules (WL 8.9.1–5) as pure functions (UI comes in Phase 9).
+- Skip handling: daily → next day; recurring → next occurrence; one-time → stays pending a reschedule (WL 8.7).
+- **Tests:** table-driven scenarios over calendar boundaries.
+
+### 2.5 Persistence
+- Dexie schema and repositories for all entities, migrations framework, seed of default categories and settings.
+- JSON export/import (full backup) with schema version check.
+- **Tests:** integration with fake-indexeddb: CRUD, migration from v1, export→import round-trip.
+
+---
+
+## Phase 3 — MVP: cards and the Today view · `phase-03-mvp-today-view`
+
+### 3.1 App shell and first run
+- Routing (Today, Cards, Card box, Settings, Style guide). First-run mode chooser (Days+Seasons active, the other two shown as "coming soon").
+- Top bar: mini card box (top-left, reflects real counts and colors), This-week icon (empty vs filled).
+- Zustand stores wired to repositories.
+- **WL:** 4, 8.1. **Tests:** component and E2E for first run.
+
+### 3.2 Card editor
+- New card (white by default); title (required); details area with free text and checklist items (no visible lines/boxes); off-card type selector as large tap targets; card color animates to the type's color; category label and zone line; Enter finishes when `canFinish`.
+- **WL:** 7.3, 7.4, 7.6, 7.7 (basic parts). **Tests:** RTL for validation and type switching; E2E create flow.
+
+### 3.3 Filing
+- The "File" action (final name decided with the user), date picker that auto-files to the right tab, drag a card onto a tab in a tab rail, validation messages (no title / no date), pencil icon to edit with Delete inside, auto-new blank card of the same type after finishing.
+- Recurring cards: recurrence picker from 2.3 and a "start on" default.
+- **WL:** 7.7.2–3, 7.8, 7.9. **Tests:** RTL plus E2E drag and keyboard/tap alternative.
+
+### 3.4 Today view
+- Cards due today laid out like index cards on a table; visible count configurable (default 8) with scrolling.
+- Tap the left half to complete, the right half to skip (clear visual affordance and an undo toast).
+- Completed cards miniaturize into a pile at the bottom-left, and their slot stays empty. Condense button appears after the first gap; auto-condense setting.
+- **WL:** 8.1, 8.4, 8.5. **Tests:** RTL plus E2E on phone and desktop.
+
+### 3.5 Skips, rollover and catch-up UX
+- Immediate reschedule on skip (per the 2.4 rules; double-tap a recurring card's skip area for a one-off date). One-time cards can be dragged or dated. "Later" parks the card bottom-right.
+- First open of a new day: "reschedule yesterday's skips" prompt, otherwise they move to the top of This week.
+- Catch-up screen for unmarked days up to 1 week back.
+- **WL:** 8.7, 8.8. **Tests:** E2E with a mocked clock across days.
+- **🎯 Milestone:** E2E journey create → file → complete/skip → next day → catch-up passes. The app is usable daily.
+
+---
+
+## Phase 4 — Metrics · `phase-04-metrics`
+
+### 4.1 Metrics domain
+- Per-card completion history → grid cells (completed / skipped / blank), ratio and percentage.
+- Reset intervals: monthly for daily and several-times-a-week tasks; yearly for weekly/monthly; manual for rarer. One-time cards: skip count only.
+- **Tests:** test-first, all intervals and boundaries.
+
+### 4.2 Metrics strip UI
+- Small grid of gently colored squares plus a ratio/percentage, in the card's bottom fifth. Darker pink/blue for completed, light gray for skipped. Unobtrusive, no guilt.
+- **WL:** 7.5.
+
+### 4.3 Metrics settings
+- Global: show/hide, colors, reset interval, ratio vs percentage. Per-card override by tapping the strip. Manual reset.
+- **Tests:** RTL for overrides; E2E for tap-to-configure.
+
+---
+
+## Phase 5 — Daily cards and routines · `phase-05-routines`
+
+### 5.1 Building routines
+- Drag a finished daily card onto an existing routine or a "new routine" drop zone; finishing by dropping; notification if the card has no title. Tap alternative.
+- **WL:** 7.7.1.
+
+### 5.2 Routine cards on Today
+- In-place checkbox per item; card occupies 1×, 2× or 3× slots so the grid stays aligned; completed items hide temporarily and the card shrinks back to whole-slot sizes; tap the left of the title to complete all; configurable font size.
+- **WL:** 8.2, 8.3. **Tests:** sizing logic test-first; E2E check-off flow.
+
+### 5.3 Routine metrics
+- Per-item metrics beside each item, routine-wide metrics colored by fraction completed. A completed routine miniaturizes as a pink card with a white stack under it.
+- **WL:** 7.7.1.7, 8.5.
+
+---
+
+## Phase 6 — Ideas and projects · `phase-06-ideas-projects`
+
+### 6.1 Idea cards
+- Yellow, no metrics, free text and checklist, filed to Someday by default (drag to any tab or File).
+- **WL:** 7.7.4.
+
+### 6.2 Project cards and live subtask cards
+- Green; each checklist subtask creates a mini one-time card in real time, titled "[Project]: [subtask]", shown under the project card. Renaming or removing a subtask updates its card. When a subtask card is filed, the tab abbreviation shows beside the subtask.
+- **WL:** 7.7.5.4.
+
+### 6.3 Subtask management
+- Tap the subtask area to zoom in (project card shrinks to the top); file each subtask by drag or date. Unfiled subtasks travel with the project. Over N subtasks, show a stack under the green card. File for the project suggests the first subtask's tab.
+- **WL:** 7.7.5.4–5.
+
+### 6.4 Project completion
+- When the last subtask is completed: confetti and congratulations overlay, then reschedule or archive (Archive tab).
+- **WL:** 8.6.
+
+---
+
+## Phase 7 — Card box, management and settings · `phase-07-card-management`
+
+### 7.1 Card box view
+- Full card-box visual: dividers in order, card counts and colors accurately stacked per tab; tap a divider to open that tab's cards. The mini box in the top bar shares this rendering.
+- **WL:** 3.
+
+### 7.2 Cards management
+- List and grid views of all cards regardless of tab: sort/filter by type, tab, zone, routine, project, status and due date; search; bulk move, retype, edit and delete.
+- **WL:** 7.10.
+
+### 7.3 Settings
+- Category colors (tabs and cards), custom categories with color and default frequency, font size, cards per view, auto-condense, week start, review day, export/import backup UI.
+- **WL:** 5.9, 8.1, 8.9.
+
+---
+
+## Phase 8 — Zone/group creation · `phase-08-zones`
+
+### 8.1 Creation chooser
+- "Cards" area: half-screen split, individual card (picture and short explanation) vs zone/group (a list turning into cards).
+- **WL:** 7.1, 7.2.
+
+### 8.2 Zone page
+- Title, optional zone color, a table of task / frequency (daily, weekly, monthly) / card-exists indicator. Revisit and extend later.
+- **WL:** 7.11.1–4.
+
+### 8.3 Bulk generation and review
+- Create cards for rows without one (title, zone line, category, prefilled recurrence). Review screen sections: today / this week / this month, each with a toggle to tomorrow / next week / next month, alternating background shades, tab rail on the right to drag cards, File-all for the rest.
+- **WL:** 7.11.5–6.
+
+---
+
+## Phase 9 — Weekly review and nudges · `phase-09-weekly-review`
+
+### 9.1 Review trigger and selection
+- On the review day (Sunday by default), gather Next week, This month and the current season. Add next month and next season when the coming week overlaps them.
+- **WL:** 8.9.
+
+### 9.2 Review screen
+- Sections per tab with a mini tab on the left (tap to collapse), alternating backgrounds, tab rail for dragging. On finish, apply the 2.4 advancement rules.
+- **WL:** 8.9.1–5.
+
+### 9.3 "Hard to start" nudge
+- After every third skip, or third stay in This week through a review, prompt: "This task looks hard to start. Want to break it into smaller tasks?" with options: no, just skip / make it a project / make it a series of tasks.
+- **WL:** 8.10.
+
+---
+
+## Phase 10 — Additional modes · `phase-10-modes`
+
+### 10.1 Classic tickler mode
+- 1–31 day tabs plus Jan–Dec on the tab engine.
+- **WL:** 4.2.
+
+### 10.2 Daily / Weekly / Monthly mode
+- **WL:** 4.3.
+
+### 10.3 Switching modes
+- Change mode in settings and remap cards across layouts with a preview before applying.
+- **WL:** 4 ("crossover later").
+
+---
+
+## Phase 11 — Polish and hardening · `phase-11-polish`
+
+### 11.1 Animation pass
+- Lift, slide-to-file, flip, miniaturize, condense; tuned for 60 fps on mid-range phones.
+
+### 11.2 Performance
+- Budget: Lighthouse performance ≥ 90 on mobile; time-to-interactive targets; 1,000-card data set stays smooth. Lighthouse CI job.
+
+### 11.3 Accessibility
+- axe checks in E2E, keyboard and screen-reader alternatives for every drag, pastel contrast fixes, focus management.
+
+### 11.4 Starter templates
+- Optional packs from the SHE notes: "up and dressed" morning routine, make the bed, room-by-room zone lists, basic week plan.
+- **WL:** SHE notes.
+
+### 11.5 Regression suite
+- Full E2E journey suite and visual baselines for key screens.
+
+---
+
+## Phase 12+ — Future (outline; detail when reached)
+- Cloud sync and accounts (data already has `ownerId`).
+- Family groups and roles; Delegate tab.
+- Assigning cards: auto-accepted for kids, accept/reject for adults, rejection returns ownership to the originator.
+- Capacitor wrapper for app stores.
+- Role-based routine suggestions.

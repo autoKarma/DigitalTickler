@@ -1,0 +1,90 @@
+# Project Status
+
+> Update this file at the end of every part (see CLAUDE.md §7).
+
+## Current position
+- **Phase:** 0 — Project plan
+- **Branch:** `phase-00-project-plan`
+- **State:** Part 0.1 complete. Phase 0 PR open, **awaiting human review and merge**.
+
+## Next up
+**Part 1.1 — Project scaffold** on new branch `phase-01-foundation` (from `main`, after the Phase 0 PR is merged).
+
+## Open questions for the user
+_None right now._
+
+## Part checklist
+
+### Phase 0 — Project plan
+- [x] 0.1 Plan, working rules, status docs — 2026-12-02
+
+### Phase 1 — Foundation
+- [ ] 1.1 Project scaffold
+- [ ] 1.2 Continuous integration and E2E harness
+- [ ] 1.3 PWA and hosting
+- [ ] 1.4 Design system and style guide ✋
+
+### Phase 2 — Domain core
+- [ ] 2.1 Data model
+- [ ] 2.2 Tab engine and Days+Seasons mode
+- [ ] 2.3 Recurrence engine
+- [ ] 2.4 Time advancement and filing rules
+- [ ] 2.5 Persistence
+
+### Phase 3 — MVP: cards and the Today view
+- [ ] 3.1 App shell and first run
+- [ ] 3.2 Card editor
+- [ ] 3.3 Filing
+- [ ] 3.4 Today view
+- [ ] 3.5 Skips, rollover and catch-up UX 🎯
+
+### Phase 4 — Metrics
+- [ ] 4.1 Metrics domain
+- [ ] 4.2 Metrics strip UI
+- [ ] 4.3 Metrics settings
+
+### Phase 5 — Daily cards and routines
+- [ ] 5.1 Building routines
+- [ ] 5.2 Routine cards on Today
+- [ ] 5.3 Routine metrics
+
+### Phase 6 — Ideas and projects
+- [ ] 6.1 Idea cards
+- [ ] 6.2 Project cards and live subtask cards
+- [ ] 6.3 Subtask management
+- [ ] 6.4 Project completion
+
+### Phase 7 — Card box, management and settings
+- [ ] 7.1 Card box view
+- [ ] 7.2 Cards management
+- [ ] 7.3 Settings
+
+### Phase 8 — Zone/group creation
+- [ ] 8.1 Creation chooser
+- [ ] 8.2 Zone page
+- [ ] 8.3 Bulk generation and review
+
+### Phase 9 — Weekly review and nudges
+- [ ] 9.1 Review trigger and selection
+- [ ] 9.2 Review screen
+- [ ] 9.3 "Hard to start" nudge
+
+### Phase 10 — Additional modes
+- [ ] 10.1 Classic tickler mode
+- [ ] 10.2 Daily / Weekly / Monthly mode
+- [ ] 10.3 Switching modes
+
+### Phase 11 — Polish and hardening
+- [ ] 11.1 Animation pass
+- [ ] 11.2 Performance
+- [ ] 11.3 Accessibility
+- [ ] 11.4 Starter templates
+- [ ] 11.5 Regression suite
+
+## Hand-off notes (latest first)
+
+### 2026-12-02 — Part 0.1
+- The repo was empty. `main` was bootstrapped with one commit (README + .gitignore) so PRs have a base. That is the only direct push to `main`, ever.
+- Added plan, rules, status, decisions, glossary, wish list, and PR template.
+- No CI yet (arrives in 1.2), so the Phase 0 PR has no checks.
+- Next session: run the start protocol, confirm the Phase 0 PR is merged, then propose 1.1.
