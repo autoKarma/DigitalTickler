@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import { contrastRatio, relativeLuminance } from '@ui/tokens/color';
+import { defaultCategoryColors, defaultTabColors, neutrals } from '@ui/tokens/palette';
+import { fontFamily } from '@ui/tokens/tokens';
+import { categorySwatch, createTheme, swatchFromBase, swatchVars, themeCssVars } from './theme';
+
+describe('swatchFromBase', () => {
+  it('keeps the base as the paper and derives a darker edge and an even darker metric color', () => {
+    const swatch = swatchFromBase('#F9D5DF');
+    expect(swatch.paper).toBe('#f9d5df');
+    expect(relativeLuminance(swatch.edge)).toBeLessThan(relativeLuminance(swatch.paper));
+    expect(relativeLuminance(swatch.metric)).toBeLessThan(relativeLuminance(swatch.edge));
+  });
+
+  it('uses the standard ink on pastels and black on darker custom colors', () => {
+    expect(swatchFromBase('#f9d5df').ink).toBe(neutrals.ink);
+    expect(swatchFromBase('#8899aa').ink).toBe('#000000');
+  });
+});
+
+describe('createTheme', () => {
+  const theme = createTheme();
+
+  it('uses the pastel defaults for every built-in category and tab', () => {
+    for (const [id, color] of Object.entries(defaultCategoryColors)) {
+      expect(categorySwatch(theme, id).paper).toBe(color);
+    }
+    for (const [id, color] of Object.entries(defaultTabColors)) {
+      expect(theme.tabs[id as keyof typeof defaultTabColors].paper).toBe(color);
+    }
+  });
+
+  it('gives every default card and tab text contrast of at least 7:1 (WCAG AAA)', () => {
+    for (const swatch of [...Object.values(theme.categories), ...Object.values(theme.tabs)]) {
+      expect(contrastRatio(swatch.paper, swatch.ink)).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it('keeps the daily and recurring "completed" colors distinct from the skip gray', () => {
+    for (const id of ['daily', 'recurring'] as const) {
+      expect(theme.categories[id].metric).not.toBe(neutrals.skip);
+      expect(
+        contrastRatio(theme.categories[id].metric, theme.categories[id].paper),
+      ).toBeGreaterThan(1.4);
+    }
+  });
+
+  it('has the handwritten font off by default', () => {
+    expect(theme.handwriting).toBe(false);
+  });
+
+  it('applies user colors, adds custom categories and ignores invalid colors', () => {
+    const custom = createTheme({
+      categoryColors: { daily: '#ffe0e0', errand: '#e0f0ff', idea: 'not-a-color', broken: 'nope' },
+      tabColors: { archive: '#eeddff', day: 'pinkish' },
+      handwriting: true,
+    });
+    expect(custom.categories.daily.paper).toBe('#ffe0e0');
+    expect(categorySwatch(custom, 'errand').paper).toBe('#e0f0ff');
+    expect(custom.categories.idea.paper).toBe(defaultCategoryColors.idea);
+    expect(custom.categories.broken).toBeUndefined();
+    expect(custom.tabs.archive.paper).toBe('#eeddff');
+    expect(custom.tabs.day.paper).toBe(defaultTabColors.day);
+    expect(custom.handwriting).toBe(true);
+  });
+
+  it('falls back to the one-time (white) swatch for an unknown category', () => {
+    expect(categorySwatch(theme, 'nope')).toEqual(theme.categories.oneTime);
+  });
+});
+
+describe('CSS variables', () => {
+  it('exposes tokens, neutrals, category and tab swatches with kebab-case names', () => {
+    const vars = themeCssVars(createTheme());
+    expect(vars['--space-4']).toBe('16px');
+    expect(vars['--color-table']).toBe(neutrals.table);
+    expect(vars['--color-ink-muted']).toBe(neutrals.inkMuted);
+    expect(vars['--cat-one-time-paper']).toBe(defaultCategoryColors.oneTime);
+    expect(vars['--cat-daily-metric']).toMatch(/^#[0-9a-f]{6}$/);
+    expect(vars['--tab-archive-paper']).toBe(defaultTabColors.archive);
+    expect(vars['--card-aspect']).toBe(String(5 / 3));
+    expect(vars['--duration-base']).toBe('220ms');
+  });
+
+  it('switches the card font with the handwriting setting', () => {
+    expect(themeCssVars(createTheme())['--font-card']).toBe(fontFamily.sans);
+    expect(themeCssVars(createTheme({ handwriting: true }))['--font-card']).toBe(fontFamily.hand);
+  });
+
+  it('maps a swatch to the local --swatch-* variables components read', () => {
+    expect(swatchVars(swatchFromBase('#d4e5f7'))).toMatchObject({
+      '--swatch-paper': '#d4e5f7',
+      '--swatch-ink': neutrals.ink,
+    });
+  });
+});
