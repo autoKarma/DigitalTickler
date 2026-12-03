@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 3 — MVP: cards and the Today view
 - **Branch:** `phase-03-mvp-today-view` (from `main` after the Phase 2 PR merged)
-- **State:** 3.1 done. Next: 3.2.
+- **State:** 3.1–3.2 done. Next: 3.3.
 
 ## Next up
-**Phase 3, Part 3.2 — Card editor**, on `phase-03-mvp-today-view`.
+**Phase 3, Part 3.3 — Filing**, on `phase-03-mvp-today-view`.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -39,7 +39,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 
 ### Phase 3 — MVP: cards and the Today view
 - [x] 3.1 App shell and first run — 2026-12-03
-- [ ] 3.2 Card editor
+- [x] 3.2 Card editor — 2026-12-03
 - [ ] 3.3 Filing
 - [ ] 3.4 Today view
 - [ ] 3.5 Skips, rollover and catch-up UX 🎯
@@ -88,6 +88,22 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-03 — Part 3.2
+- **Where:**
+  - `src/domain/model/details.ts`: line editing (`editableDetails`, `setText` with the `[] `/`- ` shortcut, `splitBlock`, `mergeBackward`, `toggleChecklist`, `setChecked`).
+  - `src/domain/advance/fileNew.ts`: `fileNewCard(card, kind, today, settings, ctx)`, what File does (D-076).
+  - `src/state/appStore.ts`: `newId`, `newDraft(categoryId?)`, `saveDraft(card)`, `fileDraft(card)`; `latestDraft(cards)` in selectors. `createAppStore` now also takes `newId`.
+  - `src/features/cardEditor/`: `CardEditorPage` (route `#/new`; draft saving, toast, auto-new card), `CardEditor` (card, problems list, File/Checklist bar, type picker), `DetailsEditor`, `TypePicker`, `messages.ts` (wording for the File problems).
+  - `src/ui/keyboard/`: `useKeyboardInset`, `autosize`. `IndexCard` has `titleField` and `scrollNotes`. New `ChecklistIcon`.
+  - Top bar: "+ New card" link.
+- **User decisions:** D-073 (no Enter-to-finish; Tab order), D-074 (File, Checklist button off the card), D-075 (New card in the top bar, type buttons below/beside).
+- **For 3.3:**
+  - Add the date/tab pickers and the recurrence picker to `CardEditor` (between the card and the bar is free). `fileNewCard` already files on `card.dueDate` or `card.tabId`, so the pickers only need to set those (recurring: `recurrence` plus `dueDate` from `defaultStart`).
+  - The pencil/edit flow can reuse `CardEditor` with an active card (`fileDraft` currently expects a draft; editing an active card needs a "save changes" path that doesn't re-file it).
+  - Projects: decide with the user where File puts a project with no tab yet (now: asks for a tab or date).
+- **Not checked on real devices:** the File bar above the iOS keyboard (Visual Viewport) and Android (`interactive-widget`). Worth a try on a phone.
+- **Tests:** 51 new unit/component tests (561 in total; domain details and `fileNewCard` 100%), new `e2e/cardEditor.spec.ts` (Daily card with notes and checklist via the keyboard, missing-item messages, draft kept across navigation and reload, File bar on screen). Screenshots: `card-editor-new`, `card-editor-daily`, `card-editor-missing`.
 
 ### 2026-12-03 — Part 3.1
 - **Where:**

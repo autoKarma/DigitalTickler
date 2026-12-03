@@ -89,11 +89,11 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **WL:** 4, 8.1. **Tests:** component and E2E for first run.
 
 ### 3.2 Card editor
-- New card (white by default); title (required); details area with free text and checklist items (no visible lines/boxes); off-card type selector as large tap targets; card color animates to the type's color; category label and zone line; Enter finishes when `canFinish`.
+- New card (white by default); title (required); details area with free text and checklist items (no visible lines/boxes); off-card type selector as large tap targets; card color animates to the type's color; category label and zone line. ~~Enter finishes~~ → Tab order title → details → File, File above the phone keyboard (D-073). File button and Checklist button (D-074); auto-new blank card after File (D-076).
 - **WL:** 7.3, 7.4, 7.6, 7.7 (basic parts). **Tests:** RTL for validation and type switching; E2E create flow.
 
 ### 3.3 Filing
-- The "File" action (final name decided with the user), date picker that auto-files to the right tab, drag a card onto a tab in a tab rail, validation messages (no title / no date), pencil icon to edit with Delete inside, auto-new blank card of the same type after finishing.
+- Date picker that auto-files to the right tab, drag a card onto a tab in a tab rail, pencil icon to edit with Delete inside. (Done in 3.2: the File button and its name (D-074), validation messages, auto-new blank card (D-076).)
 - Recurring cards: recurrence picker from 2.3 and a "start on" default.
 - **WL:** 7.7.2–3, 7.8, 7.9. **Tests:** RTL plus E2E drag and keyboard/tap alternative.
 
