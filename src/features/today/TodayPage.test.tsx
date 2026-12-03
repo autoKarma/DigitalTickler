@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StoreToast } from '@app/shell/StoreToast';
@@ -118,8 +118,8 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
     expect((await repos.completions.forCard('c0')).map((r) => r.outcome)).toEqual(['skipped']);
   });
 
-  describe('skipping a one-time card (D-081)', () => {
-    it('takes it off the table and files it on the tab tapped', async () => {
+  describe('skipping a one-time card (D-081, D-083)', () => {
+    it('takes it off the table and files it in the folder tapped', async () => {
       const { repos } = await setup([{ title: 'Call mom' }, { title: 'Pay rent' }]);
       await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
       const dialog = screen.getByRole('dialog', { name: 'Skip “Call mom” to…' });
@@ -131,9 +131,23 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
       expect(
         within(dialog).queryByRole('button', { name: 'File in Archive' }),
       ).not.toBeInTheDocument();
+      // The next six days come first, from tomorrow, then Next week and This month.
+      const folders = within(dialog)
+        .getAllByRole('button', { name: /^File in / })
+        .map((b) => b.textContent);
+      expect(folders.slice(0, 8)).toEqual([
+        'Friday',
+        'Saturday',
+        'Sunday',
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Next week',
+        'This month',
+      ]);
       await userEvent.click(within(dialog).getByRole('button', { name: 'File in Next week' }));
       expect(await screen.findByText('Skipped “Call mom” → Next week')).toBeInTheDocument();
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
       expect(await repos.cards.get('c0')).toMatchObject({ tabId: 'nextWeek', dueDate: null });
       expect(slots()).toHaveLength(1);
     });
@@ -142,6 +156,7 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
       const { repos } = await setup([{ title: 'Call mom' }]);
       await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
       const dialog = screen.getByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Pick a date…' }));
       const file = within(dialog).getByRole('button', { name: 'File' });
       expect(file).toBeDisabled();
       await userEvent.type(within(dialog).getByLabelText('Date'), '2026-12-10');
@@ -155,9 +170,10 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
       await userEvent.click(screen.getByRole('button', { name: 'Keep it for today' }));
       expect(cardTitles()).toEqual(['Call mom']);
+      await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
       await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
       await userEvent.keyboard('{Escape}');
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
       expect(cardTitles()).toEqual(['Call mom']);
       expect(await repos.completions.forCard('c0')).toEqual([]);
     });
@@ -172,6 +188,15 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
       });
       expect(await repos.completions.forCard('c0')).toEqual([]);
     });
+  });
+
+  it('shows Condense beside the heading, not above the cards', async () => {
+    await setup([{ title: 'Call mom' }, { title: 'Pay rent' }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Done: Call mom' }));
+    const condense = await screen.findByRole('button', { name: 'Condense' });
+    const heading = screen.getByRole('heading', { level: 1, name: 'Today' });
+    // Both sit in the heading row, before the table.
+    expect(condense.closest('div')?.parentElement).toBe(heading.parentElement?.parentElement);
   });
 
   it('opens idea and project cards from their right half', async () => {

@@ -1,0 +1,204 @@
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import type { FileTarget } from '@domain/advance';
+import { isLocalDate, type Card, type CardKind, type LocalDate, type Tab } from '@domain/model';
+import { addDays } from '@domain/tabs';
+import { TabRail } from '@features/cardEditor/TabRail';
+import { Button } from '@ui/Button/Button';
+import { transitionFor } from '@ui/motion/presets';
+import styles from './Today.module.css';
+
+/** The menu always offers the other six days, Next week and This month (D-083). */
+const ALWAYS = 8;
+/** Height of one folder in the menu, with the gap under it (see `.rail[data-column]`). */
+const FOLDER_HEIGHT = 48;
+
+export interface FolderMenuProps {
+  /** The card being moved, or null when the menu is closed. */
+  card: Card | null;
+  kind: CardKind;
+  /** The folders, in order (`menuTabs`). */
+  tabs: readonly Tab[];
+  /** "drag": the card is being carried to a folder. "tap": opened by tapping the Skip half. */
+  mode: 'drag' | 'tap';
+  today: LocalDate;
+  onFile: (target: FileTarget) => void;
+  /** Closes the menu without moving the card. */
+  onClose: () => void;
+}
+
+function menuHeading(card: Card, kind: CardKind): string {
+  if (kind === 'idea' || kind === 'project') return `Move “${card.title}” to…`;
+  if (kind === 'daily') return `Skip “${card.title}” for today`;
+  return `Skip “${card.title}” to…`;
+}
+
+/**
+ * The folders sliding out from the right (D-083): drop a card on one, or tap one, to move
+ * it off Today. Shows the next six days, Next week and This month, then as many later
+ * folders as fit. Opened by a tap, it also offers a date and "Keep it for today".
+ */
+export function FolderMenu({ card, kind, tabs, mode, today, onFile, onClose }: FolderMenuProps) {
+  const reduced = useReducedMotion() ?? false;
+  return (
+    <AnimatePresence>
+      {card && (
+        <>
+          {mode === 'tap' && (
+            <motion.div
+              key="backdrop"
+              className={styles.menuBackdrop}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={transitionFor('fast', 'standard', reduced)}
+              onClick={onClose}
+              aria-hidden="true"
+            />
+          )}
+          <motion.div
+            key="menu"
+            className={styles.menu}
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={transitionFor('base', mode === 'drag' ? 'enter' : 'standard', reduced)}
+          >
+            <MenuBody
+              card={card}
+              kind={kind}
+              tabs={tabs}
+              mode={mode}
+              today={today}
+              onFile={onFile}
+              onClose={onClose}
+            />
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function MenuBody({
+  card,
+  kind,
+  tabs,
+  mode,
+  today,
+  onFile,
+  onClose,
+}: FolderMenuProps & { card: Card }) {
+  const headingId = useId();
+  const dialog = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const [count, setCount] = useState(tabs.length);
+  const [picking, setPicking] = useState(false);
+  const [date, setDate] = useState('');
+  const tomorrow = addDays(today, 1);
+
+  // As many folders as fit, but never fewer than the days, Next week and This month.
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    const measure = () => {
+      const room = element.clientHeight;
+      const fits = room > 0 ? Math.floor(room / FOLDER_HEIGHT) : tabs.length;
+      setCount(Math.min(tabs.length, Math.max(ALWAYS, fits)));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+    };
+  }, [tabs.length, picking]);
+
+  useEffect(() => {
+    if (mode === 'tap') dialog.current?.focus();
+  }, [mode]);
+  useEffect(() => {
+    if (mode !== 'tap') return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [mode, onClose]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (isLocalDate(date) && date > today) onFile({ date });
+  };
+
+  return (
+    <div
+      ref={dialog}
+      className={styles.menuBody}
+      role="dialog"
+      aria-modal={mode === 'tap' || undefined}
+      aria-labelledby={headingId}
+      tabIndex={-1}
+    >
+      <h2 id={headingId} className={styles.menuTitle}>
+        {menuHeading(card, kind)}
+      </h2>
+      <p className={styles.menuHint}>
+        {kind === 'daily'
+          ? 'Drop it on any folder. It’s back tomorrow.'
+          : mode === 'drag'
+            ? 'Drop it on a folder.'
+            : 'Tap a folder.'}
+      </p>
+      <div ref={list} className={styles.menuList}>
+        <TabRail
+          tabs={tabs.slice(0, count)}
+          current={null}
+          column
+          onFile={(tabId) => {
+            onFile({ tabId });
+          }}
+        />
+      </div>
+      {mode === 'tap' && (
+        <div className={styles.menuFooter}>
+          {picking ? (
+            <form className={styles.dateRow} onSubmit={submit}>
+              <label className={styles.dateField}>
+                <span>Date</span>
+                <input
+                  type="date"
+                  min={tomorrow}
+                  value={date}
+                  onChange={(event) => {
+                    setDate(event.target.value);
+                  }}
+                />
+              </label>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={!isLocalDate(date) || date <= today}
+              >
+                File
+              </Button>
+            </form>
+          ) : (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setPicking(true);
+              }}
+            >
+              Pick a date…
+            </Button>
+          )}
+          <Button variant="quiet" onClick={onClose}>
+            Keep it for today
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -51,6 +51,11 @@ test('complete a card: it leaves a gap and lands on the pile; Condense closes th
 
   await page.getByRole('button', { name: 'Done: Call mom' }).click();
   await expect(pile(page).getByText('2 done')).toBeVisible();
+  // Condense sits in the heading row, beside "Today", not above the cards.
+  const condense = await page.getByRole('button', { name: 'Condense' }).boundingBox();
+  const date = await page.getByText('Thursday, December 3').boundingBox();
+  if (!condense || !date) throw new Error('missing Condense or date');
+  expect(condense.y).toBeLessThan(date.y + date.height);
   await captureScreen(page, testInfo, 'today-gaps');
 
   // The gaps and the pile are still there after the app is reopened.
@@ -99,23 +104,75 @@ test('skip a one-time card: it leaves the table and is filed on a tab straight a
   ).toBeVisible();
 });
 
-test('drag a skipped card onto a tab', async ({ page }) => {
-  await start(page);
-  await addCards(page, 'One-time', ['Call mom']);
-  await page.getByRole('button', { name: 'Skip: Call mom' }).click();
-  const dialog = page.getByRole('dialog');
-  const target = dialog.getByRole('button', { name: 'File in Saturday' });
-  const from = await dialog.getByText('Drag to a tab').boundingBox();
-  const to = await target.boundingBox();
-  if (!from || !to) throw new Error('nothing to drag');
+/**
+ * Picks a card up off the table and carries it to a folder in the slide-out menu, the way a
+ * finger would (the menu slides in once the card is picked up). Returns the drop.
+ */
+async function carryTo(page: Page, title: string, folder: string) {
+  const from = await page.getByRole('button', { name: `Done: ${title}` }).boundingBox();
+  if (!from) throw new Error('no card');
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
-  await page.mouse.move(from.x + 10, from.y - 10, { steps: 4 });
+  await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 - 8, { steps: 4 });
+  const menu = page.getByRole('dialog');
+  await expect(menu).toBeVisible();
+  const target = menu.getByRole('button', { name: `File in ${folder}` });
+  // Wait for the menu to finish sliding in before aiming at a folder.
+  await expect(async () => {
+    const a = await target.boundingBox();
+    await page.waitForTimeout(50);
+    const b = await target.boundingBox();
+    expect(a?.x).toBe(b?.x);
+  }).toPass();
+  const to = await target.boundingBox();
+  if (!to) throw new Error('no folder');
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
   await expect(target).toHaveAttribute('data-over', 'true');
-  await page.mouse.up();
+  return { menu, drop: () => page.mouse.up() };
+}
+
+test('hold a card and drag it to a folder in the slide-out menu: it is skipped', async ({
+  page,
+}, testInfo) => {
+  await start(page);
+  await addCards(page, 'Daily', ['Water plants']);
+  await addCards(page, 'One-time', ['Call mom']);
+  const { menu, drop } = await carryTo(page, 'Call mom', 'Saturday');
+  await expect(menu).toHaveAccessibleName('Skip “Call mom” to…');
+  // The other six days, Next week and This month are always there.
+  for (const folder of ['Friday', 'Sunday', 'Wednesday', 'Next week', 'This month']) {
+    await expect(menu.getByRole('button', { name: `File in ${folder}` })).toBeVisible();
+  }
+  await expect(menu.getByRole('button', { name: 'File in Thursday' })).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureScreen(page, testInfo, 'today-drag', false);
+  await drop();
   await expect(page.getByText('Skipped “Call mom” → Saturday')).toBeVisible();
+  await expect(menu).toHaveCount(0);
+  await expect(cardsOnTable(page)).toHaveCount(1);
+  await expect(table(page).locator('li[data-empty]')).toHaveCount(0);
+
+  // A daily card dropped on any folder is skipped for today only.
+  const daily = await carryTo(page, 'Water plants', 'Next week');
+  await daily.drop();
+  await expect(page.getByText('Skipped “Water plants”')).toBeVisible();
   await expect(page.getByText('Nothing on today’s tab.')).toBeVisible();
+});
+
+test('a card dropped back on the table stays, and is not completed', async ({ page }) => {
+  await start(page);
+  await addCards(page, 'One-time', ['Call mom']);
+  const from = await page.getByRole('button', { name: 'Done: Call mom' }).boundingBox();
+  if (!from) throw new Error('no card');
+  await page.mouse.move(from.x + 20, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + 30, { steps: 4 });
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.mouse.move(from.x + 20, from.y + 20, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(cardsOnTable(page)).toHaveCount(1);
+  await expect(pile(page)).toHaveCount(0);
 });
 
 test('skip a one-time card to a date, or keep it for today', async ({ page }) => {
@@ -126,6 +183,7 @@ test('skip a one-time card to a date, or keep it for today', async ({ page }) =>
   await expect(cardsOnTable(page)).toHaveCount(1);
 
   await page.getByRole('button', { name: 'Skip: Call mom' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Pick a date…' }).click();
   await page.getByRole('dialog').getByLabel('Date').fill('2026-12-10');
   await page.getByRole('dialog').getByRole('button', { name: 'File', exact: true }).click();
   await expect(page.getByText('Skipped “Call mom” → Thu, Dec 10')).toBeVisible();

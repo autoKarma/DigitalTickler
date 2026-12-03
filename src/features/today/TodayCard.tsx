@@ -21,7 +21,8 @@ const opensInstead = (kind: CardKind) => kind === 'idea' || kind === 'project';
 
 /**
  * A card on the Today table: tap the left half to complete it, the right half to skip it
- * (WL 8.4). Faint corner marks show which half is which; a pressed half is tinted.
+ * (WL 8.4). Faint corner marks show which half is which; a pressed half is tinted. Holding
+ * either half picks the card up, to drag it to a folder (D-083).
  */
 export function TodayCard({
   card,
@@ -45,6 +46,7 @@ export function TodayCard({
             type="button"
             className={styles.half}
             data-half="done"
+            data-drag-handle
             aria-label={`Done: ${card.title}`}
             disabled={disabled}
             onClick={onComplete}
@@ -55,6 +57,7 @@ export function TodayCard({
             type="button"
             className={styles.half}
             data-half={opens ? 'open' : 'skip'}
+            data-drag-handle
             aria-label={`${opens ? 'Open' : 'Skip'}: ${card.title}`}
             disabled={disabled}
             onClick={opens ? onEdit : onSkip}
