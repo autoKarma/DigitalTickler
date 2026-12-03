@@ -128,9 +128,11 @@ test('Discard throws a half-written card away, with Undo', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Never mind');
+  // The first toast must be gone, so the one awaited next is the second discard's.
+  await expect(page.getByText('Discarded “Never mind”')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Discard card' }).click();
-  await expect(page.getByText('Discarded “Never mind”').last()).toBeVisible();
+  await expect(page.getByText('Discarded “Never mind”')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('');
 });
