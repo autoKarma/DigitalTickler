@@ -11,3 +11,4 @@ export * from './routine';
 export * from './settings';
 export * from './tab';
 export * from './zone';
+export * from './details';
