@@ -1,0 +1,233 @@
+/**
+ * Repositories: the only way the app reads and writes stored data (D-066).
+ * Every write is validated with the domain validators. Writes that touch more than one
+ * table run in one transaction, so links (a card's completions, routine membership,
+ * zone task cards) never point at something that isn't there.
+ */
+import Dexie from 'dexie';
+import {
+  defaultSettings,
+  type Card,
+  type CardStatus,
+  type Category,
+  type CompletionRecord,
+  type LocalDate,
+  type Routine,
+  type Settings,
+  type TabId,
+  type Zone,
+} from '@domain/model';
+import { SETTINGS_KEY, type TicklerDb } from './db';
+import { assertValid } from './validate';
+
+export type IntegrityCode = 'unknownCategory' | 'unknownCard' | 'categoryInUse' | 'builtInCategory';
+
+/** Thrown when a write would break a link between records. */
+export class IntegrityError extends Error {
+  constructor(
+    readonly code: IntegrityCode,
+    readonly id: string,
+  ) {
+    super(`${code}: ${id}`);
+    this.name = 'IntegrityError';
+  }
+}
+
+export interface Repositories {
+  settings: ReturnType<typeof settingsRepo>;
+  categories: ReturnType<typeof categoriesRepo>;
+  cards: ReturnType<typeof cardsRepo>;
+  completions: ReturnType<typeof completionsRepo>;
+  routines: ReturnType<typeof routinesRepo>;
+  zones: ReturnType<typeof zonesRepo>;
+  meta: ReturnType<typeof metaRepo>;
+}
+
+export function createRepositories(db: TicklerDb): Repositories {
+  return {
+    settings: settingsRepo(db),
+    categories: categoriesRepo(db),
+    cards: cardsRepo(db),
+    completions: completionsRepo(db),
+    routines: routinesRepo(db),
+    zones: zonesRepo(db),
+    meta: metaRepo(db),
+  };
+}
+
+function settingsRepo(db: TicklerDb) {
+  return {
+    /** The stored settings, or the defaults before the first save. */
+    async get(): Promise<Settings> {
+      return (await db.settings.get(SETTINGS_KEY)) ?? defaultSettings();
+    },
+    async save(settings: Settings): Promise<void> {
+      assertValid('settings', settings);
+      await db.settings.put(settings, SETTINGS_KEY);
+    },
+  };
+}
+
+function categoriesRepo(db: TicklerDb) {
+  return {
+    get: (id: string) => db.categories.get(id),
+    /** In picker order. */
+    list: () => db.categories.orderBy('order').toArray(),
+    async save(category: Category): Promise<void> {
+      assertValid('categories', category);
+      await db.categories.put(category);
+    },
+    /** Only custom categories with no cards can be deleted. */
+    async delete(id: string): Promise<void> {
+      await db.transaction('rw', db.categories, db.cards, async () => {
+        const category = await db.categories.get(id);
+        if (!category) return;
+        if (category.builtIn) throw new IntegrityError('builtInCategory', id);
+        if ((await db.cards.where('categoryId').equals(id).count()) > 0) {
+          throw new IntegrityError('categoryInUse', id);
+        }
+        await db.categories.delete(id);
+      });
+    },
+  };
+}
+
+function cardsRepo(db: TicklerDb) {
+  async function checkCategory(card: Card): Promise<void> {
+    if (!(await db.categories.get(card.categoryId))) {
+      throw new IntegrityError('unknownCategory', card.categoryId);
+    }
+  }
+  return {
+    get: (id: string) => db.cards.get(id),
+    list: () => db.cards.toArray(),
+    withStatus: (status: CardStatus) => db.cards.where('status').equals(status).toArray(),
+    inTab: (tabId: TabId) => db.cards.where('tabId').equals(tabId).toArray(),
+    dueOn: (date: LocalDate) => db.cards.where('dueDate').equals(date).toArray(),
+    inProject: (projectId: string) => db.cards.where('projectId').equals(projectId).toArray(),
+    async save(card: Card): Promise<void> {
+      assertValid('cards', card);
+      await db.transaction('rw', db.cards, db.categories, async () => {
+        await checkCategory(card);
+        await db.cards.put(card);
+      });
+    },
+    /** Saves several cards at once, e.g. the result of a rollover. All or nothing. */
+    async saveMany(cards: readonly Card[]): Promise<void> {
+      for (const card of cards) assertValid('cards', card);
+      await db.transaction('rw', db.cards, db.categories, async () => {
+        for (const card of cards) await checkCategory(card);
+        await db.cards.bulkPut([...cards]);
+      });
+    },
+    /** Deletes the card with its completions, and unlinks it from routines and zone tasks. */
+    async delete(id: string): Promise<void> {
+      await db.transaction('rw', [db.cards, db.completions, db.routines, db.zones], async () => {
+        await db.completions.where('cardId').equals(id).delete();
+        await db.routines
+          .filter((r) => r.cardIds.includes(id))
+          .modify((r) => {
+            r.cardIds = r.cardIds.filter((c) => c !== id);
+          });
+        await db.zones
+          .filter((z) => z.tasks.some((t) => t.cardId === id))
+          .modify((z) => {
+            z.tasks = z.tasks.map((t) => (t.cardId === id ? { ...t, cardId: null } : t));
+          });
+        await db.cards.delete(id);
+      });
+    },
+  };
+}
+
+function completionsRepo(db: TicklerDb) {
+  async function checkCards(records: readonly CompletionRecord[]): Promise<void> {
+    const ids = [...new Set(records.map((r) => r.cardId))];
+    const found = await db.cards.bulkGet(ids);
+    const missing = ids.find((_, i) => found[i] === undefined);
+    if (missing !== undefined) throw new IntegrityError('unknownCard', missing);
+  }
+  return {
+    get: (id: string) => db.completions.get(id),
+    /** A card's records, oldest first, optionally limited to `from`..`to` (inclusive). */
+    forCard(cardId: string, from?: LocalDate, to?: LocalDate): Promise<CompletionRecord[]> {
+      return db.completions
+        .where('[cardId+date]')
+        .between([cardId, from ?? Dexie.minKey], [cardId, to ?? Dexie.maxKey], true, true)
+        .toArray();
+    },
+    /** A card's records for one day. */
+    forCardOn: (cardId: string, date: LocalDate) =>
+      db.completions.where('[cardId+date]').equals([cardId, date]).toArray(),
+    onDate: (date: LocalDate) => db.completions.where('date').equals(date).toArray(),
+    async save(record: CompletionRecord): Promise<void> {
+      await this.saveMany([record]);
+    },
+    async saveMany(records: readonly CompletionRecord[]): Promise<void> {
+      for (const record of records) assertValid('completions', record);
+      await db.transaction('rw', db.completions, db.cards, async () => {
+        await checkCards(records);
+        await db.completions.bulkPut([...records]);
+      });
+    },
+    delete: (id: string) => db.completions.delete(id),
+  };
+}
+
+function routinesRepo(db: TicklerDb) {
+  return {
+    get: (id: string) => db.routines.get(id),
+    list: () => db.routines.toArray(),
+    /** Saves the routine and sets `routineId` on exactly its cards. */
+    async save(routine: Routine): Promise<void> {
+      assertValid('routines', routine);
+      await db.transaction('rw', db.routines, db.cards, async () => {
+        const members = await db.cards.bulkGet(routine.cardIds);
+        const missing = routine.cardIds.find((_, i) => members[i] === undefined);
+        if (missing !== undefined) throw new IntegrityError('unknownCard', missing);
+        await unlinkCards(db, routine.id, routine.cardIds);
+        await db.cards.where('id').anyOf(routine.cardIds).modify({ routineId: routine.id });
+        await db.routines.put(routine);
+      });
+    },
+    async delete(id: string): Promise<void> {
+      await db.transaction('rw', db.routines, db.cards, async () => {
+        await unlinkCards(db, id, []);
+        await db.routines.delete(id);
+      });
+    },
+  };
+}
+
+/** Clears `routineId` on the routine's cards that aren't in `keep`. */
+async function unlinkCards(db: TicklerDb, routineId: string, keep: readonly string[]) {
+  await db.cards
+    .where('routineId')
+    .equals(routineId)
+    .filter((c) => !keep.includes(c.id))
+    .modify({ routineId: null });
+}
+
+function zonesRepo(db: TicklerDb) {
+  return {
+    get: (id: string) => db.zones.get(id),
+    list: () => db.zones.toArray(),
+    async save(zone: Zone): Promise<void> {
+      assertValid('zones', zone);
+      await db.zones.put(zone);
+    },
+    delete: (id: string) => db.zones.delete(id),
+  };
+}
+
+function metaRepo(db: TicklerDb) {
+  return {
+    /** The last day the app was opened, or null on the very first open. */
+    async lastOpened(): Promise<LocalDate | null> {
+      return (await db.meta.get('lastOpened')) ?? null;
+    },
+    async setLastOpened(date: LocalDate): Promise<void> {
+      await db.meta.put(date, 'lastOpened');
+    },
+  };
+}

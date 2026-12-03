@@ -1,0 +1,58 @@
+/** The Dexie database (D-066). Open it with `openDatabase` (`seed.ts`), which also seeds it. */
+import Dexie, { type DexieOptions, type Table } from 'dexie';
+import type {
+  Card,
+  Category,
+  CompletionRecord,
+  LocalDate,
+  Routine,
+  Settings,
+  Zone,
+} from '@domain/model';
+import { MIGRATIONS, upgradeFor, type Migration, type TableName } from './schema';
+
+export const DEFAULT_DB_NAME = 'digital-tickler';
+
+/** The one key of the settings table. */
+export const SETTINGS_KEY = 'app';
+
+/** Keys and values of the meta table. */
+export interface Meta {
+  /** The last day the app was opened; the rollover runs from here (2.4 notes). */
+  lastOpened: LocalDate;
+}
+export type MetaKey = keyof Meta;
+
+export class TicklerDb extends Dexie {
+  declare settings: Table<Settings, typeof SETTINGS_KEY>;
+  declare categories: Table<Category, string>;
+  declare cards: Table<Card, string>;
+  declare completions: Table<CompletionRecord, string>;
+  declare routines: Table<Routine, string>;
+  declare zones: Table<Zone, string>;
+  declare meta: Table<Meta[MetaKey], MetaKey>;
+
+  constructor(
+    name: string = DEFAULT_DB_NAME,
+    migrations: readonly Migration[] = MIGRATIONS,
+    options?: DexieOptions,
+  ) {
+    super(name, options);
+    for (const m of migrations) {
+      const version = this.version(m.version).stores(m.stores);
+      const tables = new Set(Object.keys(m.upgrade ?? {}) as TableName[]);
+      tables.add('settings'); // keeps `settings.schemaVersion` in step
+      version.upgrade(async (tx) => {
+        for (const table of tables) {
+          const step = upgradeFor(table, m.version - 1, [m]);
+          await tx
+            .table(table)
+            .toCollection()
+            .modify((record: Record<string, unknown>, ref: { value: unknown }) => {
+              ref.value = step(record);
+            });
+        }
+      });
+    }
+  }
+}

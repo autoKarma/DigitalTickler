@@ -1,0 +1,265 @@
+import {
+  createCard,
+  createCompletion,
+  createCustomCategory,
+  createRoutine,
+  createZone,
+  defaultSettings,
+  localDate,
+  zoneTask,
+  type Card,
+} from '@domain/model';
+import { freshDb, testCtx } from '../test/db';
+import { createRepositories, IntegrityError, type Repositories } from './repositories';
+import { InvalidRecordError } from './validate';
+
+const d = localDate;
+const ctx = testCtx();
+let repos: Repositories;
+
+beforeEach(async () => {
+  repos = createRepositories(await freshDb());
+});
+
+function card(overrides: Partial<Card> = {}): Card {
+  return createCard(
+    { categoryId: 'oneTime', title: 'A card', status: 'active', ...overrides },
+    ctx,
+  );
+}
+
+describe('settings', () => {
+  it('reads the seeded defaults and saves changes', async () => {
+    expect(await repos.settings.get()).toEqual(defaultSettings());
+    await repos.settings.save({ ...defaultSettings(), reviewDay: 6 });
+    expect((await repos.settings.get()).reviewDay).toBe(6);
+  });
+
+  it('refuses invalid settings', async () => {
+    await expect(repos.settings.save({ ...defaultSettings(), cardsPerView: 0 })).rejects.toThrow(
+      InvalidRecordError,
+    );
+  });
+});
+
+describe('categories', () => {
+  const custom = () =>
+    createCustomCategory({ name: 'Garden', kind: 'recurring', color: '#a3d9a5', order: 10 }, ctx);
+
+  it('lists in picker order and saves custom categories', async () => {
+    const garden = custom();
+    await repos.categories.save(garden);
+    expect(await repos.categories.get(garden.id)).toEqual(garden);
+    expect((await repos.categories.list()).map((c) => c.id).at(-1)).toBe(garden.id);
+  });
+
+  it('refuses an invalid category', async () => {
+    await expect(repos.categories.save({ ...custom(), color: null })).rejects.toMatchObject({
+      entity: 'categories',
+      problems: [{ code: 'colorRequired', field: 'color' }],
+    });
+  });
+
+  it('deletes an unused custom category, but not a used or built-in one', async () => {
+    const garden = custom();
+    const unused = custom();
+    await repos.categories.save(garden);
+    await repos.categories.save(unused);
+    await repos.cards.save(card({ categoryId: garden.id }));
+
+    await expect(repos.categories.delete('daily')).rejects.toMatchObject({
+      code: 'builtInCategory',
+    });
+    await expect(repos.categories.delete(garden.id)).rejects.toMatchObject({
+      code: 'categoryInUse',
+    });
+    await repos.categories.delete(unused.id);
+    await repos.categories.delete('no-such-id');
+    expect(await repos.categories.get(unused.id)).toBeUndefined();
+    expect(await repos.categories.get(garden.id)).toBeDefined();
+  });
+});
+
+describe('cards', () => {
+  it('creates, reads, updates and deletes', async () => {
+    const c = card();
+    await repos.cards.save(c);
+    expect(await repos.cards.get(c.id)).toEqual(c);
+    await repos.cards.save({ ...c, title: 'Renamed' });
+    expect((await repos.cards.get(c.id))?.title).toBe('Renamed');
+    expect(await repos.cards.list()).toHaveLength(1);
+    await repos.cards.delete(c.id);
+    expect(await repos.cards.get(c.id)).toBeUndefined();
+  });
+
+  it('keeps drafts without a title', async () => {
+    const draft = createCard({ categoryId: 'idea' }, ctx);
+    await repos.cards.save(draft);
+    expect((await repos.cards.get(draft.id))?.status).toBe('draft');
+  });
+
+  it('finds cards by status, tab, due date and project', async () => {
+    const project = card({ categoryId: 'project' });
+    const cards = [
+      card({ tabId: 'today', dueDate: d('2026-12-03') }),
+      card({ tabId: 'nextWeek', status: 'done', doneAt: '2026-12-01T00:00:00Z' }),
+      card({ projectId: project.id }),
+      project,
+    ];
+    await repos.cards.saveMany(cards);
+    expect(await repos.cards.withStatus('done')).toEqual([cards[1]]);
+    expect(await repos.cards.inTab('today')).toEqual([cards[0]]);
+    expect(await repos.cards.dueOn(d('2026-12-03'))).toEqual([cards[0]]);
+    expect(await repos.cards.inProject(project.id)).toEqual([cards[2]]);
+  });
+
+  it('refuses invalid cards and unknown categories', async () => {
+    await expect(repos.cards.save(card({ dueDate: 'soon' as never }))).rejects.toThrow(
+      InvalidRecordError,
+    );
+    await expect(repos.cards.save(card({ categoryId: 'nope' }))).rejects.toThrow(IntegrityError);
+  });
+
+  it('saves many cards all or nothing', async () => {
+    const good = card();
+    await expect(repos.cards.saveMany([good, card({ categoryId: 'nope' })])).rejects.toMatchObject({
+      code: 'unknownCategory',
+      id: 'nope',
+    });
+    expect(await repos.cards.get(good.id)).toBeUndefined();
+  });
+
+  it('deleting a card removes its completions and its links', async () => {
+    const daily = card({ categoryId: 'daily' });
+    const other = card({ categoryId: 'daily' });
+    await repos.cards.saveMany([daily, other]);
+    await repos.completions.saveMany([
+      createCompletion({ cardId: daily.id, date: d('2026-12-01'), outcome: 'completed' }, ctx),
+      createCompletion({ cardId: other.id, date: d('2026-12-01'), outcome: 'skipped' }, ctx),
+    ]);
+    const routine = createRoutine({ name: 'Morning', cardIds: [daily.id, other.id] }, ctx);
+    await repos.routines.save(routine);
+    const zone = createZone({ name: 'Kitchen' }, ctx);
+    const task = { ...zoneTask('Wipe', 'daily', ctx), cardId: daily.id };
+    await repos.zones.save({ ...zone, tasks: [task] });
+
+    await repos.cards.delete(daily.id);
+
+    expect(await repos.completions.forCard(daily.id)).toEqual([]);
+    expect(await repos.completions.forCard(other.id)).toHaveLength(1);
+    expect((await repos.routines.get(routine.id))?.cardIds).toEqual([other.id]);
+    expect((await repos.zones.get(zone.id))?.tasks[0]?.cardId).toBeNull();
+  });
+});
+
+describe('completions', () => {
+  it('finds records by card, date range and day', async () => {
+    const c = card({ categoryId: 'daily' });
+    const other = card({ categoryId: 'daily' });
+    await repos.cards.saveMany([c, other]);
+    const records = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'].map((date) =>
+      createCompletion({ cardId: c.id, date: d(date), outcome: 'completed' }, ctx),
+    );
+    const otherRecord = createCompletion(
+      { cardId: other.id, date: d('2026-12-01'), outcome: 'skipped' },
+      ctx,
+    );
+    await repos.completions.saveMany([...records.reverse(), otherRecord]);
+    records.reverse();
+
+    expect(await repos.completions.forCard(c.id)).toEqual(records);
+    expect(await repos.completions.forCard(c.id, d('2026-12-01'), d('2026-12-02'))).toEqual(
+      records.slice(1, 3),
+    );
+    expect(await repos.completions.forCard(c.id, d('2026-12-02'))).toEqual(records.slice(2));
+    expect(await repos.completions.forCardOn(c.id, d('2026-12-01'))).toEqual([records[1]]);
+    expect(await repos.completions.onDate(d('2026-12-01'))).toHaveLength(2);
+    expect(await repos.completions.get(otherRecord.id)).toEqual(otherRecord);
+
+    await repos.completions.delete(otherRecord.id);
+    expect(await repos.completions.onDate(d('2026-12-01'))).toEqual([records[1]]);
+  });
+
+  it('refuses invalid records and records for unknown cards', async () => {
+    const c = card();
+    await repos.cards.save(c);
+    const record = createCompletion(
+      { cardId: c.id, date: d('2026-12-03'), outcome: 'completed' },
+      ctx,
+    );
+    await repos.completions.save(record);
+    await expect(repos.completions.save({ ...record, outcome: 'maybe' as never })).rejects.toThrow(
+      InvalidRecordError,
+    );
+    await expect(repos.completions.save({ ...record, cardId: 'ghost' })).rejects.toMatchObject({
+      code: 'unknownCard',
+      id: 'ghost',
+    });
+  });
+});
+
+describe('routines', () => {
+  it('keeps the cards’ routineId in step with the routine', async () => {
+    const [a, b, c] = [
+      card({ categoryId: 'daily' }),
+      card({ categoryId: 'daily' }),
+      card({ categoryId: 'daily' }),
+    ];
+    await repos.cards.saveMany([a, b, c]);
+    const routine = createRoutine({ name: 'Morning', cardIds: [a.id, b.id] }, ctx);
+    await repos.routines.save(routine);
+    const routineIds = async () =>
+      (await repos.cards.list()).map((x) => [x.id, x.routineId] as const).sort();
+
+    expect(await routineIds()).toEqual(
+      [
+        [a.id, routine.id],
+        [b.id, routine.id],
+        [c.id, null],
+      ].sort(),
+    );
+    expect(await repos.routines.list()).toEqual([routine]);
+
+    await repos.routines.save({ ...routine, cardIds: [b.id, c.id] });
+    expect(await routineIds()).toEqual(
+      [
+        [a.id, null],
+        [b.id, routine.id],
+        [c.id, routine.id],
+      ].sort(),
+    );
+
+    await repos.routines.delete(routine.id);
+    expect(await repos.routines.get(routine.id)).toBeUndefined();
+    expect((await repos.cards.list()).every((x) => x.routineId === null)).toBe(true);
+  });
+
+  it('refuses unknown cards and invalid routines', async () => {
+    await expect(
+      repos.routines.save(createRoutine({ name: 'Ghosts', cardIds: ['ghost'] }, ctx)),
+    ).rejects.toMatchObject({ code: 'unknownCard' });
+    await expect(repos.routines.save(createRoutine({ name: ' ' }, ctx))).rejects.toThrow(
+      InvalidRecordError,
+    );
+  });
+});
+
+describe('zones', () => {
+  it('creates, lists, updates and deletes', async () => {
+    const zone = createZone({ name: 'Bathroom' }, ctx);
+    await repos.zones.save(zone);
+    await repos.zones.save({ ...zone, color: '#ffccaa' });
+    expect(await repos.zones.list()).toEqual([{ ...zone, color: '#ffccaa' }]);
+    await expect(repos.zones.save({ ...zone, name: '' })).rejects.toThrow(InvalidRecordError);
+    await repos.zones.delete(zone.id);
+    expect(await repos.zones.get(zone.id)).toBeUndefined();
+  });
+});
+
+describe('meta', () => {
+  it('stores the last opened day', async () => {
+    expect(await repos.meta.lastOpened()).toBeNull();
+    await repos.meta.setLastOpened(d('2026-12-03'));
+    expect(await repos.meta.lastOpened()).toBe('2026-12-03');
+  });
+});

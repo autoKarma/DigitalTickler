@@ -1,0 +1,74 @@
+/**
+ * The stored schema and its migrations (D-066).
+ *
+ * Each migration is one schema version. `stores` holds the Dexie index specs that change
+ * in that version (Dexie keeps the rest). `upgrade` holds pure per-record transforms, one
+ * per table. The same transforms upgrade the live database (in Dexie's upgrade
+ * transaction) and old JSON backups (in `backup.ts`), so the two can never drift apart.
+ */
+
+/** Every stored table. `settings` and `meta` use outbound keys (see `db.ts`). */
+export const TABLE_NAMES = [
+  'settings',
+  'categories',
+  'cards',
+  'completions',
+  'routines',
+  'zones',
+  'meta',
+] as const;
+export type TableName = (typeof TABLE_NAMES)[number];
+
+/** A stored record before it is typed: what a migration sees. */
+export type StoredRecord = Record<string, unknown>;
+export type RecordUpgrade = (record: StoredRecord) => StoredRecord;
+
+export interface Migration {
+  version: number;
+  /** Dexie index specs for tables added or changed in this version; null drops a table. */
+  stores: Partial<Record<TableName, string | null>>;
+  /** Per-table record transforms from the previous version to this one. */
+  upgrade?: Partial<Record<TableName, RecordUpgrade>>;
+}
+
+/**
+ * Version 1, the baseline.
+ * - Cards are indexed by what the Today view, filing and projects look up.
+ * - Completions have a compound `[cardId+date]` index for metrics and catch-up (2.4 notes).
+ * - Booleans (e.g. `needsReschedule`) are not valid IndexedDB keys, so they aren't indexed.
+ */
+const V1: Migration = {
+  version: 1,
+  stores: {
+    settings: '',
+    categories: 'id, order',
+    cards: 'id, status, categoryId, tabId, dueDate, routineId, zoneId, projectId',
+    completions: 'id, cardId, date, [cardId+date]',
+    routines: 'id',
+    zones: 'id',
+    meta: '',
+  },
+};
+
+/** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
+export const MIGRATIONS: readonly Migration[] = [V1];
+
+export function latestVersion(migrations: readonly Migration[]): number {
+  const last = migrations.at(-1);
+  if (!last) throw new RangeError('At least one migration is required.');
+  return last.version;
+}
+
+/** The upgrade for one table, from version `from` to the latest, composed. */
+export function upgradeFor(
+  table: TableName,
+  from: number,
+  migrations: readonly Migration[],
+): RecordUpgrade {
+  const steps = migrations.filter((m) => m.version > from);
+  return (record) =>
+    steps.reduce((rec, m) => {
+      const next = m.upgrade?.[table]?.(rec) ?? rec;
+      return table === 'settings' ? { ...next, schemaVersion: m.version } : next;
+    }, record);
+}
