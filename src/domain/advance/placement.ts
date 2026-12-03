@@ -1,0 +1,62 @@
+/**
+ * Where a card is today (D-061, D-062). Dated cards go by their date (part 2.2); undated
+ * cards stay in the tab they were filed in (a bucket) until the user or a bucket rule moves
+ * them. Daily cards, overdue cards and skipped one-time cards waiting for a new tab or date
+ * are on today's tab.
+ */
+import type { Card } from '../model/card';
+import type { CardKind } from '../model/category';
+import type { LocalDate } from '../model/localDate';
+import type { TabId } from '../model/tab';
+import { addMonths, parts, startOfMonth } from '../tabs/dates';
+import { MONTH_TAB_IDS } from '../tabs/daysSeasons';
+import type { TabLayout } from '../tabs/engine';
+
+/** The tab the card is behind today, or null if it is not in the box (draft, done, unfiled). */
+export function placeCard(
+  card: Card,
+  kind: CardKind,
+  today: LocalDate,
+  layout: TabLayout,
+): TabId | null {
+  if (card.status === 'archived') return 'archive';
+  if (card.status !== 'active') return null;
+  if (kind === 'daily' || card.needsReschedule) return layout.tabFor(today);
+  if (card.dueDate !== null) return layout.tabFor(card.dueDate);
+  return card.tabId;
+}
+
+function monthTabTarget(tabId: TabId, filedOn: LocalDate): LocalDate | null {
+  const index = (MONTH_TAB_IDS as readonly string[]).indexOf(tabId);
+  if (index < 0) return null;
+  // The first start of that month after the month the card was filed in.
+  const filedMonth = startOfMonth(filedOn);
+  const ahead = (index + 1 - parts(filedMonth).month + 12) % 12 || 12;
+  return addMonths(filedMonth, ahead);
+}
+
+/**
+ * Bucket rules for undated cards (WL 8.9.4; D-062): a Next month card becomes a This month
+ * card when that month starts; a month-tab card becomes Next month a month before, and
+ * This month when it starts. Other tabs never move on their own. Returns the card itself
+ * when nothing changes.
+ */
+export function advanceBucket(card: Card, today: LocalDate): Card {
+  if (
+    card.status !== 'active' ||
+    card.dueDate !== null ||
+    card.tabId === null ||
+    card.filedOn === null
+  ) {
+    return card;
+  }
+  let target: LocalDate | null;
+  if (card.tabId === 'nextMonth') target = addMonths(startOfMonth(card.filedOn), 1);
+  else target = monthTabTarget(card.tabId, card.filedOn);
+  if (target === null) return card;
+
+  let tabId: TabId = card.tabId;
+  if (today >= target) tabId = 'thisMonth';
+  else if (card.tabId !== 'nextMonth' && today >= addMonths(target, -1)) tabId = 'nextMonth';
+  return tabId === card.tabId ? card : { ...card, tabId, filedOn: today };
+}

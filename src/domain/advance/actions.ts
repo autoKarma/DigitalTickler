@@ -1,0 +1,117 @@
+/**
+ * Completing, skipping and filing cards (WL 7.7, 8.4, 8.7; D-061). Each action returns the
+ * updated card and any new completion records; nothing is mutated.
+ */
+import type { Card } from '../model/card';
+import type { CardKind } from '../model/category';
+import {
+  createCompletion,
+  type CompletionOutcome,
+  type CompletionRecord,
+} from '../model/completion';
+import { timestamp, type ModelContext } from '../model/ids';
+import type { LocalDate } from '../model/localDate';
+import type { TabId } from '../model/tab';
+import { nextOccurrence } from '../recurrence/occurrences';
+import { maxDate } from '../tabs/dates';
+import { DAY_TAB_IDS } from '../tabs/daysSeasons';
+import { dateRangeForTab, type TabSettings } from '../tabs/engine';
+
+export interface ActionResult {
+  card: Card;
+  records: CompletionRecord[];
+}
+
+function record(card: Card, date: LocalDate, outcome: CompletionOutcome, ctx: ModelContext) {
+  return createCompletion({ cardId: card.id, date, outcome, routineId: card.routineId }, ctx);
+}
+
+/** A recurring card's outcome is recorded on the occurrence it was for; it moves to the next one. */
+function actOnRecurring(
+  card: Card,
+  today: LocalDate,
+  outcome: CompletionOutcome,
+  ctx: ModelContext,
+): ActionResult {
+  if (!card.recurrence) throw new Error(`Recurring card ${card.id} has no recurrence`);
+  const occurrence = card.dueDate ?? today;
+  const next = nextOccurrence(card.recurrence, maxDate(occurrence, today));
+  const now = timestamp(ctx.clock);
+  const updated: Card =
+    next === null
+      ? { ...card, status: 'done', doneAt: now, updatedAt: now } // the schedule has ended
+      : { ...card, dueDate: next, updatedAt: now };
+  return { card: updated, records: [record(card, occurrence, outcome, ctx)] };
+}
+
+export function completeCard(
+  card: Card,
+  kind: CardKind,
+  today: LocalDate,
+  ctx: ModelContext,
+): ActionResult {
+  if (kind === 'recurring') return actOnRecurring(card, today, 'completed', ctx);
+  const records = [record(card, today, 'completed', ctx)];
+  if (kind === 'daily') return { card, records };
+  const now = timestamp(ctx.clock);
+  return {
+    card: { ...card, status: 'done', doneAt: now, needsReschedule: false, updatedAt: now },
+    records,
+  };
+}
+
+/**
+ * Skips (WL 8.7): a daily card simply comes back tomorrow; a recurring card moves to its
+ * next occurrence; a one-time card stays on Today until it gets a new tab or date. Ideas
+ * and projects have no metrics and cannot be skipped.
+ */
+export function skipCard(
+  card: Card,
+  kind: CardKind,
+  today: LocalDate,
+  ctx: ModelContext,
+): ActionResult {
+  if (kind === 'idea' || kind === 'project') throw new Error(`A ${kind} card cannot be skipped`);
+  if (kind === 'recurring') return actOnRecurring(card, today, 'skipped', ctx);
+  const records = [record(card, today, 'skipped', ctx)];
+  if (kind === 'daily') return { card, records };
+  return {
+    card: { ...card, needsReschedule: true, updatedAt: timestamp(ctx.clock) },
+    records,
+  };
+}
+
+export type FileTarget = { tabId: TabId } | { date: LocalDate };
+
+/**
+ * Puts a card behind a tab or on a date (also used to reschedule). A day tab means its date
+ * in the coming week; the Archive tab archives the card. Records the filing day (D-062).
+ */
+export function fileCard(
+  card: Card,
+  target: FileTarget,
+  today: LocalDate,
+  settings: TabSettings,
+  ctx: Pick<ModelContext, 'clock'>,
+): Card {
+  const base: Card = {
+    ...card,
+    filedOn: today,
+    needsReschedule: false,
+    reviewKeptOn: null,
+    updatedAt: timestamp(ctx.clock),
+  };
+  if ('date' in target)
+    return { ...base, status: activeStatus(card), dueDate: target.date, tabId: null };
+  if (target.tabId === 'archive')
+    return { ...base, status: 'archived', tabId: 'archive', dueDate: null };
+  if ((DAY_TAB_IDS as readonly string[]).includes(target.tabId)) {
+    const range = dateRangeForTab(target.tabId, today, settings);
+    if (range) return { ...base, status: activeStatus(card), dueDate: range.start, tabId: null };
+  }
+  return { ...base, status: activeStatus(card), tabId: target.tabId, dueDate: null };
+}
+
+function activeStatus(card: Card): Card['status'] {
+  return card.status === 'archived' || card.status === 'draft' ? 'active' : card.status;
+}
