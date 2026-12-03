@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fixedClock } from '@domain/clock';
-import { createCard, sequentialIds } from '@domain/model';
+import { createCard, createCompletion, localDate, sequentialIds } from '@domain/model';
 import { testCtx } from '../test/db';
 import { testRepos, testStore } from '../test/store';
 import { createAppStore } from './appStore';
@@ -145,5 +145,82 @@ describe('app store: writing and filing cards', () => {
       .getState()
       .fileDraft({ ...store.getState().newDraft('gone'), title: 'x' });
     expect(result).toMatchObject({ ok: false, problems: [{ code: 'tabOrDateRequired' }] });
+  });
+
+  it('files a card dropped on a tab, with the day tab’s date', async () => {
+    const { store, repos } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    const draft = { ...store.getState().newDraft(), title: 'Call mom' };
+    const result = await store.getState().fileDraftIn(draft, 'mon');
+    expect(result).toMatchObject({ ok: true, card: { dueDate: '2026-12-07', tabId: null } });
+    expect((await repos.cards.get(draft.id))?.dueDate).toBe('2026-12-07');
+  });
+
+  it('saves edits to a filed card, keeping or changing its place', async () => {
+    const { store, repos } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    const draft = { ...store.getState().newDraft(), title: 'Call mom' };
+    const filed = await store.getState().fileDraftIn(draft, 'nextWeek');
+    if (!filed.ok) throw new Error('not filed');
+    await store.getState().saveEdits({ ...filed.card, title: 'Call dad' });
+    expect(await repos.cards.get(draft.id)).toMatchObject({ title: 'Call dad', tabId: 'nextWeek' });
+    const moved = await store
+      .getState()
+      .saveEdits({ ...filed.card, tabId: null, dueDate: localDate('2026-12-05') });
+    expect(moved).toMatchObject({ ok: true, card: { dueDate: '2026-12-05', tabId: null } });
+    expect(store.getState().cards).toHaveLength(1);
+  });
+
+  it('deletes a card with its records, and Undo puts both back', async () => {
+    const { store, repos, ctx } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    const filed = await store
+      .getState()
+      .fileDraft({ ...store.getState().newDraft('daily'), title: 'Make bed' });
+    if (!filed.ok) throw new Error('not filed');
+    await repos.completions.save(
+      createCompletion(
+        {
+          cardId: filed.card.id,
+          date: localDate('2026-12-03'),
+          outcome: 'completed',
+          routineId: null,
+        },
+        ctx,
+      ),
+    );
+    const deleted = await store.getState().deleteCard(filed.card.id);
+    expect(deleted?.records).toHaveLength(1);
+    expect(store.getState().cards).toEqual([]);
+    expect(await repos.cards.list()).toEqual([]);
+    expect(await repos.completions.forCard(filed.card.id)).toEqual([]);
+
+    if (!deleted) throw new Error('nothing deleted');
+    await store.getState().restoreCard(deleted);
+    expect(store.getState().cards.map((c) => c.title)).toEqual(['Make bed']);
+    expect(await repos.completions.forCard(filed.card.id)).toHaveLength(1);
+    expect(await store.getState().deleteCard('nope')).toBeNull();
+  });
+
+  it('deletes a card that is saved but not yet in the store', async () => {
+    const { store, repos, ctx } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    const card = createCard({ categoryId: 'oneTime', title: 'Racing' }, ctx);
+    await repos.cards.save(card);
+    expect(await store.getState().deleteCard(card.id)).toMatchObject({ card: { title: 'Racing' } });
+    expect(await repos.cards.list()).toEqual([]);
+  });
+
+  it('discards a draft the same way', async () => {
+    const { store, repos } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    const draft = { ...store.getState().newDraft(), title: 'Half wri' };
+    await store.getState().saveDraft(draft);
+    const deleted = await store.getState().deleteCard(draft.id);
+    expect(deleted).toEqual({ card: draft, records: [] });
+    expect(await repos.cards.list()).toEqual([]);
+    if (!deleted) throw new Error('nothing deleted');
+    await store.getState().restoreCard(deleted);
+    expect((await repos.cards.get(draft.id))?.status).toBe('draft');
   });
 });

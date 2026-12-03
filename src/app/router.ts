@@ -5,19 +5,43 @@ import { useEffect, useState } from 'react';
  * without server rewrites, at any base path. Unknown paths show Today.
  */
 export const ROUTES = ['today', 'new', 'cards', 'box', 'settings', 'styleguide'] as const;
-export type Route = (typeof ROUTES)[number];
+export type Route = (typeof ROUTES)[number] | 'card';
 
-export function routeFromHash(hash: string): Route {
-  const path = hash.replace(/^#\/?/, '').replace(/\/+$/, '').toLowerCase();
-  return (ROUTES as readonly string[]).includes(path) ? (path as Route) : 'today';
+const CARD_PATH = /^card\/(.+)$/i;
+
+function pathOf(hash: string): string {
+  return hash.replace(/^#\/?/, '').replace(/\/+$/, '');
 }
 
-export function hrefFor(route: Route): string {
+export function routeFromHash(hash: string): Route {
+  const path = pathOf(hash);
+  if (CARD_PATH.test(path)) return 'card';
+  const lower = path.toLowerCase();
+  return (ROUTES as readonly string[]).includes(lower) ? (lower as Route) : 'today';
+}
+
+/** The card being edited on `#/card/<id>` (the pencil, WL 7.8), or null. */
+export function cardIdFromHash(hash: string): string | null {
+  const match = CARD_PATH.exec(pathOf(hash));
+  return match?.[1] === undefined ? null : decodeURIComponent(match[1]);
+}
+
+export function hrefFor(route: Exclude<Route, 'card'>): string {
   return route === 'today' ? '#/' : `#/${route}`;
 }
 
-export function navigate(route: Route): void {
+export function hrefForCard(id: string): string {
+  return `#/card/${encodeURIComponent(id)}`;
+}
+
+export function navigate(route: Exclude<Route, 'card'>): void {
   window.location.hash = hrefFor(route);
+}
+
+/** Goes back to the previous screen, or to Today when there is none. */
+export function goBack(): void {
+  if (window.history.length > 1) window.history.back();
+  else navigate('today');
 }
 
 export function useRoute(): Route {

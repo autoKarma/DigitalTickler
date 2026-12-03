@@ -1,6 +1,14 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { hrefFor, navigate, ROUTES, routeFromHash, useRoute } from './router';
+import {
+  cardIdFromHash,
+  hrefFor,
+  hrefForCard,
+  navigate,
+  ROUTES,
+  routeFromHash,
+  useRoute,
+} from './router';
 
 afterEach(() => {
   window.location.hash = '';
@@ -22,6 +30,16 @@ describe('routeFromHash', () => {
     ['#/nope', 'today'],
   ])('%s → %s', (hash, route) => {
     expect(routeFromHash(hash)).toBe(route);
+  });
+
+  it('routes #/card/<id> to the card editor, keeping the id as written', () => {
+    expect(routeFromHash('#/card/AbC-1')).toBe('card');
+    expect(cardIdFromHash('#/card/AbC-1')).toBe('AbC-1');
+    expect(cardIdFromHash(hrefForCard('a b/c'))).toBe('a b/c');
+    expect(routeFromHash(hrefForCard('x'))).toBe('card');
+    expect(cardIdFromHash('#/card/')).toBeNull();
+    expect(routeFromHash('#/card')).toBe('today');
+    expect(cardIdFromHash('#/cards')).toBeNull();
   });
 
   it('builds links that route back to the same place', () => {

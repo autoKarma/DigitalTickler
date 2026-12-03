@@ -5,6 +5,7 @@ import { StoreProvider, themeSettings, useAppStore, type AppStore } from '@state
 import { ThemeProvider } from '@ui/theme/ThemeProvider';
 import { createDefaultStore } from './defaultStore';
 import { useRoute, type Route } from './router';
+import { StoreToast } from './shell/StoreToast';
 import { TopBar } from './shell/TopBar';
 import styles from './App.module.css';
 
@@ -13,6 +14,7 @@ const StyleguidePage = lazy(() => import('@features/styleguide/StyleguidePage'))
 const PAGES: Record<Exclude<Route, 'styleguide'>, ComponentType> = {
   today: TodayPage,
   new: lazy(() => import('@features/cardEditor/CardEditorPage')),
+  card: lazy(() => import('@features/cardEditor/EditCardPage')),
   cards: lazy(() => import('@features/cards/CardsPage')),
   box: lazy(() => import('@features/cardBox/CardBoxPage')),
   settings: lazy(() => import('@features/settings/SettingsPage')),
@@ -86,6 +88,7 @@ function Screens() {
       <Suspense fallback={null}>
         <Current />
       </Suspense>
+      <StoreToast />
     </div>
   );
 }

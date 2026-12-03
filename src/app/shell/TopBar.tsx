@@ -5,7 +5,7 @@ import { MiniCardBox } from '@ui/MiniCardBox/MiniCardBox';
 import { hrefFor, navigate, type Route } from '../router';
 import styles from './TopBar.module.css';
 
-const NAV: { route: Route; label: string }[] = [
+const NAV: { route: Exclude<Route, 'card'>; label: string }[] = [
   { route: 'today', label: 'Today' },
   { route: 'cards', label: 'Cards' },
   { route: 'settings', label: 'Settings' },
