@@ -26,6 +26,11 @@ export interface Meta {
    * starts a clean table anyway.
    */
   todayTable: TodayTable;
+  /**
+   * The day catch-up was last finished (part 3.5, D-084): earlier days aren't offered
+   * again. Not in backups; without it, the whole last week is offered.
+   */
+  catchUpFrom: LocalDate;
 }
 export type MetaKey = keyof Meta;
 

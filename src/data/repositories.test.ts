@@ -174,6 +174,9 @@ describe('completions', () => {
     expect(await repos.completions.forCard(c.id, d('2026-12-02'))).toEqual(records.slice(2));
     expect(await repos.completions.forCardOn(c.id, d('2026-12-01'))).toEqual([records[1]]);
     expect(await repos.completions.onDate(d('2026-12-01'))).toHaveLength(2);
+    expect(
+      (await repos.completions.between(d('2026-12-01'), d('2026-12-02'))).map((r) => r.date).sort(),
+    ).toEqual(['2026-12-01', '2026-12-01', '2026-12-02']);
     expect(await repos.completions.get(otherRecord.id)).toEqual(otherRecord);
 
     await repos.completions.delete(otherRecord.id);
@@ -268,5 +271,11 @@ describe('meta', () => {
     const table = { date: d('2026-12-03'), gaps: ['a'], done: ['a', 'b'] };
     await repos.meta.setTodayTable(table);
     expect(await repos.meta.todayTable()).toEqual(table);
+  });
+
+  it('stores the day catch-up was last finished', async () => {
+    expect(await repos.meta.catchUpFrom()).toBeNull();
+    await repos.meta.setCatchUpFrom(d('2026-12-03'));
+    expect(await repos.meta.catchUpFrom()).toBe('2026-12-03');
   });
 });
