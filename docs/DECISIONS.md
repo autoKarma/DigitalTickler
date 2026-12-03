@@ -135,7 +135,7 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 
 **D-045 · 2026-12-02 · 1.4 · user** — Two design questions are deferred, not settled:
 1. **Tab divider look** (`TabDivider` and the tabs drawn in `MiniCardBox`). The user isn't fully satisfied, and will have more specific ideas once the dividers are in real use. Revisit before 7.1 (Card box view), or earlier if a part puts dividers in front of the user. The current design stays as a placeholder.
-2. **This-week icon.** Empty and "a few cards" look nearly the same at icon size. Revisit in 3.1, where the top bar and the icon are built.
+2. **This-week icon.** Empty and "a few cards" look nearly the same at icon size. Revisit in 3.1, where the top bar and the icon are built. *Settled in 3.1: dropped (D-069).*
 
 *Both are marked ⏸ in PLAN.md and listed under "Deferred design decisions" in STATUS.md.*
 
@@ -219,3 +219,16 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Backup checks:** a file must carry the app marker, a supported schema version (not newer than the app's), records with every field the factories create, records that pass the domain validators, unique ids and links that resolve. Errors are codes; the wording comes in the Phase 7 UI.
 
 **D-067 · 2026-12-03 · 2.5 · User** — Importing a backup **replaces** all stored data instead of merging it. A restore should put you back exactly where the backup was, including deletions, and that doesn't depend on device clocks agreeing. Syncing several devices belongs to the later sharing work, not to import. The import is all or nothing. Built-in categories missing from a backup are re-seeded. **For 7.3:** the import screen first offers to export the current data, then confirms that the import replaces all cards.
+
+**D-068 · 2026-12-03 · 3.1 · Claude** — **Zustand 5** is added for app state, as planned in the stack. One vanilla store (`createAppStore({ connect, clock })`) holds the loaded settings, categories, cards and `today`, plus actions. Every action writes through the repositories first and changes the store only after the write succeeds. The store takes a `connect()` function instead of a database, so tests hand it an in-memory database and the app opens IndexedDB lazily on the first `load()`. Components read it with `useAppStore(selector)` inside `StoreProvider`. Derived views, such as the card box sections and the theme settings, are pure functions in `src/state/selectors.ts`, memoized in components.
+
+**D-069 · 2026-12-03 · 3.1 · user** — **The This-week icon is dropped** (settles D-045 item 2 and the D-052 knock-on for WL 8.1). With no This week tab it has nothing of its own to show, and a card box with dividers is never empty, so "empty vs full" isn't meaningful. Instead, the **mini card box at the top left shows the user's own tab dividers**: the tabs of their chosen mode (and month tabs if turned on), in their tab colors, with their real cards behind each tab. When the divider look is redesigned (D-045 item 1), the mini box follows it. The This-week examples were removed from the style guide.
+
+**D-070 · 2026-12-03 · 3.1 · Claude** — App shell details, within the approved 3.1 plan:
+- Routes: Today (`#/`), Cards (`#/cards`), Card box (`#/box`), Settings (`#/settings`) and the style guide. Unknown routes show Today. Screens other than Today are lazy-loaded.
+- Top bar: the mini card box (a button that opens Card box) on the left, text links Today / Cards / Settings on the right. The current screen is marked with `aria-current`.
+- First run: a radio list of the three layouts, Days + Seasons chosen, the other two disabled with a "Coming soon" badge, and a Start button. The choice is saved as `Settings.mode` and `firstRunDone`. The style guide opens even before the first run.
+- Placeholder screens say "Coming soon"; Card box already shows the large labelled box. The style guide link moved from the home screen to Settings, and the style guide's "Back to the app" goes to Settings.
+- `Page` (screen heading and layout) lives in `src/ui/Page`, so features don't import from `src/app`.
+- While loading, the app shows "Opening your card box…"; if IndexedDB can't be opened, an error message with the reason.
+- The rollover on first open is not run yet; it belongs to 3.5.

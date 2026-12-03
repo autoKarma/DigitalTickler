@@ -3,20 +3,19 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 2 — Domain core
-- **Branch:** `phase-02-domain-core`
-- **State:** Phase 2 complete (2.1–2.5). Phase 2 PR open, **awaiting human review and merge**.
+- **Phase:** 3 — MVP: cards and the Today view
+- **Branch:** `phase-03-mvp-today-view` (from `main` after the Phase 2 PR merged)
+- **State:** 3.1 done. Next: 3.2.
 
 ## Next up
-**Phase 3, Part 3.1 — App shell and first run**, on a new branch `phase-03-mvp-today-view` from `main`, after the Phase 2 PR is merged. 3.1 starts with the This-week icon question (see below).
+**Phase 3, Part 3.2 — Card editor**, on `phase-03-mvp-today-view`.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
-- ⏸ **This-week icon:** it must clearly differ when empty and when it holds a few cards. Ask with mock-ups before building it in 3.1. Since D-052 there is no This week tab: first ask whether the icon should summarize the rest of this week's day tabs, or be dropped.
+- ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
-- **3.1:** the This-week icon (see Deferred design decisions).
 - **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
 
 ## Part checklist
@@ -38,7 +37,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 2.5 Persistence — 2026-12-03
 
 ### Phase 3 — MVP: cards and the Today view
-- [ ] 3.1 App shell and first run
+- [x] 3.1 App shell and first run — 2026-12-03
 - [ ] 3.2 Card editor
 - [ ] 3.3 Filing
 - [ ] 3.4 Today view
@@ -88,6 +87,18 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-03 — Part 3.1
+- **Where:**
+  - `src/state/`: `appStore.ts` (`createAppStore({ connect, clock })`, actions `load` and `finishFirstRun`), `selectors.ts` (`boxSections`, `themeSettings`), `StoreProvider` and `useAppStore(selector)`. Zustand 5 (D-068).
+  - `src/app/`: `App.tsx` (loading/error/first-run/shell switch; accepts a `store` prop for tests), `defaultStore.ts` (IndexedDB + system clock), `router.ts` (routes `today`, `cards`, `box`, `settings`, `styleguide`; `navigate()`), `shell/TopBar.tsx`.
+  - `src/features/`: `firstRun/` (chooser; options in `modeOptions.ts`), `today/` (placeholder plus `formatLongDate`), `cardBox/`, `cards/`, `settings/` (placeholders; Settings links to the style guide).
+  - `src/ui/Page/`: screen heading and layout.
+  - Test helpers: `src/test/store.ts` (`testStore(settings)` gives a store on a fresh in-memory database).
+- **User decision (D-069):** no This-week icon. The mini card box shows the user's mode's tabs, tab colors and real cards (via `placeCard`).
+- **For 3.2+:** add actions to `createAppStore` that save through `repos` and then update the store (see `finishFirstRun`). Today is `state.today`; it's set at load. The rollover isn't run yet (3.5): when it is, run it inside `load()` before `status: 'ready'`.
+- **E2E:** every fresh Playwright context starts on the first-run screen. Use `finishFirstRun(page)` from `e2e/firstRun.ts`. New: `e2e/shell.spec.ts`. Screenshots: `first-run`, `today`, `card-box`.
+- **Tests:** 25 new unit/component tests (505 in total), 26 E2E. Overall line coverage 99.4%.
 
 ### 2026-12-03 — Part 2.5
 - **Where:** `src/data/`, re-exported from `@data/index`.

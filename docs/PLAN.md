@@ -84,9 +84,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 3.1 App shell and first run
 - Routing (Today, Cards, Card box, Settings, Style guide). First-run mode chooser (Days+Seasons active, the other two shown as "coming soon").
-- Top bar: mini card box (top-left, reflects real counts and colors), This-week icon (empty vs filled).
-- ⏸ **Ask the user first (D-052):** with no This week tab, should the icon summarize the rest of this week's day tabs, or be dropped?
-- ⏸ **Pending design decision (D-045):** the This-week icon must look clearly different when empty and when it holds a few cards. Ask the user with concrete options (2–4 mock-ups) before building it.
+- Top bar: mini card box (top-left, reflects the user's own tab dividers, real counts and colors). ~~This-week icon~~ dropped (D-069).
 - Zustand stores wired to repositories.
 - **WL:** 4, 8.1. **Tests:** component and E2E for first run.
 
