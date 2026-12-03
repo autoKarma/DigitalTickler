@@ -103,6 +103,34 @@ test('the File bar is on screen and nothing scrolls sideways', async ({ page }) 
   expect(overflow).toBe(0);
 });
 
+test('the "Filed" toast never covers File, so cards can be filed one after another', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await page.getByRole('radio', { name: 'Daily' }).click();
+  const file = page.getByRole('button', { name: 'File', exact: true });
+  for (const title of ['Make the bed', 'Water plants', 'Stretch']) {
+    await page.getByRole('textbox', { name: 'Title' }).fill(title);
+    // A real click: it fails if anything lies on top of File.
+    await file.click({ timeout: 3000 });
+    const toast = page.getByRole('status').filter({ hasText: `Filed “${title}”` });
+    await expect(toast).toBeVisible();
+    // Once the toast has slid in, it and File don't overlap.
+    await expect
+      .poll(async () => {
+        const [t, f] = [await toast.boundingBox(), await file.boundingBox()];
+        if (!t || !f) return 'missing';
+        const overlap =
+          t.x < f.x + f.width &&
+          f.x < t.x + t.width &&
+          t.y < f.y + f.height &&
+          f.y < t.y + t.height;
+        return overlap ? 'overlaps' : 'clear';
+      })
+      .toBe('clear');
+  }
+});
+
 test('a project card can be filed without subtasks; it goes to Someday', async ({ page }) => {
   await openEditor(page);
   await page.getByRole('textbox', { name: 'Title' }).fill('Clean out the garage');

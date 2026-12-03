@@ -289,6 +289,6 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Pile:** up to 6 mini cards, newest on top, with "N done". It sits fixed at the bottom left and moves up while a toast is showing. Cards on the table and in the pile share a Framer layout id, so a completed card shrinks into the pile (and back on Undo).
 - **`IndexCard overlay`** lays the tap halves over the card, under the pencil.
 - **Drag helpers** (sensors, overlay modifier) moved from `CardEditor` to `features/cardEditor/dragToTab.ts`, shared with the reschedule panel. `TabRail` got `wrap` for use inside a dialog.
-- **Toasts:** a new toast now takes the old one's place instead of sitting beside it while the old one fades (`AnimatePresence mode="popLayout"`), and the toast animation respects reduced motion. Opening the reschedule panel closes any toast, so it can't cover the panel.
+- **Toasts:** a new toast now takes the old one's place instead of sitting beside it while the old one fades (`AnimatePresence mode="popLayout"`), and the toast animation respects reduced motion. Opening the reschedule panel closes any toast, so it can't cover the panel. **Toasts stay clear of the card editor's File bar** (`useToastLift`): while the bar is near the bottom of the screen, toasts sit just above it. Before, on phones the "Filed …" toast covered File for 5 seconds, which got in the way of filing several cards in a row (a 3.3 bug that CI caught).
 - A second tap on a card while the first is still saving is ignored.
 

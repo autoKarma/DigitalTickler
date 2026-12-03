@@ -30,6 +30,7 @@ import { IndexCard } from '@ui/IndexCard/IndexCard';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { autosize } from '@ui/keyboard/autosize';
 import { useKeyboardInset } from '@ui/keyboard/useKeyboardInset';
+import { useToastLift } from '@ui/Toast/useToastLift';
 import { DetailsEditor, type FocusRequest } from './DetailsEditor';
 import { DatePicker } from './DatePicker';
 import { CARD_DRAG_ID, centreUnderPointer, useCardSensors } from './dragToTab';
@@ -99,6 +100,9 @@ export function CardEditor({
   onDelete,
 }: CardEditorProps) {
   const keyboard = useKeyboardInset();
+  // Toasts ("Filed …") sit above the File bar, so they never cover File (D-082).
+  const bar = useRef<HTMLDivElement>(null);
+  useToastLift(bar);
   const title = useRef<HTMLTextAreaElement | null>(null);
   const [problems, setProblems] = useState<Problem<FinishProblemCode>[]>([]);
   const [focus, setFocus] = useState<FocusRequest | null>(null);
@@ -235,6 +239,7 @@ export function CardEditor({
 
         {/* File comes right after the details for Tab (D-073); the grid places it. */}
         <div
+          ref={bar}
           className={styles.bar}
           style={{ '--keyboard-inset': `${String(keyboard)}px` } as CSSProperties}
         >
