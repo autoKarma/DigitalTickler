@@ -106,7 +106,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
   - The recurring double-tap (one-off date) can reuse `ReschedulePanel` with a different store action.
 - **Known limits:**
   - Cards created at the same moment (only in tests with a fixed clock) are ordered by id.
-  - The fit leaves the cards' width alone when a phone is short, down to 120 px wide; below that the table scrolls sooner.
+  - Cards are never narrower than 150 px, so on phones shorter than an iPhone 14 fewer than 8 fit and the rest scroll.
 - **Tests:** 53 new unit/component tests (666 in total): domain table rules and `rescheduleSkipped`, the fit calculation, store actions against the database (including reopening the app and a new day), the Today page (halves, Undo, gaps, Condense, gaps off, skip panel by tab/date/cancel/Escape/Undo, ideas/projects, pencil, double taps), and the settings toggle. Line coverage: `domain/advance` 100%, `features/today` 96.6%, overall 98.8%. New `e2e/today.spec.ts`, 18 tests on phone and desktop: complete with gaps, the pile and Condense (surviving a reload), Undo, skipping a one-time card by tapping a tab, by dragging and by date, Keep it for today, skipping a daily card, gaps turned off in Settings, project right half and pencil, and 8 cards fitting on screen with no sideways scrolling. The full E2E suite (66) passes. Screenshots: `today`, `today-gaps`, `today-skip`, `today-eight`.
 
 ### 2026-12-03 — Part 3.3

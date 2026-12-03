@@ -182,6 +182,20 @@ test('8 cards fit on one screen; more scroll; nothing scrolls sideways', async (
   const visible = boxes.filter((bottom) => bottom <= viewport.height + 1);
   expect(visible.length).toBeGreaterThanOrEqual(8);
   expect(boxes.length - visible.length).toBeGreaterThan(0);
+  // The middle of every Skip half is the Skip half, not the pencil's tap area.
+  const covered = await table(page)
+    .locator('button[data-half="skip"]')
+    .evaluateAll((halves) =>
+      halves
+        .filter((half) => {
+          const r = half.getBoundingClientRect();
+          if (r.bottom > window.innerHeight) return false;
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return hit === null || !half.contains(hit);
+        })
+        .map((half) => half.getAttribute('aria-label')),
+    );
+  expect(covered).toEqual([]);
   const sideways = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );

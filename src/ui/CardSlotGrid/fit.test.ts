@@ -37,6 +37,10 @@ describe('fitCards', () => {
     expect(fit.cardWidth).toBe(420);
   });
 
+  it('keeps cards at least 150 px wide by default', () => {
+    expect(fitCards({ width: 358, height: 300, count: 8, gap: 12, aspect }).cardWidth).toBe(150);
+  });
+
   it('handles one card and nothing measured yet', () => {
     expect(fitCards({ width: 358, height: 620, count: 1, gap: 12, aspect }).columns).toBe(1);
     const unmeasured = fitCards({ width: 0, height: 0, count: 8, gap: 12, aspect, minWidth: 140 });

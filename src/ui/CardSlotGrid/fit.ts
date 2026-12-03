@@ -12,7 +12,10 @@ export interface FitInput {
   gap: number;
   /** Card width ÷ height (5 / 3 for a 3×5 card on its side). */
   aspect: number;
-  /** Cards never get narrower than this (readable on a phone); default 120. */
+  /**
+   * Cards never get narrower than this; default 150. Smaller cards are hard to read, and
+   * the pencil's tap area would cover most of the Skip half.
+   */
   minWidth?: number;
   /** …or wider than this; default 480. */
   maxWidth?: number;
@@ -29,7 +32,7 @@ export function fitCards({
   count,
   gap,
   aspect,
-  minWidth = 120,
+  minWidth = 150,
   maxWidth = 480,
 }: FitInput): Fit {
   const wanted = Math.max(1, Math.round(count));
