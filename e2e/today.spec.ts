@@ -1,0 +1,191 @@
+import { expect, test, type Page } from '@playwright/test';
+import { finishFirstRun } from './firstRun';
+import { captureScreen } from './screenshot';
+
+// Thursday 3 December 2026, so the tabs and dates are the same on every run.
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-03T10:00:00'));
+});
+
+const TODAY = '2026-12-03';
+
+/** Writes cards with the editor: daily cards, or one-time cards dated today. */
+async function addCards(page: Page, type: 'Daily' | 'One-time' | 'Project', titles: string[]) {
+  await page.getByRole('link', { name: 'New card' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'New card' })).toBeVisible();
+  await page.getByRole('radio', { name: type }).click();
+  for (const title of titles) {
+    await page.getByRole('textbox', { name: 'Title' }).fill(title);
+    if (type !== 'Daily') await page.getByLabel('Date').fill(TODAY);
+    await page.getByRole('button', { name: 'File', exact: true }).click();
+    await expect(page.getByText(`Filed “${title}”`)).toBeVisible();
+  }
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+}
+
+async function start(page: Page) {
+  await page.goto('/');
+  await finishFirstRun(page);
+}
+
+const table = (page: Page) => page.getByRole('list', { name: 'Today’s cards' });
+const cardsOnTable = (page: Page) => table(page).getByRole('article');
+const pile = (page: Page) => page.getByRole('region', { name: 'Done today' });
+
+test('complete a card: it leaves a gap and lands on the pile; Condense closes the gap', async ({
+  page,
+}, testInfo) => {
+  await start(page);
+  await addCards(page, 'Daily', ['Make the bed', 'Water plants']);
+  await addCards(page, 'One-time', ['Call mom', 'Pay rent']);
+  await expect(cardsOnTable(page)).toHaveCount(4);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureScreen(page, testInfo, 'today');
+
+  await page.getByRole('button', { name: 'Done: Water plants' }).click();
+  await expect(page.getByText('Done: “Water plants”')).toBeVisible();
+  await expect(cardsOnTable(page)).toHaveCount(3);
+  await expect(table(page).locator('li[data-empty]')).toHaveCount(1);
+  await expect(pile(page).getByText('1 done')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Done: Call mom' }).click();
+  await expect(pile(page).getByText('2 done')).toBeVisible();
+  await captureScreen(page, testInfo, 'today-gaps');
+
+  // The gaps and the pile are still there after the app is reopened.
+  await page.reload();
+  await expect(table(page).locator('li[data-empty]')).toHaveCount(2);
+  await expect(pile(page).getByText('2 done')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Condense' }).click();
+  await expect(table(page).locator('li[data-empty]')).toHaveCount(0);
+  await expect(table(page).getByRole('listitem')).toHaveCount(2);
+  await expect(pile(page).getByText('2 done')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Condense' })).toHaveCount(0);
+});
+
+test('undo a completion', async ({ page }) => {
+  await start(page);
+  await addCards(page, 'One-time', ['Call mom']);
+  await page.getByRole('button', { name: 'Done: Call mom' }).click();
+  await expect(cardsOnTable(page)).toHaveCount(0);
+  await expect(page.getByText('All done for today.')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(cardsOnTable(page)).toHaveCount(1);
+  await expect(pile(page)).toHaveCount(0);
+});
+
+test('skip a one-time card: it leaves the table and is filed on a tab straight away', async ({
+  page,
+}, testInfo) => {
+  await start(page);
+  await addCards(page, 'One-time', ['Call mom', 'Pay rent', 'Buy stamps']);
+  await page.getByRole('button', { name: 'Skip: Call mom' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Skip “Call mom” to…' });
+  await expect(dialog).toBeVisible();
+  // The others have already moved up; no gap is left.
+  await expect(cardsOnTable(page)).toHaveCount(2);
+  await expect(table(page).locator('li[data-empty]')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureScreen(page, testInfo, 'today-skip', false);
+
+  await dialog.getByRole('button', { name: 'File in Next week' }).click();
+  await expect(page.getByText('Skipped “Call mom” → Next week')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(cardsOnTable(page)).toHaveCount(2);
+  await expect(
+    page.getByRole('banner').getByRole('button', { name: 'Card box, 3 cards' }),
+  ).toBeVisible();
+});
+
+test('drag a skipped card onto a tab', async ({ page }) => {
+  await start(page);
+  await addCards(page, 'One-time', ['Call mom']);
+  await page.getByRole('button', { name: 'Skip: Call mom' }).click();
+  const dialog = page.getByRole('dialog');
+  const target = dialog.getByRole('button', { name: 'File in Saturday' });
+  const from = await dialog.getByText('Drag to a tab').boundingBox();
+  const to = await target.boundingBox();
+  if (!from || !to) throw new Error('nothing to drag');
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 10, from.y - 10, { steps: 4 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+  await expect(target).toHaveAttribute('data-over', 'true');
+  await page.mouse.up();
+  await expect(page.getByText('Skipped “Call mom” → Saturday')).toBeVisible();
+  await expect(page.getByText('Nothing on today’s tab.')).toBeVisible();
+});
+
+test('skip a one-time card to a date, or keep it for today', async ({ page }) => {
+  await start(page);
+  await addCards(page, 'One-time', ['Call mom']);
+  await page.getByRole('button', { name: 'Skip: Call mom' }).click();
+  await page.getByRole('button', { name: 'Keep it for today' }).click();
+  await expect(cardsOnTable(page)).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Skip: Call mom' }).click();
+  await page.getByRole('dialog').getByLabel('Date').fill('2026-12-10');
+  await page.getByRole('dialog').getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.getByText('Skipped “Call mom” → Thu, Dec 10')).toBeVisible();
+  await expect(cardsOnTable(page)).toHaveCount(0);
+});
+
+test('skip a daily card: the others move up', async ({ page }) => {
+  await start(page);
+  await addCards(page, 'Daily', ['Make the bed', 'Water plants', 'Stretch']);
+  await page.getByRole('button', { name: 'Skip: Make the bed' }).click();
+  await expect(page.getByText('Skipped “Make the bed”')).toBeVisible();
+  await expect(table(page).getByRole('listitem')).toHaveCount(2);
+  await expect(table(page).locator('li[data-empty]')).toHaveCount(0);
+});
+
+test('with gaps turned off in Settings, completed cards leave no gap', async ({ page }) => {
+  await start(page);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  const gaps = page.getByRole('checkbox', { name: /Leave a gap where completed cards were/ });
+  await gaps.click();
+  await expect(gaps).not.toBeChecked();
+  await addCards(page, 'Daily', ['Make the bed', 'Water plants']);
+  await page.getByRole('button', { name: 'Done: Make the bed' }).click();
+  await expect(pile(page).getByText('1 done')).toBeVisible();
+  await expect(table(page).getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Condense' })).toHaveCount(0);
+});
+
+test('a project opens from its right half; the pencil edits any card', async ({ page }) => {
+  await start(page);
+  await addCards(page, 'Project', ['Kitchen remodel']);
+  await page.getByRole('button', { name: 'Open: Kitchen remodel' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit card' })).toBeVisible();
+  await page.getByRole('link', { name: 'Today' }).click();
+  await page.getByRole('button', { name: 'Edit Kitchen remodel' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit card' })).toBeVisible();
+});
+
+test('8 cards fit on one screen; more scroll; nothing scrolls sideways', async ({
+  page,
+}, testInfo) => {
+  await start(page);
+  const titles = Array.from({ length: 14 }, (_, i) => `Task ${String(i + 1)}`);
+  await addCards(page, 'Daily', titles);
+  await expect(cardsOnTable(page)).toHaveCount(14);
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('no viewport');
+  const boxes = await cardsOnTable(page).evaluateAll((cards) =>
+    cards.map((card) => card.getBoundingClientRect().bottom),
+  );
+  const visible = boxes.filter((bottom) => bottom <= viewport.height + 1);
+  expect(visible.length).toBeGreaterThanOrEqual(8);
+  expect(boxes.length - visible.length).toBeGreaterThan(0);
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(sideways).toBe(false);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureScreen(page, testInfo, 'today-eight', false);
+});

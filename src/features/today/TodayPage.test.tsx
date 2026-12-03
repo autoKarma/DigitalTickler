@@ -1,0 +1,205 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import { StoreToast } from '@app/shell/StoreToast';
+import { createCard, localDate as d, type CardInput, type Settings } from '@domain/model';
+import { StoreProvider } from '@state/index';
+import { testCtx } from '../../test/db';
+import { testStore } from '../../test/store';
+import TodayPage from './TodayPage';
+
+afterEach(() => {
+  window.location.hash = '';
+});
+
+// The test store's clock is Thursday, Dec 3 2026, at noon.
+const TODAY = d('2026-12-03');
+
+async function setup(cards: Partial<CardInput>[], settings: Partial<Settings> = {}) {
+  const { store, repos } = await testStore({ firstRunDone: true, ...settings });
+  const saved = cards.map((input, i) => ({
+    ...createCard(
+      {
+        categoryId: 'oneTime',
+        title: `Card ${String(i)}`,
+        status: 'active',
+        dueDate: TODAY,
+        ...input,
+      },
+      testCtx(),
+    ),
+    id: `c${String(i)}`,
+    createdAt: `2026-12-01T0${String(i)}:00:00.000Z`,
+  }));
+  for (const card of saved) await repos.cards.save(card);
+  await store.getState().load();
+  render(
+    <StoreProvider store={store}>
+      <TodayPage />
+      <StoreToast />
+    </StoreProvider>,
+  );
+  return { store, repos };
+}
+
+const table = () => screen.getByRole('list', { name: 'Today’s cards' });
+const slots = () => within(table()).getAllByRole('listitem');
+const cardTitles = () =>
+  within(table())
+    .queryAllByRole('article')
+    .map((card) => within(card).getByRole('heading').textContent);
+
+describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
+  it("shows today's cards in table order, and not other days' cards", async () => {
+    await setup([
+      { title: 'Call mom' },
+      { title: 'Water plants', categoryId: 'daily', dueDate: null },
+      { title: 'Tomorrow', dueDate: d('2026-12-04') },
+    ]);
+    expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+    expect(cardTitles()).toEqual(['Water plants', 'Call mom']);
+  });
+
+  it('says so when nothing is on today’s tab', async () => {
+    await setup([]);
+    expect(screen.getByText('Nothing on today’s tab.')).toBeVisible();
+  });
+
+  it('completes a card from its left half: it leaves a gap, goes on the pile, and Undo brings it back', async () => {
+    const { repos } = await setup([{ title: 'Call mom' }, { title: 'Pay rent' }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Done: Call mom' }));
+    expect(await screen.findByText('Done: “Call mom”')).toBeInTheDocument();
+    expect(cardTitles()).toEqual(['Pay rent']);
+    expect(slots()).toHaveLength(2);
+    expect(slots()[0]).toHaveAttribute('data-empty', 'true');
+    const pile = screen.getByRole('region', { name: 'Done today' });
+    expect(within(pile).getByRole('img', { name: 'Call mom' })).toBeInTheDocument();
+    expect(within(pile).getByText('1 done')).toBeInTheDocument();
+    expect((await repos.cards.get('c0'))?.status).toBe('done');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(cardTitles()).toEqual(['Call mom', 'Pay rent']);
+    });
+    expect(screen.queryByRole('region', { name: 'Done today' })).not.toBeInTheDocument();
+    expect((await repos.cards.get('c0'))?.status).toBe('active');
+  });
+
+  it('shows Condense after the first gap; it closes the gaps and keeps the pile', async () => {
+    await setup([{ title: 'Call mom' }, { title: 'Pay rent' }]);
+    expect(screen.queryByRole('button', { name: 'Condense' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Done: Call mom' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Condense' }));
+    await waitFor(() => {
+      expect(slots()).toHaveLength(1);
+    });
+    expect(screen.queryByRole('button', { name: 'Condense' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Done today' })).toBeInTheDocument();
+  });
+
+  it('leaves no gap when the user turned gaps off', async () => {
+    await setup([{ title: 'Call mom' }, { title: 'Pay rent' }], { autoCondense: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Done: Call mom' }));
+    await waitFor(() => {
+      expect(slots()).toHaveLength(1);
+    });
+    expect(screen.queryByRole('button', { name: 'Condense' })).not.toBeInTheDocument();
+  });
+
+  it('skips a daily card from its right half: the others move up, with no gap', async () => {
+    const { repos } = await setup([
+      { title: 'Water plants', categoryId: 'daily', dueDate: null },
+      { title: 'Call mom' },
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Skip: Water plants' }));
+    expect(await screen.findByText('Skipped “Water plants”')).toBeInTheDocument();
+    expect(slots()).toHaveLength(1);
+    expect(cardTitles()).toEqual(['Call mom']);
+    expect((await repos.completions.forCard('c0')).map((r) => r.outcome)).toEqual(['skipped']);
+  });
+
+  describe('skipping a one-time card (D-081)', () => {
+    it('takes it off the table and files it on the tab tapped', async () => {
+      const { repos } = await setup([{ title: 'Call mom' }, { title: 'Pay rent' }]);
+      await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
+      const dialog = screen.getByRole('dialog', { name: 'Skip “Call mom” to…' });
+      expect(cardTitles()).toEqual(['Pay rent']);
+      // Today's tab and Archive aren't offered.
+      expect(
+        within(dialog).queryByRole('button', { name: 'File in Thursday' }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(dialog).queryByRole('button', { name: 'File in Archive' }),
+      ).not.toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'File in Next week' }));
+      expect(await screen.findByText('Skipped “Call mom” → Next week')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(await repos.cards.get('c0')).toMatchObject({ tabId: 'nextWeek', dueDate: null });
+      expect(slots()).toHaveLength(1);
+    });
+
+    it('files it on a date', async () => {
+      const { repos } = await setup([{ title: 'Call mom' }]);
+      await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
+      const dialog = screen.getByRole('dialog');
+      const file = within(dialog).getByRole('button', { name: 'File' });
+      expect(file).toBeDisabled();
+      await userEvent.type(within(dialog).getByLabelText('Date'), '2026-12-10');
+      await userEvent.click(file);
+      expect(await screen.findByText(/Skipped “Call mom” → Thu, Dec 10/)).toBeInTheDocument();
+      expect((await repos.cards.get('c0'))?.dueDate).toBe('2026-12-10');
+    });
+
+    it('puts it back on the table, not skipped, with Keep it for today or Escape', async () => {
+      const { repos } = await setup([{ title: 'Call mom' }]);
+      await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Keep it for today' }));
+      expect(cardTitles()).toEqual(['Call mom']);
+      await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(cardTitles()).toEqual(['Call mom']);
+      expect(await repos.completions.forCard('c0')).toEqual([]);
+    });
+
+    it('can be undone', async () => {
+      const { repos } = await setup([{ title: 'Call mom' }]);
+      await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
+      await userEvent.click(screen.getByRole('button', { name: 'File in Next week' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+      await waitFor(() => {
+        expect(cardTitles()).toEqual(['Call mom']);
+      });
+      expect(await repos.completions.forCard('c0')).toEqual([]);
+    });
+  });
+
+  it('opens idea and project cards from their right half', async () => {
+    await setup([{ title: 'Kitchen remodel', categoryId: 'project' }]);
+    expect(screen.queryByRole('button', { name: /^Skip/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Open: Kitchen remodel' }));
+    expect(window.location.hash).toBe('#/card/c0');
+  });
+
+  it('completes a project from its left half', async () => {
+    const { repos } = await setup([{ title: 'Kitchen remodel', categoryId: 'project' }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Done: Kitchen remodel' }));
+    await waitFor(async () => {
+      expect((await repos.cards.get('c0'))?.status).toBe('done');
+    });
+  });
+
+  it('edits a card with the pencil', async () => {
+    await setup([{ title: 'Call mom' }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Call mom' }));
+    expect(window.location.hash).toBe('#/card/c0');
+  });
+
+  it('ignores a second tap while the first is still being saved', async () => {
+    const { repos } = await setup([{ title: 'Call mom', categoryId: 'daily', dueDate: null }]);
+    const done = screen.getByRole('button', { name: 'Done: Call mom' });
+    await Promise.all([userEvent.click(done), userEvent.click(done)]);
+    await screen.findByText('Done: “Call mom”');
+    expect(await repos.completions.forCard('c0')).toHaveLength(1);
+  });
+});

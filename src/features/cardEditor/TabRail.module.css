@@ -18,6 +18,14 @@
   }
 }
 
+/* Inside a dialog: tabs wrap onto as many rows as they need, on every screen size. */
+.rail[data-wrap] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  overflow: visible;
+  padding: 0;
+}
+
 .tab {
   flex: none;
   min-height: 44px;
@@ -40,7 +48,7 @@
 }
 
 @media (min-width: 52rem) {
-  .tab {
+  .rail:not([data-wrap]) .tab {
     min-height: 36px;
     text-align: start;
     border-bottom-width: 1px;
@@ -62,7 +70,7 @@
 }
 
 @media (min-width: 52rem) {
-  .tab[data-over] {
+  .rail:not([data-wrap]) .tab[data-over] {
     transform: translateX(-6px);
   }
 }

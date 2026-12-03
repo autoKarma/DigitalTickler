@@ -1,25 +1,11 @@
 import {
   DndContext,
   DragOverlay,
-  MouseSensor,
-  TouchSensor,
   useDraggable,
-  useSensor,
-  useSensors,
   pointerWithin,
   type DragEndEvent,
-  type Modifier,
 } from '@dnd-kit/core';
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
-  type TouchEvent as ReactTouchEvent,
-} from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { filingPreview } from '@domain/advance';
 import {
   editableDetails,
@@ -46,6 +32,7 @@ import { autosize } from '@ui/keyboard/autosize';
 import { useKeyboardInset } from '@ui/keyboard/useKeyboardInset';
 import { DetailsEditor, type FocusRequest } from './DetailsEditor';
 import { DatePicker } from './DatePicker';
+import { CARD_DRAG_ID, centreUnderPointer, useCardSensors } from './dragToTab';
 import { FILE_PROBLEM_TEXT } from './messages';
 import { RecurrencePicker } from './RecurrencePicker';
 import { TabRail } from './TabRail';
@@ -70,61 +57,6 @@ export interface CardEditorProps {
   /** Discards the card being written, or deletes a finished card. */
   onDelete: () => void;
 }
-
-/** Text fields and buttons keep their own taps and clicks; a drag starts anywhere else. */
-function startsDrag(target: EventTarget | null): boolean {
-  return !(
-    target instanceof Element &&
-    target.closest('textarea, input, select, button, a, label, [contenteditable]') !== null
-  );
-}
-
-class CardMouseSensor extends MouseSensor {
-  static override activators = [
-    {
-      eventName: 'onMouseDown' as const,
-      handler: ({ nativeEvent }: ReactMouseEvent) =>
-        nativeEvent.button === 0 && startsDrag(nativeEvent.target),
-    },
-  ];
-}
-
-class CardTouchSensor extends TouchSensor {
-  static override activators = [
-    {
-      eventName: 'onTouchStart' as const,
-      handler: ({ nativeEvent }: ReactTouchEvent) => startsDrag(nativeEvent.target),
-    },
-  ];
-}
-
-const CARD_DRAG_ID = 'card';
-
-/** Where the drag started, in viewport coordinates. */
-function startPoint(event: Event | null): { x: number; y: number } | null {
-  if (event instanceof MouseEvent) return { x: event.clientX, y: event.clientY };
-  if (typeof TouchEvent !== 'undefined' && event instanceof TouchEvent) {
-    const touch = event.touches[0] ?? event.changedTouches[0];
-    return touch ? { x: touch.clientX, y: touch.clientY } : null;
-  }
-  return null;
-}
-
-/** Keeps the little card centred under the finger or pointer while it is carried. */
-const centreUnderPointer: Modifier = ({
-  activatorEvent,
-  activeNodeRect,
-  overlayNodeRect,
-  transform,
-}) => {
-  const start = startPoint(activatorEvent);
-  if (!start || !activeNodeRect || !overlayNodeRect) return transform;
-  return {
-    ...transform,
-    x: transform.x + start.x - activeNodeRect.left - overlayNodeRect.width / 2,
-    y: transform.y + start.y - activeNodeRect.top - overlayNodeRect.height / 2,
-  };
-};
 
 /** The card, as something to pick up and drop on a tab. */
 function DraggableCard({ enabled, children }: { enabled: boolean; children: ReactNode }) {
@@ -191,10 +123,7 @@ export function CardEditor({
   const previewId = filingPreview(card, kind, today, settings);
   const preview = tabs.find((t) => t.id === previewId);
   const [dragging, setDragging] = useState(false);
-  const sensors = useSensors(
-    useSensor(CardMouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(CardTouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
-  );
+  const sensors = useCardSensors();
 
   const blocks = useMemo(() => editableDetails(card.details, { newId }), [card.details, newId]);
   const category = categories.find((c) => c.id === card.categoryId);
