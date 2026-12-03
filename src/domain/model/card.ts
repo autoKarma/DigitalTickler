@@ -62,6 +62,12 @@ export interface Card {
   createdAt: Timestamp;
   updatedAt: Timestamp;
   doneAt: Timestamp | null;
+  /** The day the card was last put in its tab (D-062). Drives month/season bucket rules. */
+  filedOn: LocalDate | null;
+  /** A one-time card was skipped and waits on Today for a new tab or date (WL 8.7; D-061). */
+  needsReschedule: boolean;
+  /** The last weekly review in which the user left this card where it was (D-062, D-063). */
+  reviewKeptOn: LocalDate | null;
 }
 
 export type CardInput = Pick<Card, 'categoryId'> &
@@ -83,6 +89,9 @@ export function createCard(input: CardInput, ctx: ModelContext): Card {
     assigneeId: null,
     status: 'draft',
     doneAt: null,
+    filedOn: null,
+    needsReschedule: false,
+    reviewKeptOn: null,
     ...input,
     id: ctx.newId(),
     createdAt: now,
@@ -161,6 +170,8 @@ export type CardProblemCode =
   | 'invalidRecurrence'
   | 'duplicateBlockId'
   | 'doneAtMismatch'
+  | 'invalidFiledOn'
+  | 'invalidReviewKeptOn'
   | 'invalidColor'
   | 'invalidResetInterval';
 
@@ -178,6 +189,12 @@ export function cardProblems(card: Card): Problem<CardProblemCode>[] {
   }
   if ((card.status === 'done') !== (card.doneAt !== null)) {
     problems.push(problem('doneAtMismatch', 'doneAt'));
+  }
+  if (card.filedOn !== null && !isLocalDate(card.filedOn)) {
+    problems.push(problem('invalidFiledOn', 'filedOn'));
+  }
+  if (card.reviewKeptOn !== null && !isLocalDate(card.reviewKeptOn)) {
+    problems.push(problem('invalidReviewKeptOn', 'reviewKeptOn'));
   }
   problems.push(...metricsOverrideProblems(card.metrics));
   return problems;

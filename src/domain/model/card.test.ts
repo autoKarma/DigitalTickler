@@ -51,6 +51,9 @@ describe('createCard', () => {
       createdAt: NOW,
       updatedAt: NOW,
       doneAt: null,
+      filedOn: null,
+      needsReschedule: false,
+      reviewKeptOn: null,
     });
   });
 
@@ -204,6 +207,14 @@ describe('cardProblems', () => {
     expect(codes(card({ details: [block, { ...block, text: 'b' }] }))).toEqual([
       'duplicateBlockId',
     ]);
+  });
+
+  it('flags invalid filed and review dates', () => {
+    expect(codes(card({ filedOn: '2026-13-01' as never }))).toEqual(['invalidFiledOn']);
+    expect(codes(card({ reviewKeptOn: 'x' as never }))).toEqual(['invalidReviewKeptOn']);
+    expect(
+      codes(card({ filedOn: localDate('2026-12-01'), reviewKeptOn: localDate('2026-12-06') })),
+    ).toEqual([]);
   });
 
   it('flags a done card without a done time and the reverse', () => {
