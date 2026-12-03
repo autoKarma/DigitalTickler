@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 3 — MVP: cards and the Today view
 - **Branch:** `phase-03-mvp-today-view` (from `main` after the Phase 2 PR merged)
-- **State:** 3.1–3.2 done. Next: 3.3.
+- **State:** 3.1–3.3 done. Next: 3.4.
 
 ## Next up
-**Phase 3, Part 3.3 — Filing**, on `phase-03-mvp-today-view`.
+**Phase 3, Part 3.4 — Today view**, on `phase-03-mvp-today-view`. Put the pencil on Today's cards (`IndexCard onEdit` → `hrefForCard(id)`).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -40,7 +40,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 ### Phase 3 — MVP: cards and the Today view
 - [x] 3.1 App shell and first run — 2026-12-03
 - [x] 3.2 Card editor — 2026-12-03
-- [ ] 3.3 Filing
+- [x] 3.3 Filing — 2026-12-03
 - [ ] 3.4 Today view
 - [ ] 3.5 Skips, rollover and catch-up UX 🎯
 
@@ -88,6 +88,19 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-03 — Part 3.3
+- **Where:**
+  - `src/domain/recurrence/editing.ts`: `recurrencePresets`, `matchingPreset`, `monthlyChoices`, `customRule`, `withFrequency`, `restartFrom`.
+  - `src/domain/advance/fileNew.ts`: `fileNewCard` (now dates recurring cards and clears leftovers from other types), `fileNewCardIn` (drop on a tab), `filingPreview`, `saveCardEdits` (the pencil).
+  - `src/state/appStore.ts`: `fileDraftIn`, `saveEdits`, `deleteCard` → `DeletedCard`, `restoreCard`, and the toast (`toast`, `showToast`, `dismissToast`), shown by `src/app/shell/StoreToast.tsx`.
+  - `src/app/router.ts`: route `card` (`#/card/<id>`), `cardIdFromHash`, `hrefForCard`, `goBack`.
+  - `src/features/cardEditor/`: `TabRail` (droppable tab buttons), `DatePicker`, `RecurrencePicker`, `EditCardPage`, `formatShortDate`, `Filing.module.css`. `CardEditor` gained `mode`, `today`, `settings`, `onFileIn`, `onDelete`, plus the dnd-kit drag (custom mouse/touch sensors, `pointerWithin`, overlay modifier).
+  - `@ui/icons`: `TrashIcon`, `GripIcon`. New dependency `@dnd-kit/core` (D-080).
+- **User decisions:** D-078 (a drop files at once; day tabs fill in the date, range tabs file undated), D-079 (rail placement, date field, Google-style repeat picker, Delete + Undo, Discard on New card).
+- **For 3.4:** show the pencil on Today's cards (`onEdit={() => (window.location.hash = hrefForCard(card.id))}`). Use `showToast` for the complete/skip Undo toasts, so they outlive the screen. Recurring cards now always have a `dueDate` (their next occurrence) once filed.
+- **Known limits:** undoing a delete doesn't restore routine or zone-task links (none exist before Phases 5 and 8; handle there). Leaving the edit screen without Save drops the changes, with no warning.
+- **Tests:** 52 new unit/component tests (613 in total). Line coverage: `domain/advance` 100%, `domain/recurrence` 99.2%, overall 98.9%. New `e2e/filing.spec.ts`, 12 tests across phone and desktop: drag onto a tab and edit with the pencil, then drag onto a day tab; a date plus File; tap and keyboard filing; a recurring card with a custom schedule; Discard + Undo surviving a reload; Delete + Undo; no sideways scrolling. The filing and card editor specs passed five repeats in a row. `captureScreen` gained a `fullPage` flag, because a full-page shot resizes the window, which cancels a drag. Screenshots: `card-editor-date`, `card-editor-dragging`, `card-editor-recurring`, `card-edit`.
 
 ### 2026-12-03 — Part 3.2
 - **Where:**

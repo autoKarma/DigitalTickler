@@ -93,13 +93,14 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **WL:** 7.3, 7.4, 7.6, 7.7 (basic parts). **Tests:** RTL for validation and type switching; E2E create flow.
 
 ### 3.3 Filing
-- Date picker that auto-files to the right tab, drag a card onto a tab in a tab rail, pencil icon to edit with Delete inside. (Done in 3.2: the File button and its name (D-074), validation messages, auto-new blank card (D-076).)
-- Recurring cards: recurrence picker from 2.3 and a "start on" default.
+- Date picker that auto-files to the right tab, drag a card onto a tab in a tab rail, pencil icon to edit with Delete inside. (Done in 3.2: the File button and its name (D-074), validation messages, auto-new blank card (D-076).) Dropping on a tab files at once; day tabs fill in their date, range tabs file undated (D-078). Discard on the New card screen, Delete with Undo (D-079).
+- Recurring cards: recurrence picker from 2.3 and a "start on" default (Google-style quick choices plus Custom…, D-079).
 - **WL:** 7.7.2–3, 7.8, 7.9. **Tests:** RTL plus E2E drag and keyboard/tap alternative.
 
 ### 3.4 Today view
 - Cards due today laid out like index cards on a table; visible count configurable (default 8) with scrolling.
 - Tap the left half to complete, the right half to skip (clear visual affordance and an undo toast).
+- Each card shows the pencil (`IndexCard onEdit`) leading to `#/card/<id>` (3.3, D-080).
 - Completed cards miniaturize into a pile at the bottom-left, and their slot stays empty. Condense button appears after the first gap; auto-condense setting.
 - **WL:** 8.1, 8.4, 8.5. **Tests:** RTL plus E2E on phone and desktop.
 
