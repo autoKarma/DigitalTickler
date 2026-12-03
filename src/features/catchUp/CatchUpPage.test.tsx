@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StoreToast } from '@app/shell/StoreToast';
-import { createCard, localDate as d, type CardInput } from '@domain/model';
+import { createCard, localDate as d, type CardInput, type RecurrenceRule } from '@domain/model';
 import { StoreProvider } from '@state/index';
 import { testCtx } from '../../test/db';
 import { testStore } from '../../test/store';
@@ -151,6 +151,63 @@ describe('CatchUpPage (WL 8.8; D-084, D-086)', () => {
     await waitFor(() => {
       expect(cardsIn(day('Tuesday, December 1'))).toEqual(['Pay rent']);
     });
+  });
+
+  it('double-tapping a recurring card’s Skip half picks a date for the missed time (D-087)', async () => {
+    const weekly: RecurrenceRule = {
+      freq: 'weekly',
+      interval: 1,
+      byWeekday: [2],
+      start: d('2026-11-03'),
+      end: { type: 'never' },
+    };
+    const { repos } = await setup([
+      {
+        title: 'Gym',
+        categoryId: 'recurring',
+        recurrence: weekly,
+        dueDate: d('2026-12-08'),
+        filedOn: d('2026-11-03'),
+      },
+      { title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-02') },
+    ]);
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Skip: Gym' }));
+    const menu = await screen.findByRole('dialog', { name: 'Skip “Gym” to…' });
+    await userEvent.click(within(menu).getByRole('button', { name: 'Pick a date…' }));
+    await userEvent.type(within(menu).getByLabelText('Date'), '2026-12-05');
+    await userEvent.click(within(menu).getByRole('button', { name: 'File' }));
+    await waitFor(() => {
+      expect(screen.getByText('Skipped “Gym” → Sat, Dec 5')).toBeVisible();
+    });
+    expect((await repos.cards.get('c0'))?.dueDate).toBe('2026-12-05');
+    expect(await repos.completions.forCard('c0')).toMatchObject([
+      { date: '2026-12-01', outcome: 'skipped' },
+    ]);
+  });
+
+  it('a single tap on a recurring card’s Skip half skips that day', async () => {
+    const weekly: RecurrenceRule = {
+      freq: 'weekly',
+      interval: 1,
+      byWeekday: [2],
+      start: d('2026-11-03'),
+      end: { type: 'never' },
+    };
+    const { repos } = await setup([
+      {
+        title: 'Gym',
+        categoryId: 'recurring',
+        recurrence: weekly,
+        dueDate: d('2026-12-08'),
+        filedOn: d('2026-11-03'),
+      },
+      { title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-02') },
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Skip: Gym' }));
+    await waitFor(() => {
+      expect(screen.getByText('Skipped “Gym” · Tue, Dec 1')).toBeVisible();
+    });
+    expect((await repos.cards.get('c0'))?.dueDate).toBe('2026-12-08');
   });
 
   it('the pencil edits the card', async () => {

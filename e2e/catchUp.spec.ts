@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { carryTo } from './drag';
 import { finishFirstRun } from './firstRun';
 import { captureScreen } from './screenshot';
 
@@ -106,6 +107,69 @@ test('🎯 create → file → complete/skip → next day → catch-up', async (
   await page.getByRole('button', { name: 'Done: Stretch' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
   await expect(banner(page)).toHaveCount(0);
+});
+
+test('hold a card in catch-up and drag it to a folder, as on Today', async ({ page }, testInfo) => {
+  await page.clock.setFixedTime(new Date(THURSDAY));
+  await page.goto('/');
+  await finishFirstRun(page);
+  await addCard(page, 'One-time', 'Call mom');
+  await addCard(page, 'Daily', 'Stretch');
+  await addCard(page, 'Recurring', 'Water the plants');
+  await openOn(page, '2026-12-05T08:00:00');
+  await banner(page).getByRole('link', { name: 'Catch up' }).click();
+  const thursday = page.getByRole('region', { name: 'Thursday, December 3' });
+  const friday = page.getByRole('region', { name: 'Yesterday · Friday, December 4' });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // One-time: filed in the folder, and off Today.
+  const oneTime = await carryTo(page, 'Call mom', 'Next week', thursday);
+  await expect(oneTime.menu).toHaveAccessibleName('Skip “Call mom” to…');
+  await captureScreen(page, testInfo, 'catch-up-drag', false);
+  await oneTime.drop();
+  await expect(page.getByText('Skipped “Call mom” → Next week')).toBeVisible();
+
+  // Daily: that day is skipped, whichever folder it lands on.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const daily = await carryTo(page, 'Stretch', 'Next week', friday);
+  await expect(daily.menu).toHaveAccessibleName('Skip “Stretch” on Fri, Dec 4');
+  await daily.drop();
+  await expect(page.getByText('Skipped “Stretch” · Fri, Dec 4')).toBeVisible();
+  await expect(friday.getByRole('article')).toHaveCount(0);
+
+  // Recurring: Thursday's missed time is done on Monday instead.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const recurring = await carryTo(page, 'Water the plants', 'Monday', thursday);
+  await recurring.drop();
+  await expect(page.getByText('Skipped “Water the plants” → Monday')).toBeVisible();
+
+  // Stretch on Thursday is still to mark; finish, then the moved cards are where they went.
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(onTable(page, 'Call mom')).toHaveCount(0);
+  await expect(onTable(page, 'Water the plants')).toHaveCount(0);
+  await openOn(page, '2026-12-07T08:00:00');
+  await expect(onTable(page, 'Water the plants')).toBeVisible();
+});
+
+test('double-tap a recurring card in catch-up to pick a date for the missed time', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(THURSDAY));
+  await page.goto('/');
+  await finishFirstRun(page);
+  await addCard(page, 'Recurring', 'Water the plants');
+  await openOn(page, '2026-12-05T08:00:00');
+  await banner(page).getByRole('link', { name: 'Catch up' }).click();
+  await page.getByRole('button', { name: 'Skip: Water the plants' }).dblclick();
+  const menu = page.getByRole('dialog', { name: 'Skip “Water the plants” to…' });
+  await menu.getByRole('button', { name: 'Pick a date…' }).click();
+  await menu.getByLabel('Date').fill('2026-12-06');
+  await menu.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(page.getByText('Skipped “Water the plants” → Sun, Dec 6')).toBeVisible();
+  await openOn(page, '2026-12-06T08:00:00');
+  await expect(onTable(page, 'Water the plants')).toBeVisible();
 });
 
 test('a missed one-time card skipped in catch-up is refiled, as on Today', async ({ page }) => {

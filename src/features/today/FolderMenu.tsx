@@ -25,11 +25,17 @@ export interface FolderMenuProps {
   onFile: (target: FileTarget) => void;
   /** Closes the menu without moving the card. */
   onClose: () => void;
+  /** In catch-up: the past day being skipped, e.g. "Fri, Dec 4" (D-087). */
+  pastDay?: string | undefined;
 }
 
-function menuHeading(card: Card, kind: CardKind): string {
+function menuHeading(card: Card, kind: CardKind, pastDay: string | undefined): string {
   if (kind === 'idea' || kind === 'project') return `Move “${card.title}” to…`;
-  if (kind === 'daily') return `Skip “${card.title}” for today`;
+  if (kind === 'daily') {
+    return pastDay === undefined
+      ? `Skip “${card.title}” for today`
+      : `Skip “${card.title}” on ${pastDay}`;
+  }
   return `Skip “${card.title}” to…`;
 }
 
@@ -38,7 +44,16 @@ function menuHeading(card: Card, kind: CardKind): string {
  * it off Today. Shows the next six days, Next week and This month, then as many later
  * folders as fit. Opened by a tap, it also offers a date and "Keep it for today".
  */
-export function FolderMenu({ card, kind, tabs, mode, today, onFile, onClose }: FolderMenuProps) {
+export function FolderMenu({
+  card,
+  kind,
+  tabs,
+  mode,
+  today,
+  onFile,
+  onClose,
+  pastDay,
+}: FolderMenuProps) {
   const reduced = useReducedMotion() ?? false;
   return (
     <AnimatePresence>
@@ -72,6 +87,7 @@ export function FolderMenu({ card, kind, tabs, mode, today, onFile, onClose }: F
               today={today}
               onFile={onFile}
               onClose={onClose}
+              pastDay={pastDay}
             />
           </motion.div>
         </>
@@ -88,6 +104,7 @@ function MenuBody({
   today,
   onFile,
   onClose,
+  pastDay,
 }: FolderMenuProps & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -142,11 +159,13 @@ function MenuBody({
       tabIndex={-1}
     >
       <h2 id={headingId} className={styles.menuTitle}>
-        {menuHeading(card, kind)}
+        {menuHeading(card, kind, pastDay)}
       </h2>
       <p className={styles.menuHint}>
         {kind === 'daily'
-          ? 'Drop it on any folder. It’s back tomorrow.'
+          ? pastDay === undefined
+            ? 'Drop it on any folder. It’s back tomorrow.'
+            : 'Drop it on any folder. It carries on as usual.'
           : mode === 'drag'
             ? 'Drop it on a folder.'
             : 'Tap a folder.'}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { carryTo } from './drag';
 import { finishFirstRun } from './firstRun';
 import { captureScreen } from './screenshot';
 
@@ -103,33 +104,6 @@ test('skip a one-time card: it leaves the table and is filed on a tab straight a
     page.getByRole('banner').getByRole('button', { name: 'Card box, 3 cards' }),
   ).toBeVisible();
 });
-
-/**
- * Picks a card up off the table and carries it to a folder in the slide-out menu, the way a
- * finger would (the menu slides in once the card is picked up). Returns the drop.
- */
-async function carryTo(page: Page, title: string, folder: string) {
-  const from = await page.getByRole('button', { name: `Done: ${title}` }).boundingBox();
-  if (!from) throw new Error('no card');
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 - 8, { steps: 4 });
-  const menu = page.getByRole('dialog');
-  await expect(menu).toBeVisible();
-  const target = menu.getByRole('button', { name: `File in ${folder}` });
-  // Wait for the menu to finish sliding in before aiming at a folder.
-  await expect(async () => {
-    const a = await target.boundingBox();
-    await page.waitForTimeout(50);
-    const b = await target.boundingBox();
-    expect(a?.x).toBe(b?.x);
-  }).toPass();
-  const to = await target.boundingBox();
-  if (!to) throw new Error('no folder');
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
-  await expect(target).toHaveAttribute('data-over', 'true');
-  return { menu, drop: () => page.mouse.up() };
-}
 
 test('hold a card and drag it to a folder in the slide-out menu: it is skipped', async ({
   page,

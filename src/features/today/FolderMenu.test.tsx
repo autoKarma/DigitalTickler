@@ -9,7 +9,7 @@ import { FolderMenu } from './FolderMenu';
 const today = d('2026-12-03');
 const settings = defaultSettings();
 
-function renderMenu(kind: CardKind, mode: 'drag' | 'tap' = 'tap') {
+function renderMenu(kind: CardKind, mode: 'drag' | 'tap' = 'tap', pastDay?: string) {
   const onFile = vi.fn();
   const onClose = vi.fn();
   const card = createCard({ categoryId: kind, title: 'Call mom', status: 'active' }, testCtx());
@@ -22,6 +22,7 @@ function renderMenu(kind: CardKind, mode: 'drag' | 'tap' = 'tap') {
       today={today}
       onFile={onFile}
       onClose={onClose}
+      pastDay={pastDay}
     />,
   );
   return { onFile, onClose, dialog: screen.getByRole('dialog') };
@@ -32,6 +33,12 @@ describe('FolderMenu (D-083)', () => {
     renderMenu('daily', 'drag');
     expect(screen.getByRole('heading', { name: 'Skip “Call mom” for today' })).toBeVisible();
     expect(screen.getByText('Drop it on any folder. It’s back tomorrow.')).toBeVisible();
+  });
+
+  it('in catch-up, names the past day a daily card is skipped on (D-087)', () => {
+    renderMenu('daily', 'drag', 'Fri, Dec 4');
+    expect(screen.getByRole('heading', { name: 'Skip “Call mom” on Fri, Dec 4' })).toBeVisible();
+    expect(screen.getByText('Drop it on any folder. It carries on as usual.')).toBeVisible();
   });
 
   it('moves ideas and projects rather than skipping them', () => {

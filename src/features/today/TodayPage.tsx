@@ -3,12 +3,11 @@ import {
   DragOverlay,
   MeasuringStrategy,
   pointerWithin,
-  useDraggable,
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { LayoutGroup } from 'framer-motion';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { hrefForCard } from '@app/router';
 import { menuTabs, type FileTarget } from '@domain/advance';
 import { kindOf, type Card, type CardKind } from '@domain/model';
@@ -23,6 +22,8 @@ import { MotionCard } from '@ui/motion/MotionCard';
 import { Page } from '@ui/Page/Page';
 import { CatchUpBanner } from './CatchUpBanner';
 import { CompletedPile } from './CompletedPile';
+import { Draggable } from './Draggable';
+import { useDragClickGuard } from './useDragClickGuard';
 import { FolderMenu } from './FolderMenu';
 import { formatLongDate } from './formatDate';
 import { TodayCard } from './TodayCard';
@@ -32,9 +33,6 @@ import styles from './Today.module.css';
 const edit = (card: Card) => {
   window.location.hash = hrefForCard(card.id);
 };
-
-/** A touch released after a drag can still produce a click; ignore clicks this soon after. */
-const CLICK_AFTER_DRAG_MS = 400;
 
 interface Moving {
   card: Card;
@@ -71,8 +69,7 @@ export default function TodayPage() {
   /** The card being moved to a folder: carried (drag) or picked by tapping its Skip half. */
   const [moving, setMoving] = useState<Moving | null>(null);
   const busy = useRef(new Set<string>());
-  /** Set for a moment after a drag ends (see CLICK_AFTER_DRAG_MS). */
-  const justDragged = useRef(false);
+  const { justDragged, dragEnded } = useDragClickGuard();
   const area = useRef<HTMLDivElement>(null);
   const fit = useTableFit(area, settings.cardsPerView);
   const sensors = useCardSensors();
@@ -88,12 +85,6 @@ export default function TodayPage() {
     () => (moving ? menuTabs(moving.kind, today, settings) : []),
     [moving, today, settings],
   );
-  const dragEnded = () => {
-    justDragged.current = true;
-    window.setTimeout(() => {
-      justDragged.current = false;
-    }, CLICK_AFTER_DRAG_MS);
-  };
 
   /** Runs one action at a time per card, then offers Undo. */
   const run = async (card: Card, action: () => Promise<TableOutcome | null>, message: string) => {
@@ -263,20 +254,5 @@ export default function TodayPage() {
         </DragOverlay>
       </DndContext>
     </Page>
-  );
-}
-
-/** A card on the table that can be picked up (held on touch, dragged with a mouse). */
-function Draggable({ id, children }: { id: string; children: ReactNode }) {
-  const { setNodeRef, listeners, isDragging } = useDraggable({ id });
-  return (
-    <div
-      ref={setNodeRef}
-      className={styles.draggable}
-      data-dragging={isDragging || undefined}
-      {...listeners}
-    >
-      {children}
-    </div>
   );
 }

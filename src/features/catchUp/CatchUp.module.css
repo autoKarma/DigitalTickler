@@ -38,3 +38,9 @@
   gap: var(--space-3);
   padding: var(--space-6) 0;
 }
+
+.dragOverlay {
+  cursor: grabbing;
+  transform: rotate(-3deg);
+  filter: drop-shadow(0 8px 14px rgb(60 45 30 / 0.25));
+}
