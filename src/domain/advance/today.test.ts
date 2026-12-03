@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createCompletion } from '../model/completion';
 import { createCustomCategory } from '../model/category';
-import { CATEGORIES, SETTINGS, active, d, testCtx } from './testkit';
+import { CATEGORIES, MONTHS_ON, SETTINGS, active, d, testCtx } from './testkit';
 import {
   condenseTable,
+  menuTabs,
+  moveFromToday,
   emptyTable,
   rescheduleSkipped,
   tableAfterComplete,
@@ -247,5 +249,155 @@ describe('rescheduleSkipped', () => {
     expect(() =>
       rescheduleSkipped(daily, 'daily', { tabId: 'nextWeek' }, today, SETTINGS, ctx),
     ).toThrow();
+  });
+});
+
+describe('moveFromToday (drag to a folder, D-083)', () => {
+  const weekly = {
+    freq: 'weekly' as const,
+    interval: 1,
+    byWeekday: [4 as const],
+    start: d('2026-11-05'),
+    end: { type: 'never' as const },
+  };
+
+  it('skips a daily card for today only, wherever it is dropped', () => {
+    const daily = active({ categoryId: 'daily' });
+    const { card, records } = moveFromToday(daily, 'daily', { tabId: 'sat' }, today, SETTINGS, ctx);
+    expect(card).toEqual(daily);
+    expect(records.map((r) => [r.date, r.outcome])).toEqual([[today, 'skipped']]);
+  });
+
+  it('skips a recurring card and moves just this occurrence', () => {
+    const recurring = active({ categoryId: 'recurring', recurrence: weekly, dueDate: today });
+    const { card, records } = moveFromToday(
+      recurring,
+      'recurring',
+      { tabId: 'sat' },
+      today,
+      SETTINGS,
+      ctx,
+    );
+    expect(card).toMatchObject({ dueDate: '2026-12-05', recurrence: weekly, tabId: null });
+    expect(records.map((r) => [r.date, r.outcome])).toEqual([[today, 'skipped']]);
+  });
+
+  it('moves a recurring occurrence to the first day of a range tab, or to a date', () => {
+    const recurring = active({ categoryId: 'recurring', recurrence: weekly, dueDate: today });
+    expect(
+      moveFromToday(recurring, 'recurring', { tabId: 'nextWeek' }, today, SETTINGS, ctx).card
+        .dueDate,
+    ).toBe('2026-12-10');
+    expect(
+      moveFromToday(recurring, 'recurring', { date: d('2026-12-20') }, today, SETTINGS, ctx).card
+        .dueDate,
+    ).toBe('2026-12-20');
+  });
+
+  it('records an overdue recurring occurrence on its own date', () => {
+    const recurring = active({
+      categoryId: 'recurring',
+      recurrence: weekly,
+      dueDate: d('2026-11-26'),
+    });
+    const { records } = moveFromToday(
+      recurring,
+      'recurring',
+      { tabId: 'fri' },
+      today,
+      SETTINGS,
+      ctx,
+    );
+    expect(records[0]?.date).toBe('2026-11-26');
+  });
+
+  it('refuses a recurring card on a tab with no dates', () => {
+    const recurring = active({ categoryId: 'recurring', recurrence: weekly, dueDate: today });
+    expect(() =>
+      // With month tabs on, season tabs hold cards filed by hand only.
+      moveFromToday(recurring, 'recurring', { tabId: 'spring' }, today, MONTHS_ON, ctx),
+    ).toThrow(RangeError);
+  });
+
+  it('skips a one-time card and files it there', () => {
+    const oneTime = active({ categoryId: 'oneTime', dueDate: today });
+    const { card, records } = moveFromToday(
+      oneTime,
+      'oneTime',
+      { tabId: 'nextWeek' },
+      today,
+      SETTINGS,
+      ctx,
+    );
+    expect(card).toMatchObject({ tabId: 'nextWeek', dueDate: null });
+    expect(records.map((r) => r.outcome)).toEqual(['skipped']);
+  });
+
+  it('moves ideas and projects without a skip', () => {
+    const project = active({ categoryId: 'project', dueDate: today });
+    const { card, records } = moveFromToday(
+      project,
+      'project',
+      { tabId: 'someday' },
+      today,
+      SETTINGS,
+      ctx,
+    );
+    expect(card).toMatchObject({ tabId: 'someday', dueDate: null, status: 'active' });
+    expect(records).toEqual([]);
+  });
+
+  it('never puts a card back on today', () => {
+    const project = active({ categoryId: 'project', dueDate: today });
+    expect(() => moveFromToday(project, 'project', { tabId: 'thu' }, today, SETTINGS, ctx)).toThrow(
+      RangeError,
+    );
+    const recurring = active({ categoryId: 'recurring', recurrence: weekly, dueDate: today });
+    expect(() =>
+      moveFromToday(recurring, 'recurring', { date: today }, today, SETTINGS, ctx),
+    ).toThrow(RangeError);
+  });
+});
+
+describe('menuTabs (the slide-out folders, D-083)', () => {
+  it('lists the other six days from tomorrow, then Next week, This month and the rest', () => {
+    expect(menuTabs('oneTime', today, SETTINGS).map((t) => t.id)).toEqual([
+      'fri',
+      'sat',
+      'sun',
+      'mon',
+      'tue',
+      'wed',
+      'nextWeek',
+      'thisMonth',
+      'nextMonth',
+      'winter',
+      'spring',
+      'summer',
+      'fall',
+      'someday',
+    ]);
+  });
+
+  it('lists month tabs in date order when they are on', () => {
+    const ids = menuTabs('oneTime', today, MONTHS_ON).map((t) => t.id);
+    expect(ids.slice(8, 12)).toEqual(['nextMonth', 'feb', 'mar', 'apr']);
+    expect(ids).not.toContain('archive');
+  });
+
+  it('offers recurring cards only folders with dates', () => {
+    const ids = menuTabs('recurring', today, MONTHS_ON).map((t) => t.id);
+    expect(ids).not.toContain('spring');
+    expect(menuTabs('oneTime', today, MONTHS_ON).map((t) => t.id)).toContain('spring');
+    expect(ids.slice(0, 8)).toEqual([
+      'fri',
+      'sat',
+      'sun',
+      'mon',
+      'tue',
+      'wed',
+      'nextWeek',
+      'thisMonth',
+    ]);
   });
 });

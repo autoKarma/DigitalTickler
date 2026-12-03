@@ -5,8 +5,9 @@
 import type { Card } from '../model/card';
 import { kindOf, type CardKind, type Category } from '../model/category';
 import type { CompletionRecord } from '../model/completion';
-import type { ModelContext } from '../model/ids';
+import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
+import type { Tab } from '../model/tab';
 import { tabLayout, type TabSettings } from '../tabs/engine';
 import { fileCard, skipCard, type ActionResult, type FileTarget } from './actions';
 import { placeCard } from './placement';
@@ -146,4 +147,62 @@ export function rescheduleSkipped(
   }
   const skipped = skipCard(card, kind, today, ctx);
   return { card: fileCard(skipped.card, target, today, settings, ctx), records: skipped.records };
+}
+
+/**
+ * The folders in the slide-out menu when a card is dragged off the Today table (D-083), in
+ * time order: the other six day tabs from tomorrow, Next week, This month, then the later
+ * tabs by date, then tabs without dates (Someday; seasons when month tabs are on). Today's
+ * tab and Archive are left out. Recurring cards need a date, so they only get tabs with
+ * dates.
+ */
+export function menuTabs(kind: CardKind, today: LocalDate, settings: TabSettings): Tab[] {
+  const layout = tabLayout(today, settings);
+  const todayTab = layout.tabFor(today);
+  const start = (tab: Tab) => layout.ranges.get(tab.id)?.start ?? null;
+  const candidates = layout.tabs.filter((t) => t.id !== todayTab && t.id !== 'archive');
+  const dated = candidates
+    .filter((t) => start(t) !== null)
+    .sort((a, b) => ((start(a) ?? '') < (start(b) ?? '') ? -1 : 1));
+  if (kind === 'recurring') return dated;
+  const undated = candidates.filter((t) => start(t) === null).sort((a, b) => a.order - b.order);
+  return [...dated, ...undated];
+}
+
+/**
+ * Dragging a card off the Today table onto a folder (D-083). It counts as a skip for
+ * today, by type:
+ * - daily: skipped today only; it is back tomorrow wherever it was dropped;
+ * - recurring: the occurrence is skipped and moves to the folder's first day (or the date);
+ *   the schedule carries on from there;
+ * - one-time: skipped and filed there (`rescheduleSkipped`);
+ * - ideas and projects: moved there, with no skip (they have no metrics).
+ * A card can't be moved to today or earlier.
+ */
+export function moveFromToday(
+  card: Card,
+  kind: CardKind,
+  target: FileTarget,
+  today: LocalDate,
+  settings: TabSettings,
+  ctx: ModelContext,
+): ActionResult {
+  if (kind === 'daily') return skipCard(card, kind, today, ctx);
+  if (kind === 'oneTime') return rescheduleSkipped(card, kind, target, today, settings, ctx);
+  const layout = tabLayout(today, settings);
+  if ('date' in target ? target.date <= today : target.tabId === layout.tabFor(today)) {
+    throw new RangeError('A card moved off Today must go to a later day or tab');
+  }
+  if (kind === 'recurring') {
+    const date = 'date' in target ? target.date : layout.ranges.get(target.tabId)?.start;
+    if (date === undefined)
+      throw new RangeError(`Tab ${'tabId' in target ? target.tabId : ''} has no dates`);
+    const occurrence = card.dueDate ?? today;
+    const skipped = skipCard({ ...card, dueDate: occurrence }, kind, today, ctx);
+    return {
+      card: { ...card, dueDate: date, tabId: null, updatedAt: timestamp(ctx.clock) },
+      records: skipped.records,
+    };
+  }
+  return { card: fileCard(card, target, today, settings, ctx), records: [] };
 }
