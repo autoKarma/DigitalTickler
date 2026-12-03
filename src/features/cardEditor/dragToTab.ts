@@ -1,16 +1,19 @@
 /**
  * Dragging a card onto a tab (parts 3.3–3.4, D-080): the sensors and the overlay modifier
- * shared by the card editor and the Today view's reschedule panel.
+ * shared by the card editor and the Today view (D-083).
  */
 import { MouseSensor, TouchSensor, useSensor, useSensors, type Modifier } from '@dnd-kit/core';
 import type { MouseEvent as ReactMouseEvent, TouchEvent as ReactTouchEvent } from 'react';
 
-/** Text fields and buttons keep their own taps and clicks; a drag starts anywhere else. */
+/**
+ * Text fields and buttons keep their own taps and clicks; a drag starts anywhere else, and
+ * on anything marked `data-drag-handle` (the Today view's tap halves: a tap still taps,
+ * holding picks the card up).
+ */
 function startsDrag(target: EventTarget | null): boolean {
-  return !(
-    target instanceof Element &&
-    target.closest('textarea, input, select, button, a, label, [contenteditable]') !== null
-  );
+  if (!(target instanceof Element)) return true;
+  const control = target.closest('textarea, input, select, button, a, label, [contenteditable]');
+  return control === null || control.hasAttribute('data-drag-handle');
 }
 
 class CardMouseSensor extends MouseSensor {

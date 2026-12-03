@@ -18,12 +18,23 @@
   }
 }
 
-/* Inside a dialog: tabs wrap onto as many rows as they need, on every screen size. */
-.rail[data-wrap] {
-  flex-direction: row;
-  flex-wrap: wrap;
+/* The Today view's slide-out menu: a column on every screen size. */
+.rail[data-column] {
+  flex-direction: column;
   overflow: visible;
   padding: 0;
+}
+
+.rail[data-column] .tab {
+  min-height: 44px;
+  text-align: start;
+  border-bottom-width: 1px;
+  border-left-width: 4px;
+  border-radius: 2px var(--radius-control) var(--radius-control) 2px;
+}
+
+.rail[data-column] .tab[data-over] {
+  transform: translateX(-8px);
 }
 
 .tab {
@@ -48,7 +59,7 @@
 }
 
 @media (min-width: 52rem) {
-  .rail:not([data-wrap]) .tab {
+  .rail:not([data-column]) .tab {
     min-height: 36px;
     text-align: start;
     border-bottom-width: 1px;
@@ -70,7 +81,7 @@
 }
 
 @media (min-width: 52rem) {
-  .rail:not([data-wrap]) .tab[data-over] {
+  .rail:not([data-column]) .tab[data-over] {
     transform: translateX(-6px);
   }
 }

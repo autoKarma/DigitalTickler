@@ -11,21 +11,21 @@ export interface TabRailProps {
   /** Files the card in the tab: dropping on it, tapping it or pressing Enter (D-078). */
   onFile: (tabId: TabId) => void;
   disabled?: boolean;
-  /** Wrap onto several rows instead of a strip or a column (inside a dialog). */
-  wrap?: boolean;
+  /** A column on every screen size (the Today view's slide-out menu, D-083). */
+  column?: boolean;
 }
 
 /**
  * The user's tab dividers beside the card (part 3.3): drop the card on one, or tap it, to
  * file the card there. A strip under the card on phones, a column on wide screens.
  */
-export function TabRail({ tabs, current, onFile, disabled = false, wrap = false }: TabRailProps) {
+export function TabRail({ tabs, current, onFile, disabled = false, column = false }: TabRailProps) {
   return (
     <div
       className={styles.rail}
       role="group"
       aria-label="File in a tab"
-      data-wrap={wrap || undefined}
+      data-column={column || undefined}
     >
       {tabs.map((tab) => (
         <RailTab
