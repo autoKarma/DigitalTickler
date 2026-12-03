@@ -43,7 +43,7 @@ test('create a daily card with notes and a checklist, using Tab to reach File', 
 
   await page.getByRole('textbox', { name: 'Checklist item' }).last().focus();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'File' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'File', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
 
   await expect(page.getByRole('status').filter({ hasText: 'Filed “Make bed”' })).toBeVisible();
@@ -57,7 +57,7 @@ test('create a daily card with notes and a checklist, using Tab to reach File', 
 
 test('File says what is missing', async ({ page }, testInfo) => {
   await openEditor(page);
-  await page.getByRole('button', { name: 'File' }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   await expect(page.getByRole('alert').getByRole('listitem')).toHaveText([
     'Give the card a title first.',
     'Choose a date or a tab to file it in.',
@@ -65,13 +65,13 @@ test('File says what is missing', async ({ page }, testInfo) => {
   await expect(page.getByRole('textbox', { name: 'Title' })).toBeFocused();
 
   await page.getByRole('textbox', { name: 'Title' }).fill('Call the dentist');
-  await page.getByRole('button', { name: 'File' }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('Choose a date or a tab to file it in.');
   await captureScreen(page, testInfo, 'card-editor-missing');
 
   await page.getByRole('radio', { name: 'Recurring' }).click();
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await page.getByRole('button', { name: 'File' }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('Choose how often it repeats.');
 });
 
@@ -86,13 +86,13 @@ test('an unfinished card is kept, even after a reload', async ({ page }) => {
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Plan the garden');
   await expect(card(page)).toHaveAttribute('data-category', 'idea');
-  await page.getByRole('button', { name: 'File' }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   await expect(page.getByText('Filed “Plan the garden”')).toBeVisible();
 });
 
 test('the File bar is on screen and nothing scrolls sideways', async ({ page }) => {
   await openEditor(page);
-  const bar = await page.getByRole('button', { name: 'File' }).boundingBox();
+  const bar = await page.getByRole('button', { name: 'File', exact: true }).boundingBox();
   const viewport = page.viewportSize();
   expect(bar).not.toBeNull();
   expect(viewport).not.toBeNull();
@@ -107,7 +107,7 @@ test('a project card can be filed without subtasks; it goes to Someday', async (
   await openEditor(page);
   await page.getByRole('textbox', { name: 'Title' }).fill('Clean out the garage');
   await page.getByRole('radio', { name: 'Project' }).click();
-  await page.getByRole('button', { name: 'File' }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   await expect(page.getByText('Filed “Clean out the garage”')).toBeVisible();
   await page.getByRole('banner').getByRole('button', { name: 'Card box, 1 card' }).click();
   const box = page.getByRole('img', { name: /^Your card box/ });

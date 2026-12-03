@@ -1,24 +1,73 @@
 .editor {
   display: grid;
   gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
     'card'
+    'filing'
     'types'
+    'rail'
     'bar';
   max-width: 34rem;
 }
 
-/* Wide screens: the type buttons in a column beside the card. */
+/* Wide screens: the type buttons in a column beside the card, the tab rail at the edge. */
 @media (min-width: 52rem) {
   .editor {
-    grid-template-columns: minmax(0, 34rem) 11rem;
+    grid-template-columns: minmax(0, 34rem) 11rem 9rem;
     grid-template-areas:
-      'card types'
-      'bar types';
-    grid-template-rows: auto 1fr;
+      'card types rail'
+      'filing types rail'
+      'bar types rail';
+    grid-template-rows: auto auto 1fr;
     align-items: start;
     max-width: none;
   }
+}
+
+.filing {
+  grid-area: filing;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.filing:empty {
+  display: none;
+}
+
+.rail {
+  grid-area: rail;
+  min-width: 0;
+}
+
+/* The card can be picked up (from anywhere but its text) and dropped on a tab. */
+.draggable {
+  display: grid;
+  gap: var(--space-1);
+  touch-action: manipulation;
+}
+
+.draggable[data-dragging] > article {
+  opacity: 0.35;
+}
+
+.grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.overlay {
+  cursor: grabbing;
+  transform: rotate(-3deg);
+  filter: drop-shadow(0 8px 14px rgb(60 45 30 / 0.25));
 }
 
 .cardArea {
@@ -119,12 +168,17 @@
 
 /* File comes first for Tab (title → details → File) but sits on the right. */
 .file {
-  order: 2;
+  order: 3;
   min-width: 7rem;
 }
 
 .checklist {
   order: 1;
+}
+
+.delete {
+  order: 2;
+  margin-inline-start: auto;
 }
 
 .types {
@@ -172,4 +226,8 @@
   .type {
     flex: none;
   }
+}
+
+.missing {
+  margin: 0;
 }
