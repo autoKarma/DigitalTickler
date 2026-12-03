@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 3 — MVP: cards and the Today view
 - **Branch:** `phase-03-mvp-today-view` (from `main` after the Phase 2 PR merged)
-- **State:** 3.1–3.4 done. Next: 3.5.
+- **State:** Phase 3 complete (3.1–3.5). Phase 3 PR open, **awaiting human review and merge**.
 
 ## Next up
-**Phase 3, Part 3.5 — Skips, rollover and catch-up UX**, on `phase-03-mvp-today-view`. It is smaller since D-081 moved one-time skips into 3.4: a one-off date for a recurring card's skip (double tap), the rollover on first open of a day, and the catch-up screen. It's the last part of Phase 3, so it ends with the Phase 3 PR.
+**Phase 4, Part 4.1 — Metrics domain**, on a new branch `phase-04-metrics` from `main`, after the Phase 3 PR is merged.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -42,7 +42,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 3.2 Card editor — 2026-12-03
 - [x] 3.3 Filing — 2026-12-03
 - [x] 3.4 Today view — 2026-12-03
-- [ ] 3.5 Skips, rollover and catch-up UX 🎯
+- [x] 3.5 Skips, rollover and catch-up UX 🎯 — 2026-12-03
 
 ### Phase 4 — Metrics
 - [ ] 4.1 Metrics domain
@@ -88,6 +88,18 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-03 — Part 3.5
+- **Where:**
+  - `src/domain/advance/catchUp.ts`: `catchUpItems` (unanswered past days for daily, recurring and overdue one-time cards, from `from`), `catchUpOutcome` (answer a past day; a one-time card can only be marked done, which finishes it), `reopenCard`. `CATCH_UP_DAYS` and `CatchUpItem` moved here; `rollover` takes `catchUpFrom` and uses `catchUpItems`. `answerCatchUp` (2.4) was replaced by `catchUpOutcome`.
+  - `src/data`: `completions.between(from, to)`, `meta.catchUpFrom()` / `setCatchUpFrom()`. No schema change (meta is a key/value table).
+  - `src/state/appStore.ts`: the rollover runs in `load()` (`startDay`). New state: `pastRecords`, `catchUpFrom`. New actions: `refreshDay`, `answerCatchUp`, `finishCatchUp` (returns the previous day for Undo), `undoFinishCatchUp`. Selector: `pendingCatchUp`.
+  - `src/app/useDayRefresh.ts`: calls `refreshDay` every minute and on focus/visibility.
+  - `src/features/catchUp/CatchUpPage.tsx` at `#/catch-up` (lazy-loaded). `src/features/today/CatchUpBanner.tsx`. `TodayCard` gains `onSkipTwice` (double tap, `DOUBLE_TAP_MS` = 300) and `dueLabel`.
+- **User decisions (D-084):** a banner on Today; a screen grouped by day; unmarked daily and recurring days go blank once dismissed; missed one-time cards stay on Today and appear in catch-up with linked labels ("Due Thu, Dec 3" / "Same card as on Today"); a double tap on a recurring card's Skip half opens the folder menu. Implementation: D-085.
+- **For Phase 4 (metrics):** past outcomes are `CompletionRecord`s dated the day they were for. A blank square is the *absence* of a record. Catch-up never writes `blank` records.
+- **Known limit:** a recurring occurrence moved to a one-off date that then passes unanswered isn't offered in catch-up (D-085).
+- **Tests:** 40 new unit/component tests (729 in total): catch-up items and outcomes, the store across days (first open, rollover saved, answers changed and cleared, a one-time card done in catch-up or on Today, Finish/Undo, unfinished catch-up offered again, a refresh past midnight, season skips saved), the catch-up screen, the banner, the due tag, the double tap, and the refresh hook. Line coverage 98.5%. New `e2e/catchUp.spec.ts`, 5 tests on phone and desktop: the 🎯 journey (create → file → complete/skip → two days later → banner → catch-up → Finish → next day), Leave blank with Undo surviving a reload, a new day while the app is open, the recurring double tap to a date (and the card coming back on its usual day), and a single tap still skipping. The full E2E suite (80) passes. Screenshots: `today-catch-up-banner`, `catch-up`, `catch-up-marked`, `today-recurring-double-tap`.
 
 ### 2026-12-03 — Part 3.4
 - **Where:**

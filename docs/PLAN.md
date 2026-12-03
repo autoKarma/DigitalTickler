@@ -107,11 +107,11 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **WL:** 8.1, 8.4, 8.5, 8.7 (one-time skips). **Tests:** RTL plus E2E on phone and desktop.
 
 ### 3.5 Skips, rollover and catch-up UX
-- Recurring cards: double-tap the skip half for a one-off date (WL 8.7). (Dragging a recurring card to a folder already moves one occurrence, D-083; the double tap adds a date picker.) ~~"Later" parks the card bottom-right~~ and ~~immediate reschedule of one-time skips~~ (done in 3.4, D-081).
-- First open of a new day: run `rollover` (2.4) and offer the catch-up list for the last 7 days. ~~"Reschedule yesterday's skips" prompt~~: no longer needed, since skips are always filed at once (D-081). Overdue one-time cards stay on Today (D-061).
-- Catch-up screen for unmarked days up to 1 week back.
+- Recurring cards: double-tap the skip half for a one-off date (WL 8.7). It opens the folder menu with "Pick a date…"; a single tap still skips (D-084). ~~"Later" parks the card bottom-right~~ and ~~immediate reschedule of one-time skips~~ (done in 3.4, D-081).
+- First open of a new day: run `rollover` (2.4), and again if the app is left open past midnight (D-085). ~~"Reschedule yesterday's skips" prompt~~: no longer needed, since skips are always filed at once (D-081). Overdue one-time cards stay on Today, tagged "Due …" (D-061, D-084).
+- Catch-up for unmarked days up to 1 week back: a banner on Today and a screen grouped by day. Missed one-time cards are listed as "Same card as on Today". Unmarked days go blank once dismissed (D-084).
 - **WL:** 8.7, 8.8. **Tests:** E2E with a mocked clock across days.
-- **🎯 Milestone:** E2E journey create → file → complete/skip → next day → catch-up passes. The app is usable daily.
+- **🎯 Milestone:** ✅ E2E journey create → file → complete/skip → next day → catch-up passes. The app is usable daily.
 
 ---
 
