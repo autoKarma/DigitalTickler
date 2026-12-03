@@ -6,18 +6,23 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Clock } from '@domain/clock';
 import {
+  CATCH_UP_DAYS,
+  catchUpOutcome,
   completeCard,
   condenseTable,
   emptyTable,
   fileNewCard,
   fileNewCardIn,
   moveFromToday,
+  reopenCard,
+  rollover,
   saveCardEdits,
   skipCard,
   tableAfterComplete,
   tableAfterUndo,
   tableFor,
   type ActionResult,
+  type CatchUpItem,
   type FileNewResult,
   type FileTarget,
   type TodayTable,
@@ -38,6 +43,7 @@ import {
   type Settings,
   type TabId,
 } from '@domain/model';
+import { addDays } from '@domain/tabs';
 import type { Repositories } from '@data/repositories';
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -53,10 +59,31 @@ export interface AppState {
   today: LocalDate;
   /** Completion records dated today (a daily card with one is finished for the day). */
   todayRecords: CompletionRecord[];
+  /** Completion records of the past week, before today (for catch-up, WL 8.8). */
+  pastRecords: CompletionRecord[];
+  /** The day catch-up was last finished; earlier days aren't offered again (D-084). */
+  catchUpFrom: LocalDate | null;
   /** The Today table: the completed pile and the gaps left behind (WL 8.5). */
   table: TodayTable;
   /** Opens the database and loads everything. Safe to call more than once. */
   load: () => Promise<void>;
+  /**
+   * Starts the new day if the date has changed since the app loaded (it was left open past
+   * midnight): runs the rollover again and starts a clean table.
+   */
+  refreshDay: () => Promise<void>;
+  /**
+   * Marks a past day of a card on the catch-up screen (WL 8.8), replacing any earlier
+   * answer for that day; null clears it. A one-time card marked done is finished (D-084).
+   */
+  answerCatchUp: (item: CatchUpItem, outcome: 'completed' | 'skipped' | null) => Promise<void>;
+  /**
+   * Closes catch-up: what is still unmarked stays blank and isn't offered again. Returns
+   * the day it was offered from before, for Undo.
+   */
+  finishCatchUp: () => Promise<LocalDate | null>;
+  /** Undo for `finishCatchUp`: offers those days again. */
+  undoFinishCatchUp: (previous: LocalDate | null) => Promise<void>;
   /** Saves the first-run mode choice (WL 4). */
   finishFirstRun: (mode: ModeId) => Promise<void>;
   /** Makes ids for new records (cards, detail lines). */
@@ -129,6 +156,7 @@ export interface AppStoreDeps {
 export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStore {
   let repos: Promise<Repositories> | null = null;
   let toastSeq = 0;
+  let refreshing = false;
   const repositories = () => (repos ??= connect());
 
   return createStore<AppState>()((set, get) => {
@@ -174,6 +202,60 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       return { before, after, records, completed };
     }
 
+    /**
+     * Loads everything for today. On the first open of a new day it first moves the box
+     * forward (the rollover, WL 8.8; D-061–D-063) and saves the result.
+     */
+    async function startDay(): Promise<void> {
+      const r = await repositories();
+      const today = toLocalDate(clock.now());
+      const [settings, categories, stored, lastOpened, catchUpFrom, loaded] = await Promise.all([
+        r.settings.get(),
+        r.categories.list(),
+        r.meta.todayTable(),
+        r.meta.lastOpened(),
+        r.meta.catchUpFrom(),
+        r.cards.list(),
+      ]);
+      let cards = loaded;
+      const pastFrom = addDays(today, -CATCH_UP_DAYS);
+      const yesterday = addDays(today, -1);
+      if (lastOpened !== null && lastOpened < today) {
+        const result = rollover(
+          {
+            cards,
+            categories,
+            records: await r.completions.between(pastFrom, yesterday),
+            lastOpened,
+            today,
+            catchUpFrom: catchUpFrom ?? undefined,
+          },
+          { clock, newId },
+        );
+        await r.cards.saveMany(result.cards);
+        await r.completions.saveMany(result.records);
+        for (const card of result.cards) cards = upsert(cards, card);
+      }
+      if (lastOpened !== today) await r.meta.setLastOpened(today);
+      // On the very first open there is nothing to catch up on before today.
+      if (lastOpened === null && catchUpFrom === null) await r.meta.setCatchUpFrom(today);
+      const [todayRecords, pastRecords] = await Promise.all([
+        r.completions.onDate(today),
+        r.completions.between(pastFrom, yesterday),
+      ]);
+      set({
+        status: 'ready',
+        settings,
+        categories,
+        cards,
+        today,
+        todayRecords,
+        pastRecords,
+        catchUpFrom: catchUpFrom ?? (lastOpened === null ? today : null),
+        table: tableFor(stored, today),
+      });
+    }
+
     return {
       status: 'idle',
       error: null,
@@ -182,6 +264,8 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       cards: [],
       today: toLocalDate(clock.now()),
       todayRecords: [],
+      pastRecords: [],
+      catchUpFrom: null,
       table: emptyTable(toLocalDate(clock.now())),
       newId,
 
@@ -198,28 +282,62 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         if (get().status === 'loading' || get().status === 'ready') return;
         set({ status: 'loading', error: null });
         try {
-          const r = await repositories();
-          const today = toLocalDate(clock.now());
-          const [settings, categories, cards, todayRecords, stored] = await Promise.all([
-            r.settings.get(),
-            r.categories.list(),
-            r.cards.list(),
-            r.completions.onDate(today),
-            r.meta.todayTable(),
-          ]);
-          set({
-            status: 'ready',
-            settings,
-            categories,
-            cards,
-            today,
-            todayRecords,
-            table: tableFor(stored, today),
-          });
+          await startDay();
         } catch (error) {
           repos = null;
           set({ status: 'error', error: error instanceof Error ? error.message : String(error) });
         }
+      },
+
+      async refreshDay() {
+        if (get().status !== 'ready' || refreshing) return;
+        if (toLocalDate(clock.now()) === get().today) return;
+        refreshing = true;
+        try {
+          await startDay();
+        } finally {
+          refreshing = false;
+        }
+      },
+
+      async answerCatchUp(item, outcome) {
+        const { cards, categories, pastRecords } = get();
+        const before = cards.find((c) => c.id === item.cardId);
+        const kind = before && kindOf(before.categoryId, categories);
+        if (!before || kind === undefined) return;
+        const r = await repositories();
+        const earlier = pastRecords.filter(
+          (rec) => rec.cardId === item.cardId && rec.date === item.date,
+        );
+        await Promise.all(earlier.map((rec) => r.completions.delete(rec.id)));
+        let card =
+          kind === 'oneTime' && before.status === 'done' && outcome !== 'completed'
+            ? reopenCard(before, { clock })
+            : before;
+        let records: CompletionRecord[] = [];
+        if (outcome !== null) {
+          ({ card, records } = catchUpOutcome(card, kind, item.date, outcome, { clock, newId }));
+        }
+        if (card !== before) await r.cards.save(card);
+        await r.completions.saveMany(records);
+        const gone = new Set(earlier.map((rec) => rec.id));
+        set({
+          cards: upsert(get().cards, card),
+          pastRecords: [...get().pastRecords.filter((rec) => !gone.has(rec.id)), ...records],
+        });
+      },
+
+      async finishCatchUp() {
+        const { today, catchUpFrom: previous } = get();
+        await (await repositories()).meta.setCatchUpFrom(today);
+        set({ catchUpFrom: today });
+        return previous;
+      },
+
+      async undoFinishCatchUp(previous) {
+        const from = previous ?? addDays(get().today, -CATCH_UP_DAYS);
+        await (await repositories()).meta.setCatchUpFrom(from);
+        set({ catchUpFrom: from });
       },
 
       async finishFirstRun(mode) {

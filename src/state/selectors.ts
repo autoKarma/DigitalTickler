@@ -1,6 +1,8 @@
 /** Derived views of the app state. Pure functions, so components can memoize them. */
 import {
+  catchUpItems,
   placeCard,
+  type CatchUpItem,
   tableSlots,
   todayCards,
   type TableSlot,
@@ -94,4 +96,21 @@ export function todayView(
   const onTable = todayCards({ cards, categories, records: todayRecords, today, settings });
   const slots = tableSlots(onTable, known(table.gaps), categories);
   return { slots, pile: known(table.done), hasGaps: slots.some((s) => s.gap) };
+}
+
+/** The past days still to mark on the catch-up screen (WL 8.8; D-084), oldest first. */
+export function pendingCatchUp(state: {
+  cards: readonly Card[];
+  categories: readonly Category[];
+  pastRecords: readonly CompletionRecord[];
+  today: LocalDate;
+  catchUpFrom: LocalDate | null;
+}): CatchUpItem[] {
+  return catchUpItems({
+    cards: state.cards,
+    categories: state.categories,
+    records: state.pastRecords,
+    today: state.today,
+    from: state.catchUpFrom ?? undefined,
+  });
 }
