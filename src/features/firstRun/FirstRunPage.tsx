@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import type { ModeId } from '@domain/model';
 import { MODE_OPTIONS } from './modeOptions';
 import { Button } from '@ui/Button/Button';
+import { MiniCardBox } from '@ui/MiniCardBox/MiniCardBox';
 import styles from './FirstRunPage.module.css';
 
 export interface FirstRunPageProps {
@@ -30,7 +31,8 @@ export function FirstRunPage({ onChoose }: FirstRunPageProps) {
     <main className={styles.page}>
       <h1>Welcome to Digital Tickler</h1>
       <p className={styles.lede}>
-        Choose how your card box is organized. You can switch to another layout later.
+        Choose how your card box is organized. The layouts run from the simplest to the most
+        detailed. You can switch to another layout later.
       </p>
       <fieldset className={styles.options}>
         <legend className={styles.legend}>Card box layout</legend>
@@ -54,9 +56,19 @@ export function FirstRunPage({ onChoose }: FirstRunPageProps) {
             />
             <span className={styles.name}>
               {option.name}
+              <span className={styles.detail}>({option.detail})</span>
               {!option.available && <span className={styles.soon}>Coming soon</span>}
             </span>
             <span className={styles.description}>{option.description}</span>
+            {/* Decorative: the name and description already say what it shows. */}
+            <span className={styles.sample} aria-hidden="true" data-tabs={option.sampleTabs.length}>
+              <MiniCardBox
+                label="Sample box"
+                sections={option.sampleTabs}
+                width={96}
+                tabPositions={Math.min(5, option.sampleTabs.length)}
+              />
+            </span>
           </label>
         ))}
       </fieldset>

@@ -17,6 +17,32 @@ describe('FirstRunPage', () => {
     expect(screen.getAllByText('Coming soon')).toHaveLength(2);
   });
 
+  it('orders the layouts from the simplest to the most detailed, and says so', () => {
+    render(<FirstRunPage onChoose={vi.fn()} />);
+    const names = screen.getAllByRole('radio').map((radio) => radio.closest('label')?.textContent);
+    expect(names).toEqual([
+      expect.stringMatching(/^Daily \/ Weekly \/ Monthly\(simplest\)/),
+      expect.stringMatching(/^Days \+ Seasons\(balanced\)/),
+      expect.stringMatching(/^Classic tickler\(most detailed\)/),
+    ]);
+    expect(screen.getByText(/run from the simplest to the most detailed/)).toBeVisible();
+  });
+
+  it('shows a sample box for each layout with 3, 15 and 43 dividers', () => {
+    const { container } = render(<FirstRunPage onChoose={vi.fn()} />);
+    const samples = [...container.querySelectorAll('[aria-hidden="true"][data-tabs]')];
+    expect(samples.map((sample) => sample.querySelectorAll('[data-tab]').length)).toEqual([
+      3, 15, 43,
+    ]);
+    const colors = (index: number) =>
+      [...(samples[index]?.querySelectorAll('[data-tab]') ?? [])].map((tab) =>
+        tab.getAttribute('data-tab'),
+      );
+    expect(colors(0)).toEqual(['monthly', 'weekly', 'daily']);
+    expect(colors(1)).not.toContain('archive');
+    expect(colors(2)).toContain('d31');
+  });
+
   it('starts with the chosen layout', async () => {
     const onChoose = vi.fn(() => Promise.resolve());
     render(<FirstRunPage onChoose={onChoose} />);

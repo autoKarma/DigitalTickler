@@ -95,6 +95,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
   - `src/features/`: `firstRun/` (chooser; options in `modeOptions.ts`), `today/` (placeholder plus `formatLongDate`), `cardBox/`, `cards/`, `settings/` (placeholders; Settings links to the style guide).
   - `src/ui/Page/`: screen heading and layout.
   - Test helpers: `src/test/store.ts` (`testStore(settings)` gives a store on a fresh in-memory database).
+- **First-run chooser revised (D-071):** layouts run simplest → balanced → most detailed, each with a sample box (3 / 15 / 43 dividers). Sample data is in `features/firstRun/modeOptions.ts`; when Phase 10 adds the Classic and Daily/Weekly/Monthly modes, build these samples from the real tab engine.
 - **User decision (D-069):** no This-week icon. The mini card box shows the user's mode's tabs, tab colors and real cards (via `placeCard`).
 - **For 3.2+:** add actions to `createAppStore` that save through `repos` and then update the store (see `finishFirstRun`). Today is `state.today`; it's set at load. The rollover isn't run yet (3.5): when it is, run it inside `load()` before `status: 'ready'`.
 - **E2E:** every fresh Playwright context starts on the first-run screen. Use `finishFirstRun(page)` from `e2e/firstRun.ts`. New: `e2e/shell.spec.ts`. Screenshots: `first-run`, `today`, `card-box`.
