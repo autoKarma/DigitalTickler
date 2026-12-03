@@ -122,7 +122,7 @@ describe('the Today table in the store', () => {
 
   it('reschedules a skipped one-time card at once, with no gap', async () => {
     const { store, repos } = await setup([{}, {}]);
-    await store.getState().rescheduleOnTable('c0', { tabId: 'nextWeek' });
+    await store.getState().moveOnTable('c0', { tabId: 'nextWeek' });
     expect(slotsOf(view(store))).toEqual(['c1']);
     expect(await repos.cards.get('c0')).toMatchObject({
       tabId: 'nextWeek',
@@ -130,6 +130,14 @@ describe('the Today table in the store', () => {
       needsReschedule: false,
     });
     expect((await repos.completions.forCard('c0')).map((r) => r.outcome)).toEqual(['skipped']);
+  });
+
+  it('moves a project off the table with no skip, and no gap', async () => {
+    const { store, repos } = await setup([{ categoryId: 'project' }, {}]);
+    await store.getState().moveOnTable('c0', { tabId: 'someday' });
+    expect(slotsOf(view(store))).toEqual(['c1']);
+    expect(await repos.cards.get('c0')).toMatchObject({ tabId: 'someday', dueDate: null });
+    expect(await repos.completions.forCard('c0')).toEqual([]);
   });
 
   it('ignores a card it does not know', async () => {

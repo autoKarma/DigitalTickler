@@ -11,7 +11,7 @@ import {
   emptyTable,
   fileNewCard,
   fileNewCardIn,
-  rescheduleSkipped,
+  moveFromToday,
   saveCardEdits,
   skipCard,
   tableAfterComplete,
@@ -79,8 +79,11 @@ export interface AppState {
   completeOnTable: (id: string) => Promise<TableOutcome | null>;
   /** Skips a daily or recurring card on the Today table (right half, WL 8.7). */
   skipOnTable: (id: string) => Promise<TableOutcome | null>;
-  /** Skips a one-time card and files it on a later date or tab at once (D-081). */
-  rescheduleOnTable: (id: string, target: FileTarget) => Promise<TableOutcome | null>;
+  /**
+   * Moves a card off the Today table to a later folder or date: a skip for today, by type
+   * (D-081, D-083; `moveFromToday`).
+   */
+  moveOnTable: (id: string, target: FileTarget) => Promise<TableOutcome | null>;
   /** Undoes a complete, skip or reschedule from the Today table. */
   undoOnTable: (outcome: TableOutcome) => Promise<void>;
   /** Closes the gaps left by completed cards (WL 8.5). */
@@ -277,9 +280,9 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         return act(id, false, (card, kind, today) => skipCard(card, kind, today, { clock, newId }));
       },
 
-      rescheduleOnTable(id, target) {
+      moveOnTable(id, target) {
         return act(id, false, (card, kind, today) =>
-          rescheduleSkipped(card, kind, target, today, get().settings, { clock, newId }),
+          moveFromToday(card, kind, target, today, get().settings, { clock, newId }),
         );
       },
 
