@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 3 — MVP: cards and the Today view
 - **Branch:** `phase-03-mvp-today-view` (from `main` after the Phase 2 PR merged)
-- **State:** 3.1–3.3 done. Next: 3.4.
+- **State:** 3.1–3.4 done. Next: 3.5.
 
 ## Next up
-**Phase 3, Part 3.4 — Today view**, on `phase-03-mvp-today-view`. Put the pencil on Today's cards (`IndexCard onEdit` → `hrefForCard(id)`).
+**Phase 3, Part 3.5 — Skips, rollover and catch-up UX**, on `phase-03-mvp-today-view`. It is smaller since D-081 moved one-time skips into 3.4: a one-off date for a recurring card's skip (double tap), the rollover on first open of a day, and the catch-up screen. It's the last part of Phase 3, so it ends with the Phase 3 PR.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -41,7 +41,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 3.1 App shell and first run — 2026-12-03
 - [x] 3.2 Card editor — 2026-12-03
 - [x] 3.3 Filing — 2026-12-03
-- [ ] 3.4 Today view
+- [x] 3.4 Today view — 2026-12-03
 - [ ] 3.5 Skips, rollover and catch-up UX 🎯
 
 ### Phase 4 — Metrics
@@ -88,6 +88,26 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-03 — Part 3.4
+- **Where:**
+  - `src/domain/advance/today.ts`: `todayCards` (what's on the table, in order), `tableSlots` (cards plus gaps), the `TodayTable` helpers (`emptyTable`, `tableFor`, `tableAfterComplete`, `tableAfterUndo`, `condenseTable`), and `rescheduleSkipped` (skip a one-time card and file it in one step).
+  - `src/data`: `meta.todayTable()` / `setTodayTable()`. No schema change.
+  - `src/state/appStore.ts`: `todayRecords`, `table`, `completeOnTable`, `skipOnTable`, `rescheduleOnTable`, `undoOnTable` (all return or take a `TableOutcome`), `condense`, `updateSettings`. `todayView` selector in `selectors.ts`.
+  - `src/ui`: `CardSlotGrid fit` with `fitCards` (`fit.ts`), `IndexCard overlay`. `ToastRegion` now swaps toasts in place and respects reduced motion.
+  - `src/features/today/`: `TodayPage`, `TodayCard` (the halves), `CompletedPile`, `ReschedulePanel`, `useTableFit`, `Today.module.css`.
+  - `src/features/cardEditor/dragToTab.ts`: drag sensors and the overlay modifier, now shared. `TabRail wrap`.
+  - `src/features/settings/SettingsPage.tsx`: the "Leave a gap where completed cards were" toggle.
+- **User decisions:** D-081. Skipping a one-time card files it at once (changes WL 8.7 and D-061 for skips; no "Later" pile). Ideas and projects open from their right half. Only completed cards leave a gap, and that is a setting. Implementation: D-082.
+- **For 3.5:**
+  - `needsReschedule` is no longer set by a skip from Today. Overdue one-time cards still stay on Today (D-061), so `placeCard` keeps handling it.
+  - Run `rollover` in `load()` (or right after it) before computing the table. Save with `cards.saveMany` / `completions.saveMany`, then `meta.setLastOpened(today)`. `today` is read once at load; if the app stays open past midnight, 3.5 should refresh it (and the table resets by date).
+  - Catch-up answers dated in the past shouldn't go on today's pile; the pile only lists cards completed from the table.
+  - The recurring double-tap (one-off date) can reuse `ReschedulePanel` with a different store action.
+- **Known limits:**
+  - Cards created at the same moment (only in tests with a fixed clock) are ordered by id.
+  - The fit leaves the cards' width alone when a phone is short, down to 120 px wide; below that the table scrolls sooner.
+- **Tests:** 53 new unit/component tests (666 in total): domain table rules and `rescheduleSkipped`, the fit calculation, store actions against the database (including reopening the app and a new day), the Today page (halves, Undo, gaps, Condense, gaps off, skip panel by tab/date/cancel/Escape/Undo, ideas/projects, pencil, double taps), and the settings toggle. Line coverage: `domain/advance` 100%, `features/today` 96.6%, overall 98.8%. New `e2e/today.spec.ts`, 18 tests on phone and desktop: complete with gaps, the pile and Condense (surviving a reload), Undo, skipping a one-time card by tapping a tab, by dragging and by date, Keep it for today, skipping a daily card, gaps turned off in Settings, project right half and pencil, and 8 cards fitting on screen with no sideways scrolling. The full E2E suite (66) passes. Screenshots: `today`, `today-gaps`, `today-skip`, `today-eight`.
 
 ### 2026-12-03 — Part 3.3
 - **Where:**
