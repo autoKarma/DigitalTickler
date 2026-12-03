@@ -21,7 +21,7 @@ import { occurrencesBetween } from '../recurrence/occurrences';
 import { addDays, maxDate } from '../tabs/dates';
 import type { ActionResult, FileTarget } from './actions';
 import type { TabSettings } from '../tabs/engine';
-import { rescheduleSkipped } from './today';
+import { moveFromToday } from './today';
 
 /** How many past days can still be filled in (WL 8.8). */
 export const CATCH_UP_DAYS = 7;
@@ -121,17 +121,26 @@ export function reopenCard(card: Card, ctx: Pick<ModelContext, 'clock'>): Card {
 }
 
 /**
- * The Skip half of a missed one-time card in catch-up (D-086): like on Today, it is filed
- * somewhere later (and leaves Today), with the skip recorded on the day it was due.
+ * A card from catch-up dragged (or double-tapped) to a folder or date (D-086, D-087), as
+ * on Today but for a past day, the skip recorded on that day:
+ * - daily: skipped that day; wherever it was dropped, it carries on as usual;
+ * - recurring: that occurrence is skipped and done on the folder's first day (or the
+ *   date) instead; the schedule carries on from there (as `moveFromToday`);
+ * - one-time: filed there, so it leaves Today too.
  */
-export function catchUpRefile(
+export function catchUpMove(
   card: Card,
+  kind: CardKind,
   date: LocalDate,
   target: FileTarget,
   today: LocalDate,
   settings: TabSettings,
   ctx: ModelContext,
 ): ActionResult {
-  const result = rescheduleSkipped(card, 'oneTime', target, today, settings, ctx);
-  return { card: result.card, records: result.records.map((r) => ({ ...r, date })) };
+  if (kind === 'daily') return catchUpOutcome(card, kind, date, 'skipped', ctx);
+  if (kind !== 'oneTime' && kind !== 'recurring') {
+    throw new RangeError(`A ${kind} card has nothing to catch up`);
+  }
+  const moved = moveFromToday(card, kind, target, today, settings, ctx);
+  return { card: moved.card, records: moved.records.map((r) => ({ ...r, date })) };
 }

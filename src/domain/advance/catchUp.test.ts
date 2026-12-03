@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { Card } from '../model/card';
 import { createCompletion } from '../model/completion';
 import type { RecurrenceRule } from '../model/recurrence';
+import type { FileTarget } from './actions';
 import {
   catchUpItems,
   catchUpOutcome,
-  catchUpRefile,
+  catchUpMove,
   reopenCard,
   type CatchUpInput,
 } from './catchUp';
@@ -150,25 +151,41 @@ describe('catchUpOutcome', () => {
   });
 });
 
-describe('catchUpRefile (D-086)', () => {
-  it('files a missed one-time card later, with the skip on the day it was due', () => {
+describe('catchUpMove (D-087)', () => {
+  const move = (card: Card, kind: Parameters<typeof catchUpMove>[1], target: FileTarget) =>
+    catchUpMove(card, kind, d('2026-12-04'), target, TODAY, SETTINGS, testCtx());
+
+  it('one-time: files it later, with the skip on the day it was due', () => {
     const card = active({ categoryId: 'oneTime', dueDate: d('2026-12-04') });
-    const result = catchUpRefile(
-      card,
-      d('2026-12-04'),
-      { tabId: 'nextWeek' },
-      TODAY,
-      SETTINGS,
-      testCtx(),
-    );
+    const result = move(card, 'oneTime', { tabId: 'nextWeek' });
     expect(result.card).toMatchObject({ tabId: 'nextWeek', dueDate: null, filedOn: TODAY });
     expect(result.records).toMatchObject([{ date: '2026-12-04', outcome: 'skipped' }]);
   });
 
-  it('can’t be filed on today or earlier', () => {
+  it('daily: that day is skipped and the card is unchanged', () => {
+    const card = active({ categoryId: 'daily', filedOn: d('2026-12-01') });
+    const result = move(card, 'daily', { tabId: 'nextWeek' });
+    expect(result.card).toBe(card);
+    expect(result.records).toMatchObject([{ date: '2026-12-04', outcome: 'skipped' }]);
+  });
+
+  it('recurring: the missed day is skipped and it is done on the new date instead', () => {
+    const card = active({
+      categoryId: 'recurring',
+      recurrence: weekly,
+      dueDate: d('2026-12-10'),
+      filedOn: d('2026-11-02'),
+    });
+    const result = move(card, 'recurring', { date: d('2026-12-09') });
+    expect(result.card.dueDate).toBe('2026-12-09');
+    expect(result.records).toMatchObject([{ date: '2026-12-04', outcome: 'skipped' }]);
+  });
+
+  it('can’t go to today or earlier, and ideas have nothing to catch up', () => {
     const card = active({ categoryId: 'oneTime', dueDate: d('2026-12-04') });
-    expect(() =>
-      catchUpRefile(card, d('2026-12-04'), { date: TODAY }, TODAY, SETTINGS, testCtx()),
-    ).toThrow(RangeError);
+    expect(() => move(card, 'oneTime', { date: TODAY })).toThrow(RangeError);
+    expect(() => move(active({ categoryId: 'idea' }), 'idea', { tabId: 'nextWeek' })).toThrow(
+      RangeError,
+    );
   });
 });

@@ -8,7 +8,7 @@ import type { Clock } from '@domain/clock';
 import {
   CATCH_UP_DAYS,
   catchUpOutcome,
-  catchUpRefile,
+  catchUpMove,
   completeCard,
   condenseTable,
   emptyTable,
@@ -82,10 +82,10 @@ export interface AppState {
     outcome: 'completed' | 'skipped' | null,
   ) => Promise<CatchUpChange | null>;
   /**
-   * The Skip half of a missed one-time card in catch-up: files it later, like on Today,
-   * with the skip recorded on the day it was due (D-086).
+   * Moves a card from catch-up to a later folder or date, as on Today, with the skip
+   * recorded on that past day (D-086, D-087; `catchUpMove`).
    */
-  refileFromCatchUp: (item: CatchUpItem, target: FileTarget) => Promise<CatchUpChange | null>;
+  moveFromCatchUp: (item: CatchUpItem, target: FileTarget) => Promise<CatchUpChange | null>;
   /** Undo for a catch-up answer or refile. */
   undoCatchUp: (change: CatchUpChange) => Promise<void>;
   /**
@@ -363,9 +363,12 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         });
       },
 
-      refileFromCatchUp(item, target) {
-        return changeCatchUp(item, (before) =>
-          catchUpRefile(before, item.date, target, get().today, get().settings, { clock, newId }),
+      moveFromCatchUp(item, target) {
+        return changeCatchUp(item, (before, kind) =>
+          catchUpMove(before, kind, item.date, target, get().today, get().settings, {
+            clock,
+            newId,
+          }),
         );
       },
 
