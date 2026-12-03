@@ -10,10 +10,10 @@ describe('MODE_OPTIONS', () => {
     ]);
   });
 
-  it('colors day tabs pink and the later tabs blue', () => {
+  it('colors day tabs pink and later tabs blue, and Daily / Weekly / Monthly yellow, blue and white', () => {
     const colors = (id: string) =>
       MODE_OPTIONS.find((o) => o.id === id)?.sampleTabs.map((t) => t.colorId);
-    expect(colors('broad')).toEqual(['day', 'future', 'future']);
+    expect(colors('broad')).toEqual(['idea', 'future', 'oneTime']);
     expect(colors('daysSeasons')?.filter((c) => c === 'day')).toHaveLength(7);
     expect(colors('classic')?.filter((c) => c === 'day')).toHaveLength(31);
     expect(colors('classic')?.filter((c) => c === 'future')).toHaveLength(12);

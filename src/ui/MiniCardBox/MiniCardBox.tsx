@@ -40,7 +40,9 @@ export function MiniCardBox({
   const layout = layoutCardBox(sections, tabPositions);
   const labels = showLabels ?? width >= 240;
   const tabs: Partial<Record<string, Swatch>> = theme.tabs;
-  const tabSwatch = (colorId: string): Swatch => tabs[colorId] ?? categorySwatch(theme, 'oneTime');
+  // A divider may also borrow a card category's color (e.g. the soft white Monthly tab in
+  // the first-run sample, D-072); anything unknown is drawn white.
+  const tabSwatch = (colorId: string): Swatch => tabs[colorId] ?? categorySwatch(theme, colorId);
 
   const name =
     layout.totalCards === 0

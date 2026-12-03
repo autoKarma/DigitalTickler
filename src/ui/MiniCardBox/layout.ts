@@ -14,7 +14,7 @@ export interface CardBoxSection {
   label: string;
   /** Short name drawn on the tab when labels are shown, e.g. "Mon". */
   abbr?: string | undefined;
-  /** Divider color: a tab color id (day, future, archive). */
+  /** Divider color: a tab color id (day, future, archive), or a category id to borrow its color. */
   colorId: string;
   /** Cards behind this divider, front to back. Only their categories are drawn. */
   cards: readonly { categoryId: string }[];

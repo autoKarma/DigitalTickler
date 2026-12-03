@@ -1,4 +1,4 @@
-import type { ModeId, TabColorId } from '@domain/model';
+import type { CategoryId, ModeId, TabColorId } from '@domain/model';
 import { tabsForMode } from '@domain/tabs';
 import type { CardBoxSection } from '@ui/MiniCardBox/MiniCardBox';
 
@@ -13,17 +13,17 @@ export interface ModeOption {
   sampleTabs: readonly CardBoxSection[];
 }
 
-function divider(id: string, label: string, colorId: TabColorId): CardBoxSection {
+function divider(id: string, label: string, colorId: TabColorId | CategoryId): CardBoxSection {
   return { id, label, colorId, cards: [] };
 }
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
-/** Daily (pink day tab), Weekly and Monthly (blue future tabs). */
+/** Daily yellow (the Idea card color), Weekly blue (future tab), Monthly warm white (the One-time card color); D-072. */
 const BROAD_TABS = [
-  divider('daily', 'Daily', 'day'),
+  divider('daily', 'Daily', 'idea'),
   divider('weekly', 'Weekly', 'future'),
-  divider('monthly', 'Monthly', 'future'),
+  divider('monthly', 'Monthly', 'oneTime'),
 ];
 
 /** The real Days + Seasons tabs with the default settings, without Archive. */

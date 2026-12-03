@@ -222,6 +222,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **WL:** 4.2.
 
 ### 10.2 Daily / Weekly / Monthly mode
+- ⏸ Tabs are Daily yellow, Weekly blue, Monthly warm white (D-072): add the extra configurable tab colors; confirm with the user.
 - **WL:** 4.3.
 
 ### 10.3 Switching modes

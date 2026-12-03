@@ -63,6 +63,19 @@ describe('MiniCardBox', () => {
     expect(container.querySelectorAll('[data-category]')).toHaveLength(BOX.maxCardsPerSection);
   });
 
+  it("can draw a divider in a card category's color", () => {
+    const { container } = render(
+      <MiniCardBox
+        label="Box"
+        sections={[{ id: 'monthly', label: 'Monthly', colorId: 'project', cards: [] }]}
+      />,
+    );
+    expect(container.querySelector('[data-tab] path')).toHaveAttribute(
+      'fill',
+      theme.categories.project.paper,
+    );
+  });
+
   it('falls back to a white divider for an unknown tab color', () => {
     const { container } = render(
       <MiniCardBox label="Box" sections={[{ id: 'x', label: 'X', colorId: 'nope', cards: [] }]} />,
