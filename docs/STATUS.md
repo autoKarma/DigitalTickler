@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 2 — Domain core
 - **Branch:** `phase-02-domain-core`
-- **State:** 2.1–2.4 done; 2.5 (Persistence) is the last part of Phase 2. Phase 1 was merged into `main` (autoKarma/DigitalTickler#2).
+- **State:** Phase 2 complete (2.1–2.5). Phase 2 PR open, **awaiting human review and merge**.
 
 ## Next up
-**Phase 2, Part 2.5 — Persistence**, continuing on `phase-02-domain-core`. It is the last part of Phase 2: open the Phase 2 PR when it is done. Still unverified from Phase 1: the `pr-comment` job's first run and the first Pages deploy (see the 1.2 and 1.3 notes).
+**Phase 3, Part 3.1 — App shell and first run**, on a new branch `phase-03-mvp-today-view` from `main`, after the Phase 2 PR is merged. 3.1 starts with the This-week icon question (see below).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -35,7 +35,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 2.2 Tab engine and Days+Seasons mode — 2026-12-02
 - [x] 2.3 Recurrence engine — 2026-12-02
 - [x] 2.4 Time advancement and filing rules — 2026-12-03
-- [ ] 2.5 Persistence
+- [x] 2.5 Persistence — 2026-12-03
 
 ### Phase 3 — MVP: cards and the Today view
 - [ ] 3.1 App shell and first run
@@ -88,6 +88,21 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-03 — Part 2.5
+- **Where:** `src/data/`, re-exported from `@data/index`.
+  - `schema.ts`: table names and `MIGRATIONS`, plus `upgradeFor(table, fromVersion)`.
+  - `db.ts`: `TicklerDb`, a Dexie database.
+  - `seed.ts`: `openDatabase(ctx, { name?, migrations?, dexie? })` opens, migrates and seeds; `seed()` can be re-run safely.
+  - `repositories.ts`: `createRepositories(db)` gives `settings`, `categories`, `cards`, `completions`, `routines`, `zones` and `meta` (`lastOpened`/`setLastOpened`).
+  - `validate.ts`: `recordProblems` and `InvalidRecordError`.
+  - `backup.ts`: `exportBackup`, `backupToJson`, `parseBackup` and `importBackup`.
+- **Errors:** repositories throw `InvalidRecordError` (domain problems) or `IntegrityError` (`unknownCategory`, `unknownCard`, `categoryInUse`, `builtInCategory`). `importBackup` never throws for a bad file; it returns `{ ok: false, error: { code, … } }` and changes nothing. The wording for these codes belongs in the UI.
+- **Schema changes:** add a `Migration` to `MIGRATIONS` (index changes plus per-record transforms), bump `SCHEMA_VERSION` in `@domain/model`, and add a test that migrates v1 data. The same transforms upgrade old backups.
+- **Import replaces everything (D-067).** In 7.3, offer an export of the current data first, then confirm.
+- **For 3.x:** open the database once at start-up with `openDatabase({ clock: systemClock, newId: randomIds() })` and hand the repositories to the stores. Save rollover results with `cards.saveMany` and `completions.saveMany`; each runs in its own transaction. After the rollover, call `meta.setLastOpened(today)`.
+- **Tests:** 53 new data tests on a real Dexie schema in fake-indexeddb. They cover create/read/update/delete for every table, links staying in step, seeding running once, a v1→v2 migration of both the database and a backup, an export→import round-trip giving identical data, and 20 kinds of bad backup files, each leaving the data unchanged. Data-layer line coverage is 100%.
+- **Phase 1 follow-ups, checked:** the `pr-comment` job posted its CI summary on PR #2 and updated it in place for later pushes. The first Pages deploy (run 46985030774) succeeded, and the `github-pages` deployment points at https://autokarma.github.io/DigitalTickler/. The container's proxy blocks `github.io`, so the live site was not opened from here; the user was asked to check it on a phone.
 
 ### 2026-12-03 — Part 2.4
 - **Where:** `src/domain/advance/`, re-exported from `@domain/advance`.

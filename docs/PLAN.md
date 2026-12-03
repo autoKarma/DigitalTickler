@@ -76,6 +76,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - Dexie schema and repositories for all entities, migrations framework, seed of default categories and settings.
 - JSON export/import (full backup) with schema version check.
 - **Tests:** integration with fake-indexeddb: CRUD, migration from v1, export→import round-trip.
+- **Settled (D-066, D-067):** one migration list upgrades both the database and old backups; import replaces all data, all or nothing.
 
 ---
 
@@ -178,7 +179,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **WL:** 7.10.
 
 ### 7.3 Settings
-- Category colors (tabs and cards), custom categories with color and default frequency, font size, cards per view, auto-condense, week start, review day, export/import backup UI.
+- Category colors (tabs and cards), custom categories with color and default frequency, font size, cards per view, auto-condense, week start, review day, export/import backup UI (import replaces everything; offer an export of the current data first, then confirm — D-067).
 - **WL:** 5.9, 8.1, 8.9.
 
 ---
