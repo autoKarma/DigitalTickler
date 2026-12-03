@@ -1,0 +1,403 @@
+import {
+  checklistItem,
+  createCard,
+  createCompletion,
+  createCustomCategory,
+  createRoutine,
+  createZone,
+  defaultSettings,
+  localDate,
+  zoneTask,
+} from '@domain/model';
+import { freshDb, testCtx } from '../test/db';
+import {
+  BACKUP_APP,
+  backupToJson,
+  exportBackup,
+  importBackup,
+  parseBackup,
+  type Backup,
+} from './backup';
+import type { TicklerDb } from './db';
+import { createRepositories } from './repositories';
+import { MIGRATIONS, type Migration } from './schema';
+
+const d = localDate;
+const ctx = testCtx();
+
+/** A database with one of everything, linked together. */
+async function populated(): Promise<TicklerDb> {
+  const db = await freshDb();
+  const repos = createRepositories(db);
+  await repos.settings.save({ ...defaultSettings(), cardsPerView: 6, firstRunDone: true });
+  const garden = createCustomCategory(
+    { name: 'Garden', kind: 'recurring', color: '#a3d9a5', defaultFrequency: 'weekly', order: 5 },
+    ctx,
+  );
+  await repos.categories.save(garden);
+  const zone = createZone({ name: 'Kitchen' }, ctx);
+  await repos.zones.save(zone);
+  const daily = createCard(
+    { categoryId: 'daily', title: 'Make bed', status: 'active', zoneId: zone.id },
+    ctx,
+  );
+  const project = createCard(
+    {
+      categoryId: 'project',
+      title: 'Paint fence',
+      status: 'active',
+      details: [checklistItem('Buy paint', ctx)],
+    },
+    ctx,
+  );
+  const sub = createCard(
+    { categoryId: 'oneTime', title: 'Buy paint', status: 'active', projectId: project.id },
+    ctx,
+  );
+  const water = createCard(
+    {
+      categoryId: garden.id,
+      title: 'Water',
+      status: 'active',
+      tabId: 'mon',
+      recurrence: {
+        freq: 'weekly',
+        interval: 1,
+        byWeekday: [1],
+        start: d('2026-11-30'),
+        end: { type: 'never' },
+      },
+    },
+    ctx,
+  );
+  await repos.cards.saveMany([daily, project, sub, water]);
+  await repos.zones.save({
+    ...zone,
+    tasks: [{ ...zoneTask('Wipe', 'daily', ctx), cardId: daily.id }],
+  });
+  await repos.routines.save(createRoutine({ name: 'Morning', cardIds: [daily.id] }, ctx));
+  await repos.completions.save(
+    createCompletion({ cardId: daily.id, date: d('2026-12-02'), outcome: 'completed' }, ctx),
+  );
+  await repos.meta.setLastOpened(d('2026-12-02'));
+  return db;
+}
+
+/** Everything stored, for comparing two databases. */
+async function snapshot(db: TicklerDb) {
+  return (await exportBackup(db, ctx.clock)).data;
+}
+
+function backupOf(data: Record<string, unknown>, extra: Record<string, unknown> = {}) {
+  return {
+    app: BACKUP_APP,
+    schemaVersion: 1,
+    exportedAt: '2026-12-03T12:00:00.000Z',
+    data,
+    ...extra,
+  };
+}
+
+describe('export', () => {
+  it('includes every table, the schema version and the time', async () => {
+    const backup = await exportBackup(await populated(), ctx.clock);
+    expect(backup).toMatchObject({
+      app: BACKUP_APP,
+      schemaVersion: 1,
+      exportedAt: '2026-12-03T12:00:00.000Z',
+    });
+    expect(backup.data.settings.cardsPerView).toBe(6);
+    expect(backup.data.categories).toHaveLength(6);
+    expect(backup.data.cards).toHaveLength(4);
+    expect(backup.data.completions).toHaveLength(1);
+    expect(backup.data.routines).toHaveLength(1);
+    expect(backup.data.zones).toHaveLength(1);
+    expect(backup.data.meta.lastOpened).toBe('2026-12-02');
+  });
+});
+
+describe('export → import round-trip', () => {
+  it('restores identical data into an empty database', async () => {
+    const source = await populated();
+    const json = backupToJson(await exportBackup(source, ctx.clock));
+    const target = await freshDb();
+    const result = await importBackup(target, json, ctx);
+    expect(result).toEqual({
+      ok: true,
+      fromVersion: 1,
+      counts: { categories: 6, cards: 4, completions: 1, routines: 1, zones: 1 },
+    });
+    expect(await snapshot(target)).toEqual(await snapshot(source));
+  });
+
+  it('replaces everything that was there before (D-067)', async () => {
+    const backup = await exportBackup(await populated(), ctx.clock);
+    const target = await freshDb();
+    const repos = createRepositories(target);
+    const extra = createCard(
+      { categoryId: 'idea', title: 'Not in the backup', status: 'active' },
+      ctx,
+    );
+    await repos.cards.save(extra);
+    await repos.meta.setLastOpened(d('2026-12-03'));
+
+    await importBackup(target, backup, ctx);
+    expect(await repos.cards.get(extra.id)).toBeUndefined();
+    expect(await repos.cards.list()).toHaveLength(4);
+    expect(await repos.meta.lastOpened()).toBe('2026-12-02');
+  });
+
+  it('clears lastOpened when the backup has none, and re-seeds missing built-ins', async () => {
+    const empty = await exportBackup(await freshDb(), ctx.clock);
+    const data = {
+      ...empty.data,
+      categories: empty.data.categories.filter((c) => c.id !== 'idea'),
+    };
+    const target = await populated();
+    await importBackup(target, backupOf(data), ctx);
+    const repos = createRepositories(target);
+    expect(await repos.meta.lastOpened()).toBeNull();
+    expect(await repos.cards.list()).toEqual([]);
+    expect((await repos.categories.list()).map((c) => c.id)).toContain('idea');
+  });
+});
+
+describe('importing an older backup', () => {
+  const V2: Migration = {
+    version: 2,
+    stores: {
+      cards: 'id, status, categoryId, tabId, dueDate, routineId, zoneId, projectId, priority',
+    },
+    upgrade: { cards: (card) => ({ ...card, priority: 0 }) },
+  };
+
+  it('migrates a v1 backup with the same transforms as the database', async () => {
+    const v1Backup = await exportBackup(await populated(), ctx.clock);
+    const target = await freshDb({ migrations: [...MIGRATIONS, V2] });
+    const result = await importBackup(target, backupToJson(v1Backup), ctx, [...MIGRATIONS, V2]);
+    expect(result).toMatchObject({ ok: true, fromVersion: 1 });
+    const cards = (await target.cards.toArray()) as unknown as { priority: number }[];
+    expect(cards.map((c) => c.priority)).toEqual([0, 0, 0, 0]);
+    expect((await createRepositories(target).settings.get()).schemaVersion).toBe(2);
+  });
+
+  it('reports a malformed record when an upgrade throws on it', () => {
+    const throwing: Migration = {
+      version: 2,
+      stores: {},
+      upgrade: {
+        zones: () => {
+          throw new Error('bad');
+        },
+      },
+    };
+    const result = parseBackup(backupOf({ ...validData(), zones: [{}] }), [
+      ...MIGRATIONS,
+      throwing,
+    ]);
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: 'invalidRecord',
+        table: 'zones',
+        index: 0,
+        problems: [{ code: 'malformed', field: '' }],
+      },
+    });
+  });
+});
+
+function validData(): Record<string, unknown> {
+  return {
+    settings: defaultSettings(),
+    categories: [],
+    cards: [],
+    completions: [],
+    routines: [],
+    zones: [],
+    meta: { lastOpened: null },
+  };
+}
+
+describe('refused imports', () => {
+  const card = createCard({ categoryId: 'oneTime', title: 'x', status: 'active' }, ctx);
+
+  it.each([
+    ['not JSON', '{oops', { code: 'invalidJson' }],
+    [
+      'another app',
+      JSON.stringify({ app: 'other', schemaVersion: 1, data: {} }),
+      { code: 'notABackup' },
+    ],
+    ['no data', { app: BACKUP_APP, schemaVersion: 1 }, { code: 'notABackup' }],
+    ['a list', [], { code: 'notABackup' }],
+    [
+      'a newer version',
+      backupOf(validData(), { schemaVersion: 2 }),
+      { code: 'newerVersion', version: 2 },
+    ],
+    [
+      'version 0',
+      backupOf(validData(), { schemaVersion: 0 }),
+      { code: 'unsupportedVersion', version: 0 },
+    ],
+    [
+      'a text version',
+      backupOf(validData(), { schemaVersion: '1' }),
+      { code: 'unsupportedVersion', version: '1' },
+    ],
+    [
+      'missing settings',
+      backupOf({ ...validData(), settings: undefined }),
+      {
+        code: 'invalidRecord',
+        table: 'settings',
+        index: 0,
+        problems: [{ code: 'notAnObject', field: '' }],
+      },
+    ],
+    [
+      'invalid settings',
+      backupOf({ ...validData(), settings: { ...defaultSettings(), mode: 'chaos' } }),
+      {
+        code: 'invalidRecord',
+        table: 'settings',
+        index: 0,
+        problems: [{ code: 'invalidMode', field: 'mode' }],
+      },
+    ],
+    [
+      'a table that is not a list',
+      backupOf({ ...validData(), cards: {} }),
+      {
+        code: 'invalidRecord',
+        table: 'cards',
+        index: -1,
+        problems: [{ code: 'notAList', field: 'cards' }],
+      },
+    ],
+    [
+      'a card missing a field',
+      backupOf({
+        ...validData(),
+        cards: [{ ...card, title: undefined, needsReschedule: undefined }].map(stripUndefined),
+      }),
+      {
+        code: 'invalidRecord',
+        table: 'cards',
+        index: 0,
+        problems: [
+          { code: 'missingField', field: 'title' },
+          { code: 'missingField', field: 'needsReschedule' },
+        ],
+      },
+    ],
+    [
+      'a card with an empty id',
+      backupOf({ ...validData(), cards: [{ ...card, id: '' }] }),
+      {
+        code: 'invalidRecord',
+        table: 'cards',
+        index: 0,
+        problems: [{ code: 'invalidId', field: 'id' }],
+      },
+    ],
+    [
+      'a card with a field of the wrong type',
+      backupOf({ ...validData(), cards: [{ ...card, details: 'oops' }] }),
+      {
+        code: 'invalidRecord',
+        table: 'cards',
+        index: 0,
+        problems: [{ code: 'malformed', field: '' }],
+      },
+    ],
+    [
+      'an invalid completion',
+      backupOf({
+        ...validData(),
+        cards: [card],
+        completions: [
+          {
+            ...createCompletion(
+              { cardId: card.id, date: d('2026-12-01'), outcome: 'completed' },
+              ctx,
+            ),
+            date: '1 Dec',
+          },
+        ],
+      }),
+      {
+        code: 'invalidRecord',
+        table: 'completions',
+        index: 0,
+        problems: [{ code: 'invalidDate', field: 'date' }],
+      },
+    ],
+    [
+      'a duplicate id',
+      backupOf({ ...validData(), cards: [card, card] }),
+      { code: 'duplicateId', table: 'cards', id: card.id },
+    ],
+    [
+      'a bad lastOpened',
+      backupOf({ ...validData(), meta: { lastOpened: 'yesterday' } }),
+      {
+        code: 'invalidRecord',
+        table: 'meta',
+        index: 0,
+        problems: [{ code: 'invalidDate', field: 'lastOpened' }],
+      },
+    ],
+  ])('refuses %s', async (_name, input, error) => {
+    const db = await populated();
+    const before = await snapshot(db);
+    expect(await importBackup(db, input, ctx)).toEqual({ ok: false, error });
+    expect(await snapshot(db)).toEqual(before);
+  });
+
+  it.each([
+    ['cards', { ...card, categoryId: 'gone' }, 'categoryId'],
+    ['cards', { ...card, routineId: 'gone' }, 'routineId'],
+    ['cards', { ...card, zoneId: 'gone' }, 'zoneId'],
+    ['cards', { ...card, projectId: 'gone' }, 'projectId'],
+  ])('refuses a card whose %s link is broken (%#)', (_t, broken, field) => {
+    const result = parseBackup(backupOf({ ...validData(), cards: [broken] }));
+    expect(result).toEqual({
+      ok: false,
+      error: { code: 'brokenLink', table: 'cards', id: card.id, field },
+    });
+  });
+
+  it('refuses completions, routines and zone tasks that point at missing cards', () => {
+    const completion = createCompletion(
+      { cardId: 'gone', date: d('2026-12-01'), outcome: 'completed' },
+      ctx,
+    );
+    const routine = createRoutine({ name: 'R', cardIds: ['gone'] }, ctx);
+    const zone = createZone({ name: 'Z' }, ctx);
+    const zoneWithTask = { ...zone, tasks: [{ ...zoneTask('T', 'weekly', ctx), cardId: 'gone' }] };
+    const errorFor = (data: Record<string, unknown>) => {
+      const result = parseBackup(backupOf({ ...validData(), ...data }));
+      return result.ok ? null : result.error;
+    };
+    expect(errorFor({ completions: [completion] })).toMatchObject({
+      table: 'completions',
+      field: 'cardId',
+    });
+    expect(errorFor({ routines: [routine] })).toMatchObject({
+      table: 'routines',
+      field: 'cardIds',
+    });
+    expect(errorFor({ zones: [zoneWithTask] })).toMatchObject({ table: 'zones', field: 'tasks' });
+    expect(errorFor({ zones: [zone], meta: undefined })).toBeNull();
+  });
+});
+
+function stripUndefined<T extends object>(record: T): T {
+  return Object.fromEntries(Object.entries(record).filter(([, v]) => v !== undefined)) as T;
+}
+
+// Keep the `Backup` type honest: an export must satisfy it without casts.
+export type _ExportIsBackup =
+  Awaited<ReturnType<typeof exportBackup>> extends Backup ? true : never;

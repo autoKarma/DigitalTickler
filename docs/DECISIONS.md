@@ -138,3 +138,84 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 2. **This-week icon.** Empty and "a few cards" look nearly the same at icon size. Revisit in 3.1, where the top bar and the icon are built.
 
 *Both are marked ⏸ in PLAN.md and listed under "Deferred design decisions" in STATUS.md.*
+
+**D-046 · 2026-12-02 · 2.1 · Claude** — Calendar days (due dates, completion days, recurrence start/until) are stored as `LocalDate`: a branded `YYYY-MM-DD` string, checked for real days (leap years, month lengths). Instants (created/updated/recorded) are ISO UTC strings from the injected clock.
+*A day on the user's wall calendar must not move when the time zone or daylight saving changes, and the strings sort and index correctly in IndexedDB.*
+
+**D-047 · 2026-12-02 · 2.1 · Claude** — Validators return a list of problems (`{ code, field }`) instead of a boolean, e.g. `finishProblems(card, kind)`. `canFinish` is a thin wrapper. Codes are stable ids; the user-facing wording is chosen in the UI parts.
+*The editor can say exactly what is missing (WL 7.7.4.4: "the user should be notified"), and the wording stays a UI decision.*
+
+**D-048 · 2026-12-02 · 2.1 · Claude** — Card lifecycle: `draft` → `active` (finished, in the box) → `done` (one-time, idea and project cards when completed) or `archived`. Daily and recurring cards stay `active`; each day's outcome is a `CompletionRecord` (`completed`, `skipped`, or `blank` beyond the back-fill window, WL 8.8).
+*Completions are history, not card state, so metrics (Phase 4) can be computed from records.*
+
+**D-049 · 2026-12-02 · 2.1 · Claude** — Categories carry a behavior `kind` (one of the five built-ins). Built-in categories store `color: null`, meaning "use the theme default", so the defaults live only in the design tokens. Custom categories must have their own color and pick a kind; a default frequency is allowed only on recurring ones (WL 5.9). Built-in names follow the wish list: Daily, Recurring, One-time, Idea, Project.
+*One source of truth for default colors, and custom categories behave like a built-in kind instead of needing new rules.*
+
+**D-050 · 2026-12-02 · 2.1 · Claude** — The category and tab-color id lists now live in `src/domain/model`; `src/ui/tokens/palette.ts` re-exports them. The neutral colors moved to `src/ui/tokens/neutrals.ts` (re-exported from `palette.ts`) so `pwa-config.ts`, which the Vite config loads, doesn't pull in the domain model.
+*One list of ids, and the Vite config stays free of app-layer imports.*
+
+**D-051 · 2026-12-02 · 2.1 · Claude** — Factories take a `ModelContext` (`clock` + `newId`). The app uses `randomIds()` (`crypto.randomUUID`); tests use `sequentialIds(prefix)`. Routine membership is stored both ways: `Routine.cardIds` holds the order, `Card.routineId` the membership; the data layer (2.5) keeps them in step.
+*Repeatable tests; fast lookups both ways.*
+
+**D-052 · 2026-12-02 · 2.2 · user** — There is **no "This week" tab**. Skipped cards go to a specific day tab, Next week, or any tab the user picks. This changes WL 8.1 (the This-week icon), 8.7, 8.8, 8.9.1–3 and 8.10, which assumed such a tab. Their new behaviour will be asked when those parts come up (marked ⏸ in PLAN, listed in STATUS).
+*The user's call: the day tabs already cover the week, and a vague "this week" tab becomes a dumping ground.*
+
+**D-053 · 2026-12-02 · 2.2 · user** — The optional Jan–Dec tabs (WL 6.5) are **off by default** (`Settings.showMonthTabs = false`). Default box: 7 day tabs, Next week, This month, Next month, 4 seasons, Someday, Archive (16 tabs).
+
+**D-054 · 2026-12-02 · 2.2 · user** — Day tabs **roll** over the coming 7 days: each weekday stands for its next date from today to today+6. Next week holds the rest of the next calendar week (`weekStartsOn`, Sunday by default). Then This month (the rest of the month, possibly empty) and Next month. Past dates go to today's tab.
+*The coming week is always filed by day.*
+
+**D-055 · 2026-12-02 · 2.2 · user** — Dates beyond next month go to their **month tab** when month tabs are on (season tabs then hold only cards filed by hand), otherwise to their season tab. Dates past the end of the 11th month after today's month go to **Someday**, keeping their date.
+*Tabs never mean two different years at once; time advancement (2.4) moves far cards in as their date nears.*
+
+**D-056 · 2026-12-02 · 2.2 · user** — Short tab names (shown next to project subtasks): Sun–Sat, NxWk, **ThisMo** (not "ThMo", which reads like Thu/Mon), NxMo, Jan–Dec, Spr, Sum, Fall, Win, **Smdy** (not "Some"), Arch. Full labels: Sunday…Saturday, Next week, This month, Next month, January…December, Spring, Summer, Fall, Winter, Someday, Archive.
+
+**D-057 · 2026-12-02 · 2.2 · Claude** — No date library for the tab engine. A few small `LocalDate` helpers in `src/domain/tabs/dates.ts` work in UTC days, so daylight saving can't shift a day. A mode is a `ModeDefinition` (`tabs(settings)`, `ranges(today, settings)`), and the engine is generic over it. Its non-overlapping, full-coverage contract is checked by a property test over two years of "todays". Whether to add `date-fns` alongside `rrule` will be decided in 2.3.
+*Keeps the bundle small, and the helpers are trivial to test exhaustively.*
+
+**D-058 · 2026-12-02 · 2.3 · user** — How recurrences handle short months:
+- **Monthly on day 29/30/31** falls on the month's last day when the month is shorter, so it happens every month. Google Calendar skips those months instead.
+- **Monthly on the 5th weekday** skips months that don't have one, as Google does. "Last <weekday>" is the option for every month.
+- **Yearly from Feb 29** falls on Feb 28 in non-leap years.
+
+**D-059 · 2026-12-02 · 2.3 · user** — Recurrence summaries are Google-style: "Daily", "Every 3 days", "Weekly on Mon, Wed, Fri", "Every 2 weeks on Tue", "Weekly on weekdays", "Weekly on all days", "Monthly on day 15", "Monthly on the last Friday", "Annually on Mar 3", "Every 2 years on Feb 29". Endings: ", until Jun 1, 2027", ", 10 times", ", once". Weekdays are listed from the week start.
+
+**D-060 · 2026-12-02 · 2.3 · Claude** — Recurrence is our own small engine (`src/domain/recurrence/`) on `LocalDate`, **instead of `rrule`** (planned in D-015, never installed). No new dependency.
+- **How it works:** occurrences are pattern matches on or after `start`, and intervals count periods from the start's period. A "count" end counts from the start. `nextOccurrence` jumps straight to the right period unless the rule ends after a count. Search gives up after 600 empty periods in a row, for patterns that can't occur.
+- **Week start:** `RecurrenceRule.weekStart` (optional, like iCalendar's WKST) records the week start for "every N weeks" when the rule is made, so changing the setting later doesn't shift existing schedules.
+- **Default "Start on":** the first day from today that fits the pattern, ignoring the interval.
+- **Testing:** a cross-check compares 256 rules over 5 years with an independent day-by-day definition.
+
+*`rrule` works on JS `Date`s, where calendar-only dates are a known source of off-by-one-day bugs across time zones and DST. Its English summaries don't match D-059. And it is about 690 kB unpacked for options that fit in about 150 lines here. `date-fns` also isn't needed yet. CLAUDE.md's stack line was updated.*
+
+**D-061 · 2026-12-03 · 2.4 · user** — One-time cards whose date passes without an outcome stay on Today until completed, skipped or moved. That includes absences of more than a week (WL 8.8). A skipped one-time card that isn't rescheduled at the next day's prompt also stays on Today (WL 8.7). WL 8.9.1 ("this week stuff stays in this week, marked skipped") is dropped: day-tab cards are handled day by day.
+
+**D-062 · 2026-12-03 · 2.4 · user** — Undated cards are **buckets**: they stay in the tab they were filed in. Most cards will have no date, and scheduling should stay fast, not detailed.
+- **Next week:** shown at every weekly review. Cards left there get a skip and stay.
+- **This month:** shown at every review. At the month's last review, cards left there get a skip and stay. This month then means the new month.
+- **Next month:** cards move to This month on the 1st (WL 8.9.4). Month-tab cards move to Next month a month ahead, then to This month.
+- **Seasons:** cards stay until moved by hand. They are shown at the last review before the season starts and at the last review before each of its months (technically: the review whose coming 7 days contain that first-of-month). If the whole season passes with the card still there, it gets one skip.
+- Dated cards still move by date (D-054).
+
+**D-063 · 2026-12-03 · 2.4 · user** — **No skips from time passing.** A person who doesn't open the app for days must not come back to a pile of skips.
+- Skips come only from user actions: tapping skip, or finishing a review and leaving a card in a skipping section. That's at most one skip per card per review.
+- Missed reviews give nothing, and only the current review is offered.
+- The season skip needs the card to have been kept at a review during that season.
+- Daily and recurring days that pass unanswered are offered for catch-up for 7 days, then stay blank.
+
+**D-064 · 2026-12-03 · 2.4 · Claude** — Technical details of time advancement:
+- **New card fields:** `filedOn` (the filing day, for bucket rules and catch-up limits), `needsReschedule` and `reviewKeptOn`.
+- **Unanswered days aren't stored:** "blank" is simply the absence of a record, which avoids writing thousands of placeholder records after a long absence. The `'blank'` outcome stays in the model but is unused for now.
+- **Recurring records** are dated by the occurrence they were for, so catch-up matches them. A recurring card whose schedule has ended becomes `done`.
+- **The rollover** is a pure function of the last-opened day and today, so repeated runs over contiguous intervals never count a season twice.
+
+**D-065 · 2026-12-03 · 2.5 · Claude** — Added `dexie` 4.4 (runtime) and `fake-indexeddb` 6.2 (dev), both already chosen in D-015. Data tests give each database its own in-memory `IDBFactory` through Dexie's options (`src/test/db.ts`), so tests never share data and no global shim is needed.
+
+**D-066 · 2026-12-03 · 2.5 · Claude** — How persistence is built:
+- **Tables:** `settings` and `meta` (key/value, outbound keys), `categories`, `cards`, `completions`, `routines` and `zones`. Cards are indexed by status, category, tab, due date, routine, zone and project. Completions have a `[cardId+date]` index. Booleans aren't valid IndexedDB keys, so `needsReschedule` isn't indexed.
+- **Migrations:** `src/data/schema.ts` lists one entry per schema version: the Dexie index changes plus pure per-record transforms per table. The same transforms upgrade the live database and old JSON backups, so the two can't drift apart. Settings' `schemaVersion` is stamped automatically. The last migration's version must equal the domain's `SCHEMA_VERSION` (a test checks this).
+- **Repositories** are the only way to read and write data. Every write goes through the domain validators. Writes that touch several tables run in one transaction, so links stay valid: a card's category must exist; a completion's card must exist; saving a routine sets `routineId` on exactly its cards; deleting a card removes its completions and unlinks it from routines and zone tasks; built-in and in-use categories can't be deleted.
+- **Seeding** adds the default settings and any missing built-in category on every open. It never overwrites anything.
+- **Backup checks:** a file must carry the app marker, a supported schema version (not newer than the app's), records with every field the factories create, records that pass the domain validators, unique ids and links that resolve. Errors are codes; the wording comes in the Phase 7 UI.
+
+**D-067 · 2026-12-03 · 2.5 · User** — Importing a backup **replaces** all stored data instead of merging it. A restore should put you back exactly where the backup was, including deletions, and that doesn't depend on device clocks agreeing. Syncing several devices belongs to the later sharing work, not to import. The import is all or nothing. Built-in categories missing from a backup are re-seeded. **For 7.3:** the import screen first offers to export the current data, then confirms that the import replaces all cards.

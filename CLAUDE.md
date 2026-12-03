@@ -79,7 +79,7 @@ Every part ships its tests in the same part. A part is not done without them.
 
 ## 9. Architecture rules
 
-- Stack: React 18 + TypeScript (strict) + Vite, vite-plugin-pwa, Zustand, Dexie, dnd-kit, Framer Motion, date-fns, rrule, Vitest, React Testing Library, Playwright. See DECISIONS for why. Adding a dependency is a decision: log it.
+- Stack: React 18 + TypeScript (strict) + Vite, vite-plugin-pwa, Zustand, Dexie, dnd-kit, Framer Motion, date-fns (not yet needed), Vitest, React Testing Library, Playwright. See DECISIONS for why (recurrence is our own engine instead of rrule, D-060). Adding a dependency is a decision: log it.
 - Layers: `src/domain/` (pure TS, no React/Dexie/DOM) → `src/data/` (Dexie repositories) → `src/state/` (stores) → `src/features/<feature>/` (screens) and `src/ui/` (design-system components).
 - All "now" comes from an injected clock, never `new Date()` directly in domain code.
 - Colors, category names and other configurable values come from settings and design tokens, never hard-coded in components.

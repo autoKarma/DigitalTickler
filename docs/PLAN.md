@@ -56,16 +56,18 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ### 2.2 Tab engine and the Days + Seasons mode
 - Mode = a tab-layout definition. Implement **Days+Seasons**: Sun–Sat (pink), Next week, This month, Next month, optional Jan–Dec, Spring/Summer/Fall/Winter (meteorological, N. hemisphere), Someday, Archive (purple).
 - Functions: `tabsForMode(mode, settings)`, `tabForDate(date, today, mode)`, `dateRangeForTab(tab, today)`, short abbreviations for tabs (used later on project cards).
+- There is **no "This week" tab** (D-052). Day tabs roll over the coming 7 days (D-054).
 - **WL:** 4.1, 6. **Tests:** boundary-heavy (week rollovers, month ends, Dec→Jan, season edges, configurable week start).
 
 ### 2.3 Recurrence engine
-- Wrap `rrule`: daily, every N days, weekly on chosen days, monthly by date or by nth weekday, yearly, with end conditions (never/until/count). Matches Google Calendar's options.
+- Own small engine on `LocalDate` (D-060; `rrule` dropped): daily, every N days, weekly on chosen days, monthly by date or by nth weekday, yearly, with end conditions (never/until/count). Matches Google Calendar's options.
 - `nextOccurrence(rule, after)`, default "start on" date, human-readable summary text.
 - **WL:** 7.7.2. **Tests:** DST, leap years, 31st-of-month, 5th-weekday cases.
 
 ### 2.4 Time advancement and filing rules
 - `rolloverDay(state, from, to)`: daily cards reappear, recurring cards move to their next occurrence, one-time cards stay put until acted on.
-- Missed days: allow back-fill up to 7 days. Beyond that, metrics are left blank (not misses) and missed one-time cards are refiled to This week (WL 8.8).
+- Missed days: allow back-fill up to 7 days. Beyond that, metrics are left blank (not misses) and missed one-time cards are refiled (WL 8.8).
+- **Settled (D-061–D-063):** undated cards are buckets moved only by the user or the review; missed and skipped one-time cards stay on Today; skips only come from user actions. WL 8.9.1 is dropped.
 - Weekly-review advancement rules (WL 8.9.1–5) as pure functions (UI comes in Phase 9).
 - Skip handling: daily → next day; recurring → next occurrence; one-time → stays pending a reschedule (WL 8.7).
 - **Tests:** table-driven scenarios over calendar boundaries.
@@ -74,6 +76,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - Dexie schema and repositories for all entities, migrations framework, seed of default categories and settings.
 - JSON export/import (full backup) with schema version check.
 - **Tests:** integration with fake-indexeddb: CRUD, migration from v1, export→import round-trip.
+- **Settled (D-066, D-067):** one migration list upgrades both the database and old backups; import replaces all data, all or nothing.
 
 ---
 
@@ -82,6 +85,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ### 3.1 App shell and first run
 - Routing (Today, Cards, Card box, Settings, Style guide). First-run mode chooser (Days+Seasons active, the other two shown as "coming soon").
 - Top bar: mini card box (top-left, reflects real counts and colors), This-week icon (empty vs filled).
+- ⏸ **Ask the user first (D-052):** with no This week tab, should the icon summarize the rest of this week's day tabs, or be dropped?
 - ⏸ **Pending design decision (D-045):** the This-week icon must look clearly different when empty and when it holds a few cards. Ask the user with concrete options (2–4 mock-ups) before building it.
 - Zustand stores wired to repositories.
 - **WL:** 4, 8.1. **Tests:** component and E2E for first run.
@@ -103,7 +107,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 3.5 Skips, rollover and catch-up UX
 - Immediate reschedule on skip (per the 2.4 rules; double-tap a recurring card's skip area for a one-off date). One-time cards can be dragged or dated. "Later" parks the card bottom-right.
-- First open of a new day: "reschedule yesterday's skips" prompt, otherwise they move to the top of This week.
+- First open of a new day: "reschedule yesterday's skips" prompt. Ones not rescheduled stay on Today (D-061). Catch-up list for the last 7 days from `rollover` (2.4).
 - Catch-up screen for unmarked days up to 1 week back.
 - **WL:** 8.7, 8.8. **Tests:** E2E with a mocked clock across days.
 - **🎯 Milestone:** E2E journey create → file → complete/skip → next day → catch-up passes. The app is usable daily.
@@ -175,7 +179,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **WL:** 7.10.
 
 ### 7.3 Settings
-- Category colors (tabs and cards), custom categories with color and default frequency, font size, cards per view, auto-condense, week start, review day, export/import backup UI.
+- Category colors (tabs and cards), custom categories with color and default frequency, font size, cards per view, auto-condense, week start, review day, export/import backup UI (import replaces everything; offer an export of the current data first, then confirm — D-067).
 - **WL:** 5.9, 8.1, 8.9.
 
 ---
@@ -199,14 +203,15 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ## Phase 9 — Weekly review and nudges · `phase-09-weekly-review`
 
 ### 9.1 Review trigger and selection
-- On the review day (Sunday by default), gather Next week, This month and the current season. Add next month and next season when the coming week overlaps them.
+- On the review day (Sunday by default), show the sections from `reviewSections` (2.4, D-062): Next week and This month every time; Next month and the coming month's season when a month starts in the coming week. A missed review is not made up later: only the current one is offered (D-063).
 - **WL:** 8.9.
 
 ### 9.2 Review screen
-- Sections per tab with a mini tab on the left (tap to collapse), alternating backgrounds, tab rail for dragging. On finish, apply the 2.4 advancement rules.
-- **WL:** 8.9.1–5.
+- Sections per tab with a mini tab on the left (tap to collapse), alternating backgrounds, tab rail for dragging. On finish, apply `finishReview` (2.4): skips for cards left in Next week, and in This month at the month's last review.
+- **WL:** 8.9.2–5 (8.9.1 dropped, D-061).
 
 ### 9.3 "Hard to start" nudge
+- ⏸ Confirm with the user: since D-062, leaving a card in Next week (or This month at month end) at a review records a skip, so "every third skip" may already cover "third stay in This week through a review".
 - After every third skip, or third stay in This week through a review, prompt: "This task looks hard to start. Want to break it into smaller tasks?" with options: no, just skip / make it a project / make it a series of tasks.
 - **WL:** 8.10.
 

@@ -4,7 +4,7 @@
  *
  * Colors come from the design tokens (D-037).
  */
-import { neutrals } from '../ui/tokens/palette.ts';
+import { neutrals } from '../ui/tokens/neutrals.ts';
 
 /** Manifest fields the app needs to be installable (shape matches vite-plugin-pwa's `manifest`). */
 export interface AppManifest {

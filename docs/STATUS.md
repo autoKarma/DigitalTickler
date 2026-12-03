@@ -3,19 +3,21 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 1 — Foundation
-- **Branch:** `phase-01-foundation`
-- **State:** Phase 1 complete (1.1–1.4). Phase 1 PR open, **awaiting human review and merge**.
+- **Phase:** 2 — Domain core
+- **Branch:** `phase-02-domain-core`
+- **State:** Phase 2 complete (2.1–2.5). Phase 2 PR open, **awaiting human review and merge**.
 
 ## Next up
-**Phase 2, Part 2.1 — Data model**, on a new branch `phase-02-domain-core` from `main`, after the Phase 1 PR is merged. Before then, check the PR's CI, its `pr-comment` job (first run) and, after merge, the first Pages deploy (see the 1.2 and 1.3 notes).
+**Phase 3, Part 3.1 — App shell and first run**, on a new branch `phase-03-mvp-today-view` from `main`, after the Phase 2 PR is merged. 3.1 starts with the This-week icon question (see below).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
-- ⏸ **This-week icon:** it must clearly differ when empty and when it holds a few cards. Ask with mock-ups before building it in 3.1.
+- ⏸ **This-week icon:** it must clearly differ when empty and when it holds a few cards. Ask with mock-ups before building it in 3.1. Since D-052 there is no This week tab: first ask whether the icon should summarize the rest of this week's day tabs, or be dropped.
 
 ## Open questions for the user
-_None right now._
+Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
+- **3.1:** the This-week icon (see Deferred design decisions).
+- **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
 
 ## Part checklist
 
@@ -29,11 +31,11 @@ _None right now._
 - [x] 1.4 Design system and style guide ✋ — 2026-12-02 (approved by the user; two design items deferred, D-045)
 
 ### Phase 2 — Domain core
-- [ ] 2.1 Data model
-- [ ] 2.2 Tab engine and Days+Seasons mode
-- [ ] 2.3 Recurrence engine
-- [ ] 2.4 Time advancement and filing rules
-- [ ] 2.5 Persistence
+- [x] 2.1 Data model — 2026-12-02
+- [x] 2.2 Tab engine and Days+Seasons mode — 2026-12-02
+- [x] 2.3 Recurrence engine — 2026-12-02
+- [x] 2.4 Time advancement and filing rules — 2026-12-03
+- [x] 2.5 Persistence — 2026-12-03
 
 ### Phase 3 — MVP: cards and the Today view
 - [ ] 3.1 App shell and first run
@@ -86,6 +88,84 @@ _None right now._
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-03 — Part 2.5
+- **Where:** `src/data/`, re-exported from `@data/index`.
+  - `schema.ts`: table names and `MIGRATIONS`, plus `upgradeFor(table, fromVersion)`.
+  - `db.ts`: `TicklerDb`, a Dexie database.
+  - `seed.ts`: `openDatabase(ctx, { name?, migrations?, dexie? })` opens, migrates and seeds; `seed()` can be re-run safely.
+  - `repositories.ts`: `createRepositories(db)` gives `settings`, `categories`, `cards`, `completions`, `routines`, `zones` and `meta` (`lastOpened`/`setLastOpened`).
+  - `validate.ts`: `recordProblems` and `InvalidRecordError`.
+  - `backup.ts`: `exportBackup`, `backupToJson`, `parseBackup` and `importBackup`.
+- **Errors:** repositories throw `InvalidRecordError` (domain problems) or `IntegrityError` (`unknownCategory`, `unknownCard`, `categoryInUse`, `builtInCategory`). `importBackup` never throws for a bad file; it returns `{ ok: false, error: { code, … } }` and changes nothing. The wording for these codes belongs in the UI.
+- **Schema changes:** add a `Migration` to `MIGRATIONS` (index changes plus per-record transforms), bump `SCHEMA_VERSION` in `@domain/model`, and add a test that migrates v1 data. The same transforms upgrade old backups.
+- **Import replaces everything (D-067).** In 7.3, offer an export of the current data first, then confirm.
+- **For 3.x:** open the database once at start-up with `openDatabase({ clock: systemClock, newId: randomIds() })` and hand the repositories to the stores. Save rollover results with `cards.saveMany` and `completions.saveMany`; each runs in its own transaction. After the rollover, call `meta.setLastOpened(today)`.
+- **Tests:** 53 new data tests on a real Dexie schema in fake-indexeddb. They cover create/read/update/delete for every table, links staying in step, seeding running once, a v1→v2 migration of both the database and a backup, an export→import round-trip giving identical data, and 20 kinds of bad backup files, each leaving the data unchanged. Data-layer line coverage is 100%.
+- **Phase 1 follow-ups, checked:** the `pr-comment` job posted its CI summary on PR #2 and updated it in place for later pushes. The first Pages deploy (run 46985030774) succeeded, and the `github-pages` deployment points at https://autokarma.github.io/DigitalTickler/. The container's proxy blocks `github.io`, so the live site was not opened from here; the user was asked to check it on a phone.
+
+### 2026-12-03 — Part 2.4
+- **Where:** `src/domain/advance/`, re-exported from `@domain/advance`.
+  - `placement.ts`: `placeCard(card, kind, today, layout)` and `advanceBucket(card, today)`.
+  - `actions.ts`: `completeCard`, `skipCard` and `fileCard` (also used to reschedule).
+  - `rollover.ts`: `rollover({cards, categories, records, lastOpened, today})` returns `{cards, records, catchUp}`, plus `answerCatchUp`.
+  - `review.ts`: `isReviewDay`, `reviewSections` and `finishReview`.
+  - `seasons.ts`: season occurrences.
+  - `testkit.ts`: shared test fixtures.
+- **Rules (user decisions D-061–D-063):**
+  - Undated cards are buckets. Only the user, the review, or the month rule moves them (Next month → This month on the 1st; month tabs → Next month → This month).
+  - Overdue, and skipped-but-not-rescheduled, one-time cards stay on Today (`needsReschedule`).
+  - Review: cards left in Next week get a skip, and so do cards left in This month at the month's last review. Seasons are shown at the review before the season starts and before each of its months. If a season ends with a card that was kept at one of those reviews, the card gets one skip.
+  - Skips never come from time passing. Unanswered days aren't stored: the last 7 days are offered as `catchUp`, and older ones stay blank.
+- **Model:** `Card.filedOn`, `needsReschedule`, `reviewKeptOn` (D-064). Recurring records are dated by the occurrence they were for. A recurring card whose schedule ends becomes `done`.
+- **For 2.5:** store `lastOpened` (the rollover needs it). Index records by `[cardId+date]`. `CompletionOutcome 'blank'` is currently unused (D-064); keep it in the schema.
+- **For 3.x:**
+  - Finishing a card should go through `fileCard`, so `filedOn` is set. Daily cards need `filedOn` too, for catch-up; set it when they're finished.
+  - The Today view uses `placeCard`.
+  - The first open of a day runs `rollover` and shows `catchUp` (3.5).
+- **Process note:** the 2.4 code was written before its tests, against the test-first rule. The tests were completed in the same part, with 100% statement coverage of `domain/advance`.
+
+### 2026-12-02 — Part 2.3
+- **Where:** `src/domain/recurrence/`, re-exported from `@domain/recurrence`. It is our own engine, not `rrule` (D-060), and needs no new dependency.
+- **API:**
+  - `nextOccurrence(rule, after, { inclusive })` returns `LocalDate | null`.
+  - `occursOn(rule, date)` checks a single day.
+  - `occurrencesBetween(rule, from, to)` lists both ends inclusive.
+  - `defaultStart(rule, today)` gives the "Start on" default (WL 7.7.2.5).
+  - `nthWeekdayOfMonth(...)` and `recurrenceSummary(rule)` (D-059).
+  - All of them throw `RangeError` on an invalid rule, so check it with `recurrenceProblems` first.
+- **Rules (D-058):** day 29/30/31 falls on the last day of shorter months; a missing 5th weekday skips the month; a yearly Feb 29 falls on Feb 28 in other years.
+- **Model change:** `RecurrenceRule.weekStart?` (optional). When the card editor (3.2) builds a rule, set it from `Settings.weekStartsOn`.
+- **Tests:** 52 new, plus one in the model. They cover a table per frequency, the end conditions, a rare pattern found decades away, a pattern that can never occur, the default start, the summaries, and a cross-check of 256 rules over 5 years against an independent day-by-day definition (about 0.5 s).
+- **For 2.4:** recurring cards move to `nextOccurrence(rule, today)` after a skip or completion. Use `tabLayout(today, settings).tabFor(date)` to file the result.
+
+### 2026-12-02 — Part 2.2
+- **Where:** `src/domain/tabs/`, re-exported from `@domain/tabs`.
+  - `dates.ts`: `LocalDate` arithmetic in UTC days, so daylight saving can't shift a day. Covers `addDays`, `addMonths` (the day is clamped to the month length), `daysBetween`, `weekdayOf`, `startOfWeek`, month bounds, `seasonOf` and `min`/`maxDate`. No new dependency.
+  - `daysSeasons.ts`: the mode. Its header comment states the date rules.
+  - `engine.ts`: works for any mode. `tabsForMode`, `findTab`, `tabForDate`, `dateRangeForTab`, and `tabLayout(today, settings)`, which computes the ranges once for filing many cards. `classic` and `broad` throw "not available yet" until Phase 10.
+- **Rules (user decisions D-052 to D-056):**
+  - There is no This week tab.
+  - Day tabs roll over today … today+6. Past dates go to today's tab.
+  - Next week is the rest of the next calendar week. Then This month (may be empty), then Next month.
+  - Later dates, up to the end of the 11th month after today's month, go to a month tab if those are on, otherwise a season tab. Past that: Someday.
+  - With month tabs on, season tabs get no dates. They hold cards filed there by hand.
+  - `Settings.showMonthTabs` stays `false` by default.
+- **Short names:** Sun…Sat, NxWk, ThisMo, NxMo, Jan…Dec, Spr, Sum, Fall, Win, Smdy, Arch.
+- **Tests:** 75. They cover:
+  - fixed tables for a normal week, year end, a next week that runs into next month, weeks starting Monday, a leap day, mid-winter, late fall, and daylight saving,
+  - a property check that, for every day of 2027–2028 as "today" and four settings combinations, each of the next 400 days falls in exactly one tab, and `tabFor` agrees. It runs as one test per settings combination, about 0.4 s each locally with coverage, with a 15 s limit for slower CI runners (the 5 s default timed out once in CI).
+- **For 2.4:** `tabLayout` covers dated cards only. Rules for cards filed by hand without a date, and for advancing tabs, belong to 2.4. Ask the D-052 questions first (see Open questions).
+
+### 2026-12-02 — Part 2.1
+- **Where:** `src/domain/model/`, one file per entity, re-exported from `@domain/model` (`index.ts`). 124 domain tests; `domain/model` coverage is 99.5%.
+- **Entities:** `Card` (+ `TextBlock`/`ChecklistItem` details), `Category`, `Tab` (shape only; the concrete tabs come from 2.2), `RecurrenceRule` (shape and validation only; the date engine is 2.3), `Routine`, `Zone` (+ `ZoneTask`), `CompletionRecord`, `Settings` (with `SCHEMA_VERSION = 1`), and the `MetricsSettings`/`MetricsOverride` pair with `resolveMetricsSettings`.
+- **Dates:** `LocalDate` (`YYYY-MM-DD`, D-046). `toLocalDate(instant)` uses the local calendar day; `compareLocalDates`, `isLeapYear`, `daysInMonth` are there for 2.2–2.4.
+- **Factories** take a `ModelContext` (`clock`, `newId`; D-051): `createCard`, `textBlock`, `checklistItem`, `defaultCategories`, `createCustomCategory`, `createRoutine`, `createZone`, `zoneTask`, `createCompletion`, `defaultSettings`. `touch(entity, clock)` bumps `updatedAt`.
+- **Validation** returns problem lists (D-047): `finishProblems`/`canFinish`/`finishCard` (the WL rules for finishing a card), plus integrity checks `cardProblems`, `categoryProblems`, `recurrenceProblems`, `routineProblems`, `zoneProblems`, `completionProblems`, `settingsProblems`, `metricsOverrideProblems`. A category's behavior comes from `kindOf(categoryId, categories)`.
+- **Card lifecycle** (D-048): `draft` → `active` → `done`/`archived`; daily and recurring outcomes are `CompletionRecord`s.
+- **UI tokens:** category/tab-color ids now come from the domain; `neutrals` moved to `src/ui/tokens/neutrals.ts` (D-050). No visible change (E2E green).
+- **For 2.2:** define the concrete `TabId`s per mode, and use `Settings.weekStartsOn` and `showMonthTabs`. `Tab.abbreviation` is there for the project-card subtask labels.
 
 ### 2026-12-02 — Part 1.4 (approved)
 - **Tokens:**

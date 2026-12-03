@@ -4,11 +4,11 @@
  * chosen color in Settings works the same way.
  */
 
-export const BUILT_IN_CATEGORY_IDS = ['daily', 'recurring', 'oneTime', 'idea', 'project'] as const;
-export type BuiltInCategoryId = (typeof BUILT_IN_CATEGORY_IDS)[number];
+import type { BuiltInCategoryId, TabColorId } from '@domain/model';
 
-export const TAB_COLOR_IDS = ['day', 'future', 'archive'] as const;
-export type TabColorId = (typeof TAB_COLOR_IDS)[number];
+// The id lists are defined once, in the domain model.
+export { BUILT_IN_CATEGORY_IDS, TAB_COLOR_IDS } from '@domain/model';
+export type { BuiltInCategoryId, TabColorId } from '@domain/model';
 
 /** Card colors by category. */
 export const defaultCategoryColors: Record<BuiltInCategoryId, string> = {
@@ -26,24 +26,6 @@ export const defaultTabColors: Record<TabColorId, string> = {
   archive: '#ddd0f1', // purple: archive
 };
 
-/** Non-category colors. */
-export const neutrals = {
-  /** The "table" the cards lie on. */
-  table: '#efebe3',
-  /** Raised surfaces that are not cards (sheets, toasts). */
-  surface: '#fffdf8',
-  ink: '#2e2a30',
-  inkMuted: '#6a6370',
-  line: '#d8d1c4',
-  /** Metrics: a skipped day (WL 7.5: light, unobtrusive gray). */
-  skip: '#d7d6db',
-  /** Metrics: a day with no record yet. */
-  blank: 'transparent',
-  focus: '#3b6fd8',
-  danger: '#b3261e',
-  /** The miniature card box (kraft cardboard). */
-  box: '#d2b78f',
-  boxShade: '#b89a6e',
-} as const;
-
-export type NeutralId = keyof typeof neutrals;
+// Neutrals live in their own file so the Vite config can load them (via pwa-config)
+// without pulling in the domain model.
+export { neutrals, type NeutralId } from './neutrals';
