@@ -3,7 +3,8 @@ import type { Card } from '../model/card';
 import { createCompletion, type CompletionRecord } from '../model/completion';
 import type { LocalDate } from '../model/localDate';
 import type { RecurrenceRule } from '../model/recurrence';
-import { answerCatchUp, CATCH_UP_DAYS, rollover } from './rollover';
+import { CATCH_UP_DAYS } from './catchUp';
+import { rollover } from './rollover';
 import { seasonEndingIn, seasonsEndedBetween } from './seasons';
 import { active, CATEGORIES, d, testCtx } from './testkit';
 
@@ -103,16 +104,6 @@ describe('rollover: catch-up (WL 8.8)', () => {
       filedOn: d('2026-11-01'),
     });
     expect(run([card], d('2026-12-01'), d('2026-12-03')).cards[0]?.status).toBe('done');
-  });
-
-  it('answering a catch-up item records that day', () => {
-    expect(
-      answerCatchUp({ cardId: 'c', date: d('2026-12-05') }, 'skipped', testCtx()),
-    ).toMatchObject({
-      cardId: 'c',
-      date: '2026-12-05',
-      outcome: 'skipped',
-    });
   });
 });
 

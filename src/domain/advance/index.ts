@@ -1,5 +1,6 @@
 /** Time advancement, filing, actions and review rules. Import as `@domain/advance`. */
 export * from './actions';
+export * from './catchUp';
 export * from './placement';
 export * from './review';
 export * from './rollover';
