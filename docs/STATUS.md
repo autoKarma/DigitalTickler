@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 2 — Domain core
 - **Branch:** `phase-02-domain-core`
-- **State:** 2.1, 2.2 and 2.3 done. Phase 1 was merged into `main` (autoKarma/DigitalTickler#2).
+- **State:** 2.1–2.4 done; 2.5 (Persistence) is the last part of Phase 2. Phase 1 was merged into `main` (autoKarma/DigitalTickler#2).
 
 ## Next up
-**Phase 2, Part 2.4 — Time advancement and filing rules**, continuing on `phase-02-domain-core`. Ask the D-052 questions first (see Open questions). Still unverified from Phase 1: the `pr-comment` job's first run and the first Pages deploy (see the 1.2 and 1.3 notes).
+**Phase 2, Part 2.5 — Persistence**, continuing on `phase-02-domain-core`. It is the last part of Phase 2: open the Phase 2 PR when it is done. Still unverified from Phase 1: the `pr-comment` job's first run and the first Pages deploy (see the 1.2 and 1.3 notes).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -16,10 +16,8 @@
 
 ## Open questions for the user
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
-- **2.4:** where missed one-time cards are refiled after more than a week away (WL 8.8); where undated cards in Next week / This month go when the review advances them (WL 8.9.2–3); what WL 8.9.1 ("this week stuff stays in this week") means now.
 - **3.1:** the This-week icon (see Deferred design decisions).
-- **3.5:** where skipped cards go when not rescheduled on the next day's first open (WL 8.7).
-- **9.3:** what replaces "third stay in This week through a review" (WL 8.10).
+- **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
 
 ## Part checklist
 
@@ -36,7 +34,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 2.1 Data model — 2026-12-02
 - [x] 2.2 Tab engine and Days+Seasons mode — 2026-12-02
 - [x] 2.3 Recurrence engine — 2026-12-02
-- [ ] 2.4 Time advancement and filing rules
+- [x] 2.4 Time advancement and filing rules — 2026-12-03
 - [ ] 2.5 Persistence
 
 ### Phase 3 — MVP: cards and the Today view
@@ -90,6 +88,27 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-03 — Part 2.4
+- **Where:** `src/domain/advance/`, re-exported from `@domain/advance`.
+  - `placement.ts`: `placeCard(card, kind, today, layout)` and `advanceBucket(card, today)`.
+  - `actions.ts`: `completeCard`, `skipCard` and `fileCard` (also used to reschedule).
+  - `rollover.ts`: `rollover({cards, categories, records, lastOpened, today})` returns `{cards, records, catchUp}`, plus `answerCatchUp`.
+  - `review.ts`: `isReviewDay`, `reviewSections` and `finishReview`.
+  - `seasons.ts`: season occurrences.
+  - `testkit.ts`: shared test fixtures.
+- **Rules (user decisions D-061–D-063):**
+  - Undated cards are buckets. Only the user, the review, or the month rule moves them (Next month → This month on the 1st; month tabs → Next month → This month).
+  - Overdue, and skipped-but-not-rescheduled, one-time cards stay on Today (`needsReschedule`).
+  - Review: cards left in Next week get a skip, and so do cards left in This month at the month's last review. Seasons are shown at the review before the season starts and before each of its months. If a season ends with a card that was kept at one of those reviews, the card gets one skip.
+  - Skips never come from time passing. Unanswered days aren't stored: the last 7 days are offered as `catchUp`, and older ones stay blank.
+- **Model:** `Card.filedOn`, `needsReschedule`, `reviewKeptOn` (D-064). Recurring records are dated by the occurrence they were for. A recurring card whose schedule ends becomes `done`.
+- **For 2.5:** store `lastOpened` (the rollover needs it). Index records by `[cardId+date]`. `CompletionOutcome 'blank'` is currently unused (D-064); keep it in the schema.
+- **For 3.x:**
+  - Finishing a card should go through `fileCard`, so `filedOn` is set. Daily cards need `filedOn` too, for catch-up; set it when they're finished.
+  - The Today view uses `placeCard`.
+  - The first open of a day runs `rollover` and shows `catchUp` (3.5).
+- **Process note:** the 2.4 code was written before its tests, against the test-first rule. The tests were completed in the same part, with 100% statement coverage of `domain/advance`.
 
 ### 2026-12-02 — Part 2.3
 - **Where:** `src/domain/recurrence/`, re-exported from `@domain/recurrence`. It is our own engine, not `rrule` (D-060), and needs no new dependency.

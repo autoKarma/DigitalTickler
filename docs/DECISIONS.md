@@ -187,3 +187,24 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Testing:** a cross-check compares 256 rules over 5 years with an independent day-by-day definition.
 
 *`rrule` works on JS `Date`s, where calendar-only dates are a known source of off-by-one-day bugs across time zones and DST. Its English summaries don't match D-059. And it is about 690 kB unpacked for options that fit in about 150 lines here. `date-fns` also isn't needed yet. CLAUDE.md's stack line was updated.*
+
+**D-061 · 2026-12-03 · 2.4 · user** — One-time cards whose date passes without an outcome stay on Today until completed, skipped or moved. That includes absences of more than a week (WL 8.8). A skipped one-time card that isn't rescheduled at the next day's prompt also stays on Today (WL 8.7). WL 8.9.1 ("this week stuff stays in this week, marked skipped") is dropped: day-tab cards are handled day by day.
+
+**D-062 · 2026-12-03 · 2.4 · user** — Undated cards are **buckets**: they stay in the tab they were filed in. Most cards will have no date, and scheduling should stay fast, not detailed.
+- **Next week:** shown at every weekly review. Cards left there get a skip and stay.
+- **This month:** shown at every review. At the month's last review, cards left there get a skip and stay. This month then means the new month.
+- **Next month:** cards move to This month on the 1st (WL 8.9.4). Month-tab cards move to Next month a month ahead, then to This month.
+- **Seasons:** cards stay until moved by hand. They are shown at the last review before the season starts and at the last review before each of its months (technically: the review whose coming 7 days contain that first-of-month). If the whole season passes with the card still there, it gets one skip.
+- Dated cards still move by date (D-054).
+
+**D-063 · 2026-12-03 · 2.4 · user** — **No skips from time passing.** A person who doesn't open the app for days must not come back to a pile of skips.
+- Skips come only from user actions: tapping skip, or finishing a review and leaving a card in a skipping section. That's at most one skip per card per review.
+- Missed reviews give nothing, and only the current review is offered.
+- The season skip needs the card to have been kept at a review during that season.
+- Daily and recurring days that pass unanswered are offered for catch-up for 7 days, then stay blank.
+
+**D-064 · 2026-12-03 · 2.4 · Claude** — Technical details of time advancement:
+- **New card fields:** `filedOn` (the filing day, for bucket rules and catch-up limits), `needsReschedule` and `reviewKeptOn`.
+- **Unanswered days aren't stored:** "blank" is simply the absence of a record, which avoids writing thousands of placeholder records after a long absence. The `'blank'` outcome stays in the model but is unused for now.
+- **Recurring records** are dated by the occurrence they were for, so catch-up matches them. A recurring card whose schedule has ended becomes `done`.
+- **The rollover** is a pure function of the last-opened day and today, so repeated runs over contiguous intervals never count a season twice.
