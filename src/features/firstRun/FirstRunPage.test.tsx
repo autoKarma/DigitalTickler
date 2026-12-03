@@ -26,6 +26,7 @@ describe('FirstRunPage', () => {
       expect.stringMatching(/^Classic tickler\(most detailed\)/),
     ]);
     expect(screen.getByText(/run from the simplest to the most detailed/)).toBeVisible();
+    expect(screen.getByText('You can always switch later.')).toBeVisible();
   });
 
   it('shows a sample box for each layout with 3, 15 and 43 dividers', () => {

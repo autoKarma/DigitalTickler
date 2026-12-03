@@ -16,7 +16,7 @@
 
 ## Open questions for the user
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
-- **10.2:** tabs are Daily yellow, Weekly blue, Monthly warm white (D-072), which needs extra tab colors.
+- **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
 - **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
 
 ## Part checklist

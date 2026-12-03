@@ -32,10 +32,11 @@ export function FirstRunPage({ onChoose }: FirstRunPageProps) {
       <h1>Welcome to Digital Tickler</h1>
       <p className={styles.lede}>
         Choose how your card box is organized. The layouts run from the simplest to the most
-        detailed. You can switch to another layout later.
+        detailed.
       </p>
       <fieldset className={styles.options}>
         <legend className={styles.legend}>Card box layout</legend>
+        <p className={styles.hint}>You can always switch later.</p>
         {MODE_OPTIONS.map((option) => (
           <label
             key={option.id}

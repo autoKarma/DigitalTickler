@@ -19,11 +19,11 @@ function divider(id: string, label: string, colorId: TabColorId | CategoryId): C
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
-/** Daily yellow (the Idea card color), Weekly blue (future tab), Monthly warm white (the One-time card color); D-072. */
+/** Daily pink (day tab), Weekly warm white (the One-time card color), Monthly blue (future tab); D-072. */
 const BROAD_TABS = [
-  divider('daily', 'Daily', 'idea'),
-  divider('weekly', 'Weekly', 'future'),
-  divider('monthly', 'Monthly', 'oneTime'),
+  divider('daily', 'Daily', 'day'),
+  divider('weekly', 'Weekly', 'oneTime'),
+  divider('monthly', 'Monthly', 'future'),
 ];
 
 /** The real Days + Seasons tabs with the default settings, without Archive. */
