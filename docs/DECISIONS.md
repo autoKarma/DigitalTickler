@@ -324,5 +324,13 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **A missed one-time card's Skip half opens the folder menu** ✱, as on Today. Filing it somewhere later takes it off Today and records the skip on the day it was due.
 - **The same-card hint is an "Also on Today" tag** ✱, in the same dashed style as Today's "Due Thu, Dec 3".
 - **The catch-up screen has its own table color** (asked for by the user), so it's clear that this is something different. *Claude's choice:* a soft, cool blue-grey, `neutrals.tablePast` `#e4e9ef` (Today's table is the warm `#efebe3`). Ink contrast stays well above 7:1.
-- *Claude's choices within this:* catch-up leaves no gaps (there's nothing to condense), offers no drag, and has no double tap (a past day's skip has no one-off date to pick). Store: `answerCatchUp` and the new `refileFromCatchUp` return a `CatchUpChange`, which `undoCatchUp` reverses. Domain: `catchUpRefile`. UI: `useTableTone` sets `data-table` on `<html>`. `TodayCard` has a general `tag`, and `CompletedPile` has an `inline` mode.
+- *Claude's choices within this:* catch-up leaves no gaps (there's nothing to condense). (No drag and no double tap at first; both added in D-087.) Store: `answerCatchUp` and the new `refileFromCatchUp` (now `moveFromCatchUp`, D-087) return a `CatchUpChange`, which `undoCatchUp` reverses. Domain: `catchUpRefile`. UI: `useTableTone` sets `data-table` on `<html>`. `TodayCard` has a general `tag`, and `CompletedPile` has an `inline` mode.
+
+**D-087 · 2026-12-03 · 3.5 · user** — **Catch-up cards can be dragged, and double taps work there too**, so habits learned on Today carry over (*"It is so much more intuitive to drag a one time card to the new folder … If the user is in the habit of double tapping … the behavior should persist on this screen."*).
+- **Hold a catch-up card to drag it** to the slide-out folders, as on Today. A drop counts as a skip *for that past day*, by type:
+  - one-time: filed in that folder, so it leaves Today too;
+  - daily: that day is skipped, whichever folder it lands on. The menu reads "Skip “Stretch” on Fri, Dec 4" and "Drop it on any folder. It carries on as usual.";
+  - recurring: the missed occurrence is skipped and done on the folder's first day (or the date) instead. The schedule carries on from there, as when dragging on Today.
+- **Double-tap a recurring card's Skip half** to open the folders with "Pick a date…", as on Today. A single tap still skips that day.
+- *Claude's choices within this:* the same sensors, hold delay, drag overlay and click-after-drag guard as Today, now shared (`Draggable`, `useDragClickGuard` in `src/features/today/`). Drag ids are `cardId|date`, since a daily card can be on several days. The domain is `catchUpMove`, which replaces `catchUpRefile` and reuses `moveFromToday` with the skip dated on the past day. The store action is `moveFromCatchUp`. `FolderMenu` takes an optional `pastDay`.
 
