@@ -19,8 +19,11 @@ export interface TodayCardProps {
    * single tap waits a moment to see whether a second one follows before it skips.
    */
   onSkipTwice?: (() => void) | undefined;
-  /** "Due Tue, Dec 1": an overdue one-time card (it is also in catch-up, D-084). */
-  dueLabel?: string | undefined;
+  /**
+   * A small tag on the card: "Due Tue, Dec 1" for an overdue one-time card on Today, "Also
+   * on Today" for the same card in catch-up (D-084, D-086).
+   */
+  tag?: string | undefined;
   disabled?: boolean;
 }
 
@@ -44,7 +47,7 @@ export function TodayCard({
   onSkip,
   onEdit,
   onSkipTwice,
-  dueLabel,
+  tag,
   disabled = false,
 }: TodayCardProps) {
   const opens = opensInstead(kind);
@@ -108,7 +111,7 @@ export function TodayCard({
         </>
       }
     >
-      {dueLabel !== undefined && <p className={styles.due}>{dueLabel}</p>}
+      {tag !== undefined && <p className={styles.tag}>{tag}</p>}
     </IndexCard>
   );
 }

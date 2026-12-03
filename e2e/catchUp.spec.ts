@@ -64,17 +64,22 @@ test('🎯 create → file → complete/skip → next day → catch-up', async (
   await expect(page.getByRole('heading', { level: 1, name: 'Catch up' })).toBeVisible();
   const friday = page.getByRole('region', { name: 'Yesterday · Friday, December 4' });
   const thursday = page.getByRole('region', { name: 'Thursday, December 3' });
-  await expect(friday.getByRole('listitem')).toHaveCount(2);
+  await expect(friday.getByRole('article')).toHaveCount(2);
   // Thursday: the two daily cards were answered on the day; only Call mom is missing.
-  await expect(thursday.getByRole('listitem')).toHaveCount(1);
-  await expect(thursday.getByText('Same card as on Today')).toBeVisible();
+  await expect(thursday.getByRole('article')).toHaveCount(1);
+  await expect(thursday.getByText('Also on Today')).toBeVisible();
+  // A different table color says these are past days.
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
+    .toBe('rgb(228, 233, 239)');
   await captureScreen(page, testInfo, 'catch-up');
 
-  const bed = friday.getByRole('listitem').filter({ hasText: 'Make the bed' });
-  await bed.getByRole('button', { name: 'Done' }).click();
-  await expect(bed.getByRole('button', { name: 'Done' })).toHaveAttribute('aria-pressed', 'true');
-  await thursday.getByRole('button', { name: 'Done that day' }).click();
-  await expect(thursday.getByText('Done, and off Today')).toBeVisible();
+  // The same taps as on Today: left half done, right half skip.
+  await friday.getByRole('button', { name: 'Done: Make the bed' }).click();
+  await expect(page.getByText('Done: “Make the bed” · Fri, Dec 4')).toBeVisible();
+  await expect(friday.getByRole('region', { name: /^Done/ })).toContainText('1 done');
+  await thursday.getByRole('button', { name: 'Done: Call mom' }).click();
+  await expect(thursday.getByText('All marked.')).toBeVisible();
   await captureScreen(page, testInfo, 'catch-up-marked');
 
   // Stretch on Friday is left unmarked: it stays blank.
@@ -82,6 +87,9 @@ test('🎯 create → file → complete/skip → next day → catch-up', async (
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
   await expect(page.getByText('Unmarked days left blank')).toBeVisible();
   await expect(banner(page)).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
+    .toBe('rgb(239, 235, 227)');
   await expect(onTable(page, 'Call mom')).toHaveCount(0);
   await expect(onTable(page, 'Make the bed')).toBeVisible();
   await expect(onTable(page, 'Stretch')).toBeVisible();
@@ -93,6 +101,26 @@ test('🎯 create → file → complete/skip → next day → catch-up', async (
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     'Yesterday · Saturday, December 5',
   ]);
+  // Marking every card closes catch-up.
+  await page.getByRole('button', { name: 'Skip: Make the bed' }).click();
+  await page.getByRole('button', { name: 'Done: Stretch' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(banner(page)).toHaveCount(0);
+});
+
+test('a missed one-time card skipped in catch-up is refiled, as on Today', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(THURSDAY));
+  await page.goto('/');
+  await finishFirstRun(page);
+  await addCard(page, 'One-time', 'Call mom');
+  await openOn(page, '2026-12-05T08:00:00');
+  await banner(page).getByRole('link', { name: 'Catch up' }).click();
+  await page.getByRole('button', { name: 'Skip: Call mom' }).click();
+  const menu = page.getByRole('dialog', { name: 'Skip “Call mom” to…' });
+  await menu.getByRole('button', { name: 'File in Next week' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(page.getByText('Skipped “Call mom” → Next week')).toBeVisible();
+  await expect(onTable(page, 'Call mom')).toHaveCount(0);
 });
 
 test('Leave blank on the banner, with Undo', async ({ page }) => {

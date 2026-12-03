@@ -108,6 +108,12 @@
   rotate: calc((var(--pile-index) - 2) * 2deg);
 }
 
+/* In catch-up, each day keeps its own pile, at the end of its section (D-086). */
+.pile[data-inline] {
+  position: static;
+  margin-top: var(--space-3);
+}
+
 .pileCount {
   margin: 0;
   padding: 2px var(--space-2);
@@ -273,8 +279,8 @@
   }
 }
 
-/* "Due Tue, Dec 1" on an overdue one-time card (D-084). */
-.due {
+/* "Due Tue, Dec 1" / "Also on Today" on a card (D-084, D-086). */
+.tag {
   display: inline-block;
   padding: 0.1em 0.5em;
   border: 1px dashed currentcolor;

@@ -1,4 +1,4 @@
-/* The catch-up screen (part 3.5): past days, newest first, with a row per card. */
+/* The catch-up screen (part 3.5, D-086): past days laid out like Today, one per section. */
 
 .day {
   display: grid;
@@ -10,68 +10,26 @@
   font-size: var(--text-lg);
 }
 
-.rows {
-  display: grid;
-  gap: var(--space-2);
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-}
-
-.what {
-  display: grid;
-  gap: var(--space-1);
+.slotCard {
+  display: flex;
+  flex: 1;
   min-width: 0;
 }
 
-.title {
-  overflow-wrap: anywhere;
-}
-
-.same {
+.allMarked {
   font-size: var(--text-sm);
-  color: var(--color-ink-muted);
-}
-
-.answers {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-@media (min-width: 560px) {
-  .row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .answers {
-    grid-column: auto;
-  }
 }
 
 .footer {
   display: grid;
   justify-items: start;
   gap: var(--space-3);
-  padding-bottom: var(--space-6);
+  /* Room for the Undo toast at the bottom of the screen, so Finish stays tappable. */
+  padding-bottom: calc(var(--space-6) + 112px);
 }
 
 .hint {
   font-size: var(--text-sm);
-  color: var(--color-ink-muted);
 }
 
 .nothing {

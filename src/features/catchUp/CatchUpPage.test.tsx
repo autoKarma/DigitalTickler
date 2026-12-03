@@ -27,89 +27,148 @@ async function setup(cards: Partial<CardInput>[], lastOpened = '2026-11-30') {
   await repos.meta.setLastOpened(d(lastOpened));
   await repos.meta.setCatchUpFrom(d(lastOpened));
   await store.getState().load();
-  render(
+  window.location.hash = '#/catch-up';
+  const view = render(
     <StoreProvider store={store}>
       <CatchUpPage />
       <StoreToast />
     </StoreProvider>,
   );
-  return { store, repos };
+  return { store, repos, view };
 }
 
 const day = (name: string | RegExp) => screen.getByRole('region', { name });
-const pressed = (button: HTMLElement) => button.getAttribute('aria-pressed');
+const cardsIn = (section: HTMLElement) =>
+  within(section)
+    .queryAllByRole('article')
+    .map((card) => within(card).getByRole('heading').textContent);
 
-describe('CatchUpPage (WL 8.8; D-084)', () => {
-  it('lists past days newest first, yesterday named, with each card', async () => {
+describe('CatchUpPage (WL 8.8; D-084, D-086)', () => {
+  it('lays past days out like Today, newest first, yesterday named', async () => {
     await setup([
       { title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-01') },
       { title: 'Pay rent', dueDate: d('2026-11-30') },
     ]);
     expect(screen.getByRole('heading', { level: 1, name: 'Catch up' })).toBeVisible();
-    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual([
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Yesterday · Wednesday, December 2',
       'Tuesday, December 1',
       'Monday, November 30',
     ]);
-    expect(within(day('Monday, November 30')).getAllByText('Pay rent')[0]).toBeVisible();
-    expect(within(day('Tuesday, December 1')).getAllByText('Make the bed')[0]).toBeVisible();
+    expect(cardsIn(day('Monday, November 30'))).toEqual(['Pay rent']);
+    expect(cardsIn(day('Tuesday, December 1'))).toEqual(['Make the bed']);
+    // The same tap halves as on Today.
+    expect(
+      within(day('Tuesday, December 1')).getByRole('button', { name: 'Done: Make the bed' }),
+    ).toBeVisible();
   });
 
-  it('marks a daily card done or skipped on a past day; tapping again clears it', async () => {
-    const { repos } = await setup([
-      { title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-02') },
-    ]);
-    const row = within(day(/^Yesterday/));
-    const done = row.getByRole('button', { name: 'Done' });
-    const skipped = row.getByRole('button', { name: 'Skipped' });
-    expect(pressed(done)).toBe('false');
+  it('lays the screen on a differently colored table', async () => {
+    const { view } = await setup([{ categoryId: 'daily', filedOn: d('2026-12-02') }]);
+    expect(document.documentElement.dataset.table).toBe('past');
+    view.unmount();
+    expect(document.documentElement.dataset.table).toBeUndefined();
+  });
 
-    await userEvent.click(done);
+  it('left half: done that day, into the day’s pile, with Undo', async () => {
+    const { repos } = await setup([
+      { title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-01') },
+    ]);
+    const tuesday = day('Tuesday, December 1');
+    await userEvent.click(within(tuesday).getByRole('button', { name: 'Done: Make the bed' }));
     await waitFor(() => {
-      expect(pressed(done)).toBe('true');
+      expect(cardsIn(tuesday)).toEqual([]);
     });
-    expect((await repos.completions.forCardOn('c0', d('2026-12-02')))[0]?.outcome).toBe(
+    expect(within(tuesday).getByText('All marked.')).toBeVisible();
+    const pile = within(tuesday).getByRole('region', { name: 'Done Tuesday, December 1' });
+    expect(within(pile).getByText('1 done')).toBeVisible();
+    expect((await repos.completions.forCardOn('c0', d('2026-12-01')))[0]?.outcome).toBe(
       'completed',
     );
-    expect(screen.getByText('All marked.')).toBeVisible();
-
-    await userEvent.click(skipped);
     await waitFor(() => {
-      expect(pressed(skipped)).toBe('true');
+      expect(screen.getByText('Done: “Make the bed” · Tue, Dec 1')).toBeVisible();
     });
-    expect(pressed(done)).toBe('false');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(cardsIn(tuesday)).toEqual(['Make the bed']);
+    });
+    expect(await repos.completions.forCardOn('c0', d('2026-12-01'))).toEqual([]);
+  });
+
+  it('right half: skipped that day; the card leaves', async () => {
+    const { repos } = await setup([
+      { title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-01') },
+    ]);
+    const yesterday = day(/^Yesterday/);
+    await userEvent.click(within(yesterday).getByRole('button', { name: 'Skip: Make the bed' }));
+    await waitFor(() => {
+      expect(cardsIn(yesterday)).toEqual([]);
+    });
+    expect(within(yesterday).queryByRole('region')).toBeNull();
     expect(
       (await repos.completions.forCardOn('c0', d('2026-12-02'))).map((r) => r.outcome),
     ).toEqual(['skipped']);
-
-    await userEvent.click(skipped);
-    await waitFor(() => {
-      expect(pressed(skipped)).toBe('false');
-    });
-    expect(await repos.completions.forCardOn('c0', d('2026-12-02'))).toEqual([]);
   });
 
-  it('a missed one-time card is the same card as on Today; Done that day finishes it', async () => {
-    const { repos } = await setup([{ title: 'Pay rent', dueDate: d('2026-12-01') }]);
-    const row = within(day('Tuesday, December 1'));
-    expect(row.getByText('Same card as on Today')).toBeVisible();
-    expect(row.queryByRole('button', { name: 'Skipped' })).toBeNull();
-    await userEvent.click(row.getByRole('button', { name: 'Done that day' }));
-    await waitFor(() => {
-      expect(row.getByText('Done, and off Today')).toBeVisible();
+  it('a missed one-time card says "Also on Today"; Done finishes it there too', async () => {
+    const { repos } = await setup([
+      { title: 'Pay rent', dueDate: d('2026-12-01') },
+      { title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-02') },
+    ]);
+    const card = within(day('Tuesday, December 1')).getByRole('article', { name: 'Pay rent' });
+    expect(within(card).getByText('Also on Today')).toBeVisible();
+    await userEvent.click(within(card).getByRole('button', { name: 'Done: Pay rent' }));
+    await waitFor(async () => {
+      expect((await repos.cards.get('c0'))?.status).toBe('done');
     });
-    expect((await repos.cards.get('c0'))?.status).toBe('done');
-    // Still listed, so it can be taken back.
-    await userEvent.click(row.getByRole('button', { name: 'Done that day' }));
+  });
+
+  it('its Skip half opens the folders, as on Today, and refiles it', async () => {
+    const { repos } = await setup([
+      { title: 'Pay rent', dueDate: d('2026-12-01') },
+      { title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-02') },
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Skip: Pay rent' }));
+    const menu = await screen.findByRole('dialog', { name: 'Skip “Pay rent” to…' });
+    await userEvent.click(within(menu).getByRole('button', { name: 'File in Next week' }));
     await waitFor(() => {
-      expect(row.getByText('Same card as on Today')).toBeVisible();
+      expect(screen.getByText('Skipped “Pay rent” → Next week')).toBeVisible();
     });
-    expect((await repos.cards.get('c0'))?.status).toBe('active');
+    expect(await repos.cards.get('c0')).toMatchObject({ tabId: 'nextWeek', dueDate: null });
+    expect(await repos.completions.forCard('c0')).toMatchObject([
+      { date: '2026-12-01', outcome: 'skipped' },
+    ]);
+  });
+
+  it('“Keep it for today” closes the folders and leaves the card', async () => {
+    await setup([
+      { title: 'Pay rent', dueDate: d('2026-12-01') },
+      { title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-02') },
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Skip: Pay rent' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep it for today' }));
+    await waitFor(() => {
+      expect(cardsIn(day('Tuesday, December 1'))).toEqual(['Pay rent']);
+    });
+  });
+
+  it('the pencil edits the card', async () => {
+    await setup([{ title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-02') }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Make the bed' }));
+    expect(window.location.hash).toBe('#/card/c0');
+  });
+
+  it('goes back to Today once every card is marked', async () => {
+    await setup([{ title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-02') }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Done: Make the bed' }));
+    await waitFor(() => {
+      expect(window.location.hash).toBe('#/');
+    });
+    expect(screen.queryByText('Unmarked days left blank')).toBeNull();
   });
 
   it('Finish leaves the rest blank, goes to Today, and offers Undo', async () => {
-    window.location.hash = '#/catch-up';
     const { repos, store } = await setup([
       { title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-02') },
     ]);
@@ -131,19 +190,6 @@ describe('CatchUpPage (WL 8.8; D-084)', () => {
     await waitFor(() => {
       expect(store.getState().catchUpFrom).toBe('2026-11-30');
     });
-  });
-
-  it('Finish with everything marked shows no toast', async () => {
-    await setup([{ title: 'Make the bed', categoryId: 'daily', filedOn: d('2026-12-02') }]);
-    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
-    await waitFor(() => {
-      expect(screen.getByText('All marked.')).toBeVisible();
-    });
-    await userEvent.click(screen.getByRole('button', { name: 'Finish' }));
-    await waitFor(() => {
-      expect(window.location.hash).toBe('#/');
-    });
-    expect(screen.queryByText('Unmarked days left blank')).toBeNull();
   });
 
   it('says when there is nothing to catch up on', async () => {

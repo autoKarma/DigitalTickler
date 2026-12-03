@@ -231,7 +231,7 @@ export default function TodayPage() {
                                   }
                                 : undefined
                             }
-                            dueLabel={dueLabel(card)}
+                            tag={dueLabel(card)}
                           />
                         </Draggable>
                       </MotionCard>
