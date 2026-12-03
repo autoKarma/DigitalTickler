@@ -46,3 +46,13 @@ export function themeSettings(settings: Settings, categories: readonly Category[
   }
   return { categoryColors, tabColors: settings.tabColors, handwriting: settings.handwriting };
 }
+
+/** The card the user was last writing, to pick up where they left off. */
+export function latestDraft(cards: readonly Card[]): Card | undefined {
+  return cards
+    .filter((c) => c.status === 'draft')
+    .reduce<Card | undefined>(
+      (latest, c) => (!latest || c.updatedAt > latest.updatedAt ? c : latest),
+      undefined,
+    );
+}

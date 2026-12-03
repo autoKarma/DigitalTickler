@@ -10,7 +10,7 @@ import {
   type Settings,
 } from '@domain/model';
 import { testCtx } from '../test/db';
-import { boxSections, themeSettings } from './selectors';
+import { boxSections, latestDraft, themeSettings } from './selectors';
 
 const ctx = testCtx();
 const categories = defaultCategories(ctx);
@@ -110,5 +110,16 @@ describe('themeSettings', () => {
       tabColors: { day: '#ffccdd' },
       handwriting: true,
     });
+  });
+});
+
+describe('latestDraft', () => {
+  it('finds the most recently changed draft', () => {
+    const older = { ...card({ status: 'draft' }), updatedAt: '2026-12-01T10:00:00.000Z' };
+    const newer = { ...card({ status: 'draft' }), updatedAt: '2026-12-02T10:00:00.000Z' };
+    const active = { ...card(), updatedAt: '2026-12-03T10:00:00.000Z' };
+    expect(latestDraft([older, active, newer])).toBe(newer);
+    expect(latestDraft([newer, older])).toBe(newer);
+    expect(latestDraft([active])).toBeUndefined();
   });
 });

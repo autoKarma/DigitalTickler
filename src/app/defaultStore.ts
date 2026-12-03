@@ -8,6 +8,7 @@ export function createDefaultStore(): AppStore {
   const ctx = { clock: systemClock, newId: randomIds() };
   return createAppStore({
     clock: systemClock,
+    newId: ctx.newId,
     connect: async () => createRepositories(await openDatabase(ctx)),
   });
 }

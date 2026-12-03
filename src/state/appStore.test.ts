@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fixedClock } from '@domain/clock';
-import { createCard } from '@domain/model';
+import { createCard, sequentialIds } from '@domain/model';
 import { testCtx } from '../test/db';
 import { testRepos, testStore } from '../test/store';
 import { createAppStore } from './appStore';
@@ -36,7 +36,11 @@ describe('app store', () => {
   it('connects only once, however often load is called', async () => {
     const repos = await testRepos();
     const connect = vi.fn(() => Promise.resolve(repos));
-    const store = createAppStore({ clock: fixedClock('2026-12-03T12:00:00'), connect });
+    const store = createAppStore({
+      clock: fixedClock('2026-12-03T12:00:00'),
+      newId: sequentialIds('s'),
+      connect,
+    });
     await Promise.all([store.getState().load(), store.getState().load()]);
     await store.getState().load();
     expect(connect).toHaveBeenCalledTimes(1);
@@ -49,7 +53,11 @@ describe('app store', () => {
       .fn<() => Promise<typeof repos>>()
       .mockRejectedValueOnce(new Error('blocked'))
       .mockResolvedValueOnce(repos);
-    const store = createAppStore({ clock: fixedClock('2026-12-03T12:00:00'), connect });
+    const store = createAppStore({
+      clock: fixedClock('2026-12-03T12:00:00'),
+      newId: sequentialIds('s'),
+      connect,
+    });
     await store.getState().load();
     expect(store.getState()).toMatchObject({ status: 'error', error: 'blocked' });
     await store.getState().load();
@@ -59,6 +67,7 @@ describe('app store', () => {
   it('describes failures that are not errors', async () => {
     const store = createAppStore({
       clock: fixedClock('2026-12-03T12:00:00'),
+      newId: sequentialIds('s'),
       // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
       connect: () => Promise.reject('no storage'),
     });
@@ -75,6 +84,7 @@ describe('app store', () => {
 
     const restarted = createAppStore({
       clock: fixedClock('2026-12-04T08:00:00'),
+      newId: sequentialIds('s'),
       connect: () => Promise.resolve(repos),
     });
     await restarted.getState().load();
@@ -87,5 +97,53 @@ describe('app store', () => {
     vi.spyOn(repos.settings, 'save').mockRejectedValueOnce(new Error('quota'));
     await expect(store.getState().finishFirstRun('daysSeasons')).rejects.toThrow('quota');
     expect(store.getState().settings.firstRunDone).toBe(false);
+  });
+});
+
+describe('app store: writing and filing cards', () => {
+  it('makes a new unsaved draft, a white One-time card by default', async () => {
+    const { store } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    const draft = store.getState().newDraft();
+    expect(draft).toMatchObject({ categoryId: 'oneTime', status: 'draft', title: '' });
+    expect(store.getState().newDraft('daily').categoryId).toBe('daily');
+    expect(store.getState().cards).toEqual([]);
+  });
+
+  it('saves a draft and keeps it in the store, updating it in place', async () => {
+    const { store, repos } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    const draft = store.getState().newDraft();
+    await store.getState().saveDraft({ ...draft, title: 'Call' });
+    await store.getState().saveDraft({ ...draft, title: 'Call mom' });
+    expect(store.getState().cards.map((c) => c.title)).toEqual(['Call mom']);
+    expect((await repos.cards.get(draft.id))?.title).toBe('Call mom');
+  });
+
+  it('files a finished card and saves it as active', async () => {
+    const { store, repos } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    const draft = { ...store.getState().newDraft('daily'), title: 'Make bed' };
+    const result = await store.getState().fileDraft(draft);
+    expect(result).toMatchObject({ ok: true, card: { status: 'active', filedOn: '2026-12-03' } });
+    expect((await repos.cards.get(draft.id))?.status).toBe('active');
+    expect(store.getState().cards).toHaveLength(1);
+  });
+
+  it('does not save a card that is missing something', async () => {
+    const { store, repos } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    const result = await store.getState().fileDraft(store.getState().newDraft());
+    expect(result).toMatchObject({ ok: false });
+    expect(await repos.cards.list()).toEqual([]);
+  });
+
+  it('treats a card of an unknown category as one-time', async () => {
+    const { store } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    const result = await store
+      .getState()
+      .fileDraft({ ...store.getState().newDraft('gone'), title: 'x' });
+    expect(result).toMatchObject({ ok: false, problems: [{ code: 'tabOrDateRequired' }] });
   });
 });
