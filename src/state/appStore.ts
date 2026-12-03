@@ -5,7 +5,23 @@
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Clock } from '@domain/clock';
-import { fileNewCard, fileNewCardIn, saveCardEdits, type FileNewResult } from '@domain/advance';
+import {
+  completeCard,
+  condenseTable,
+  emptyTable,
+  fileNewCard,
+  fileNewCardIn,
+  rescheduleSkipped,
+  saveCardEdits,
+  skipCard,
+  tableAfterComplete,
+  tableAfterUndo,
+  tableFor,
+  type ActionResult,
+  type FileNewResult,
+  type FileTarget,
+  type TodayTable,
+} from '@domain/advance';
 import {
   createCard,
   defaultSettings,
@@ -35,6 +51,10 @@ export interface AppState {
   cards: Card[];
   /** The local calendar day the app is showing. */
   today: LocalDate;
+  /** Completion records dated today (a daily card with one is finished for the day). */
+  todayRecords: CompletionRecord[];
+  /** The Today table: the completed pile and the gaps left behind (WL 8.5). */
+  table: TodayTable;
   /** Opens the database and loads everything. Safe to call more than once. */
   load: () => Promise<void>;
   /** Saves the first-run mode choice (WL 4). */
@@ -55,6 +75,18 @@ export interface AppState {
   deleteCard: (id: string) => Promise<DeletedCard | null>;
   /** Puts a deleted card back, with its completion records (Undo). */
   restoreCard: (deleted: DeletedCard) => Promise<void>;
+  /** Completes a card on the Today table (left half, WL 8.4). */
+  completeOnTable: (id: string) => Promise<TableOutcome | null>;
+  /** Skips a daily or recurring card on the Today table (right half, WL 8.7). */
+  skipOnTable: (id: string) => Promise<TableOutcome | null>;
+  /** Skips a one-time card and files it on a later date or tab at once (D-081). */
+  rescheduleOnTable: (id: string, target: FileTarget) => Promise<TableOutcome | null>;
+  /** Undoes a complete, skip or reschedule from the Today table. */
+  undoOnTable: (outcome: TableOutcome) => Promise<void>;
+  /** Closes the gaps left by completed cards (WL 8.5). */
+  condense: () => Promise<void>;
+  /** Changes some settings and saves them. */
+  updateSettings: (changes: Partial<Settings>) => Promise<void>;
   /** The message shown at the bottom of the screen; it outlives the screen that set it. */
   toast: ToastMessage | null;
   showToast: (toast: Omit<ToastMessage, 'id'>) => void;
@@ -67,6 +99,14 @@ export interface ToastMessage {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+}
+
+/** What a tap on the Today table did, with what is needed to undo it. */
+export interface TableOutcome {
+  before: Card;
+  after: Card;
+  records: CompletionRecord[];
+  completed: boolean;
 }
 
 export interface DeletedCard {
@@ -104,6 +144,33 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       return result;
     }
 
+    /** Runs a Today-table action on a card and saves the card, its records and the table. */
+    async function act(
+      id: string,
+      completed: boolean,
+      action: (card: Card, kind: CardKind, today: LocalDate) => ActionResult,
+    ): Promise<TableOutcome | null> {
+      const { cards, categories, settings } = get();
+      const before = cards.find((c) => c.id === id);
+      const kind = before && kindOf(before.categoryId, categories);
+      if (!before || kind === undefined) return null;
+      const today = get().today;
+      const { card: after, records } = action(before, kind, today);
+      const r = await repositories();
+      await r.cards.save(after);
+      await r.completions.saveMany(records);
+      const table = completed
+        ? tableAfterComplete(get().table, id, !settings.autoCondense)
+        : get().table;
+      if (table !== get().table) await r.meta.setTodayTable(table);
+      set({
+        cards: upsert(get().cards, after),
+        todayRecords: [...get().todayRecords, ...records.filter((rec) => rec.date === today)],
+        table,
+      });
+      return { before, after, records, completed };
+    }
+
     return {
       status: 'idle',
       error: null,
@@ -111,6 +178,8 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       categories: [],
       cards: [],
       today: toLocalDate(clock.now()),
+      todayRecords: [],
+      table: emptyTable(toLocalDate(clock.now())),
       newId,
 
       toast: null,
@@ -127,17 +196,22 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         set({ status: 'loading', error: null });
         try {
           const r = await repositories();
-          const [settings, categories, cards] = await Promise.all([
+          const today = toLocalDate(clock.now());
+          const [settings, categories, cards, todayRecords, stored] = await Promise.all([
             r.settings.get(),
             r.categories.list(),
             r.cards.list(),
+            r.completions.onDate(today),
+            r.meta.todayTable(),
           ]);
           set({
             status: 'ready',
             settings,
             categories,
             cards,
-            today: toLocalDate(clock.now()),
+            today,
+            todayRecords,
+            table: tableFor(stored, today),
           });
         } catch (error) {
           repos = null;
@@ -191,6 +265,48 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         await r.cards.delete(id);
         set({ cards: get().cards.filter((c) => c.id !== id) });
         return { card, records };
+      },
+
+      completeOnTable(id) {
+        return act(id, true, (card, kind, today) =>
+          completeCard(card, kind, today, { clock, newId }),
+        );
+      },
+
+      skipOnTable(id) {
+        return act(id, false, (card, kind, today) => skipCard(card, kind, today, { clock, newId }));
+      },
+
+      rescheduleOnTable(id, target) {
+        return act(id, false, (card, kind, today) =>
+          rescheduleSkipped(card, kind, target, today, get().settings, { clock, newId }),
+        );
+      },
+
+      async undoOnTable({ before, records, completed }) {
+        const r = await repositories();
+        await r.cards.save(before);
+        await Promise.all(records.map((rec) => r.completions.delete(rec.id)));
+        const ids = new Set(records.map((rec) => rec.id));
+        const table = completed ? tableAfterUndo(get().table, before.id) : get().table;
+        if (table !== get().table) await r.meta.setTodayTable(table);
+        set({
+          cards: upsert(get().cards, before),
+          todayRecords: get().todayRecords.filter((rec) => !ids.has(rec.id)),
+          table,
+        });
+      },
+
+      async condense() {
+        const table = condenseTable(get().table);
+        await (await repositories()).meta.setTodayTable(table);
+        set({ table });
+      },
+
+      async updateSettings(changes) {
+        const settings: Settings = { ...get().settings, ...changes };
+        await (await repositories()).settings.save(settings);
+        set({ settings });
       },
 
       async restoreCard({ card, records }) {

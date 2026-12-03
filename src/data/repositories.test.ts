@@ -262,4 +262,11 @@ describe('meta', () => {
     await repos.meta.setLastOpened(d('2026-12-03'));
     expect(await repos.meta.lastOpened()).toBe('2026-12-03');
   });
+
+  it('stores the Today table', async () => {
+    expect(await repos.meta.todayTable()).toBeNull();
+    const table = { date: d('2026-12-03'), gaps: ['a'], done: ['a', 'b'] };
+    await repos.meta.setTodayTable(table);
+    expect(await repos.meta.todayTable()).toEqual(table);
+  });
 });

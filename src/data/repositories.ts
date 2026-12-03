@@ -5,6 +5,7 @@
  * zone task cards) never point at something that isn't there.
  */
 import Dexie from 'dexie';
+import type { TodayTable } from '@domain/advance';
 import {
   defaultSettings,
   type Card,
@@ -224,10 +225,17 @@ function metaRepo(db: TicklerDb) {
   return {
     /** The last day the app was opened, or null on the very first open. */
     async lastOpened(): Promise<LocalDate | null> {
-      return (await db.meta.get('lastOpened')) ?? null;
+      return ((await db.meta.get('lastOpened')) as LocalDate | undefined) ?? null;
     },
     async setLastOpened(date: LocalDate): Promise<void> {
       await db.meta.put(date, 'lastOpened');
+    },
+    /** What happened on the Today table (pile and gaps), or null if nothing is stored. */
+    async todayTable(): Promise<TodayTable | null> {
+      return ((await db.meta.get('todayTable')) as TodayTable | undefined) ?? null;
+    },
+    async setTodayTable(table: TodayTable): Promise<void> {
+      await db.meta.put(table, 'todayTable');
     },
   };
 }

@@ -1,6 +1,19 @@
 /** Derived views of the app state. Pure functions, so components can memoize them. */
-import { placeCard } from '@domain/advance';
-import { kindOf, type Card, type Category, type LocalDate, type Settings } from '@domain/model';
+import {
+  placeCard,
+  tableSlots,
+  todayCards,
+  type TableSlot,
+  type TodayTable,
+} from '@domain/advance';
+import {
+  kindOf,
+  type Card,
+  type Category,
+  type CompletionRecord,
+  type LocalDate,
+  type Settings,
+} from '@domain/model';
 import { tabLayout } from '@domain/tabs';
 import type { CardBoxSection } from '@ui/MiniCardBox/MiniCardBox';
 import type { ThemeSettings } from '@ui/theme/theme';
@@ -55,4 +68,30 @@ export function latestDraft(cards: readonly Card[]): Card | undefined {
       (latest, c) => (!latest || c.updatedAt > latest.updatedAt ? c : latest),
       undefined,
     );
+}
+
+export interface TodayView {
+  /** The cards to do and the gaps completed cards left, in table order (WL 8.1, 8.5). */
+  slots: TableSlot[];
+  /** Cards completed from the table today, oldest first: the pile at the bottom left. */
+  pile: Card[];
+  /** At least one gap, so the Condense button shows. */
+  hasGaps: boolean;
+}
+
+/** What the Today screen shows. */
+export function todayView(
+  settings: Settings,
+  categories: readonly Category[],
+  cards: readonly Card[],
+  todayRecords: readonly CompletionRecord[],
+  table: TodayTable,
+  today: LocalDate,
+): TodayView {
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  const known = (ids: readonly string[]) =>
+    ids.map((id) => byId.get(id)).filter((c): c is Card => c !== undefined);
+  const onTable = todayCards({ cards, categories, records: todayRecords, today, settings });
+  const slots = tableSlots(onTable, known(table.gaps), categories);
+  return { slots, pile: known(table.done), hasGaps: slots.some((s) => s.gap) };
 }
