@@ -101,12 +101,13 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - Cards due today laid out like index cards on a table; visible count configurable (default 8): cards are sized so that many fit on one screen, the rest scroll (D-081).
 - Tap the left half to complete, the right half to skip (faint ✓ / ↷ corner marks, tint on press, Undo toast). Ideas and projects: the right half opens the edit screen (D-081).
 - Each card shows the pencil (`IndexCard onEdit`) leading to `#/card/<id>` (3.3, D-080).
-- Completed cards miniaturize into a pile at the bottom-left, and their slot stays empty. Condense button appears after the first gap; a Settings toggle turns gaps off. Skipped cards leave no gap (D-081).
-- **Moved here from 3.5 (D-081):** skipping a one-time card takes it off the table and files it at once: drop it on a tab, tap a tab, or pick a date. No "Later" pile.
+- Completed cards miniaturize into a pile at the bottom-left, and their slot stays empty. Condense button appears in the heading row after the first gap (D-083); a Settings toggle turns gaps off. Skipped cards leave no gap (D-081).
+- Hold a card to drag it: a folder menu slides out from the right (next six days, Next week, This month, then as many as fit); a drop is a skip for today, by type (D-083). Tapping a one-time card's Skip half opens the same menu with "Pick a date…".
+- **Moved here from 3.5 (D-081):** skipping a one-time card takes it off the table and files it at once: drop it on a folder, tap a folder, or pick a date. No "Later" pile.
 - **WL:** 8.1, 8.4, 8.5, 8.7 (one-time skips). **Tests:** RTL plus E2E on phone and desktop.
 
 ### 3.5 Skips, rollover and catch-up UX
-- Recurring cards: double-tap the skip half for a one-off date (WL 8.7). ~~"Later" parks the card bottom-right~~ and ~~immediate reschedule of one-time skips~~ (done in 3.4, D-081).
+- Recurring cards: double-tap the skip half for a one-off date (WL 8.7). (Dragging a recurring card to a folder already moves one occurrence, D-083; the double tap adds a date picker.) ~~"Later" parks the card bottom-right~~ and ~~immediate reschedule of one-time skips~~ (done in 3.4, D-081).
 - First open of a new day: run `rollover` (2.4) and offer the catch-up list for the last 7 days. ~~"Reschedule yesterday's skips" prompt~~: no longer needed, since skips are always filed at once (D-081). Overdue one-time cards stay on Today (D-061).
 - Catch-up screen for unmarked days up to 1 week back.
 - **WL:** 8.7, 8.8. **Tests:** E2E with a mocked clock across days.

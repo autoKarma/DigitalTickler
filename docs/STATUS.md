@@ -95,19 +95,22 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
   - `src/data`: `meta.todayTable()` / `setTodayTable()`. No schema change.
   - `src/state/appStore.ts`: `todayRecords`, `table`, `completeOnTable`, `skipOnTable`, `rescheduleOnTable`, `undoOnTable` (all return or take a `TableOutcome`), `condense`, `updateSettings`. `todayView` selector in `selectors.ts`.
   - `src/ui`: `CardSlotGrid fit` with `fitCards` (`fit.ts`), `IndexCard overlay`. `ToastRegion` now swaps toasts in place and respects reduced motion.
-  - `src/features/today/`: `TodayPage`, `TodayCard` (the halves), `CompletedPile`, `ReschedulePanel`, `useTableFit`, `Today.module.css`.
+  - `src/features/today/`: `TodayPage` (with the drag context), `TodayCard` (the halves, also drag handles), `CompletedPile`, `FolderMenu` (the slide-out folders, D-083), `useTableFit`, `Today.module.css`.
+  - `@domain/advance`: `moveFromToday` (a drop on a folder, by type) and `menuTabs` (the folders, in order). Store: `moveOnTable`.
+  - `@ui/Page`: `actions` slot (Condense). `@ui/Toast/useToastLift`: toasts stay above the editor's File bar.
   - `src/features/cardEditor/dragToTab.ts`: drag sensors and the overlay modifier, now shared. `TabRail wrap`.
   - `src/features/settings/SettingsPage.tsx`: the "Leave a gap where completed cards were" toggle.
-- **User decisions:** D-081. Skipping a one-time card files it at once (changes WL 8.7 and D-061 for skips; no "Later" pile). Ideas and projects open from their right half. Only completed cards leave a gap, and that is a setting. Implementation: D-082.
+- **User decisions:** D-081, and D-083 (Condense in the heading row; hold a card to drag it to a slide-out folder menu; a drop is a skip by type). Skipping a one-time card files it at once (changes WL 8.7 and D-061 for skips; no "Later" pile). Ideas and projects open from their right half. Only completed cards leave a gap, and that is a setting. Implementation: D-082.
 - **For 3.5:**
   - `needsReschedule` is no longer set by a skip from Today. Overdue one-time cards still stay on Today (D-061), so `placeCard` keeps handling it.
   - Run `rollover` in `load()` (or right after it) before computing the table. Save with `cards.saveMany` / `completions.saveMany`, then `meta.setLastOpened(today)`. `today` is read once at load; if the app stays open past midnight, 3.5 should refresh it (and the table resets by date).
   - Catch-up answers dated in the past shouldn't go on today's pile; the pile only lists cards completed from the table.
-  - The recurring double-tap (one-off date) can reuse `ReschedulePanel` with a different store action.
+  - The recurring double-tap (one-off date) can reuse `FolderMenu` in tap mode with "Pick a date…"; `moveOnTable` already moves one occurrence.
 - **Known limits:**
   - Cards created at the same moment (only in tests with a fixed clock) are ordered by id.
   - Cards are never narrower than 150 px, so on phones shorter than an iPhone 14 fewer than 8 fit and the rest scroll.
-- **Tests:** 53 new unit/component tests (666 in total): domain table rules and `rescheduleSkipped`, the fit calculation, store actions against the database (including reopening the app and a new day), the Today page (halves, Undo, gaps, Condense, gaps off, skip panel by tab/date/cancel/Escape/Undo, ideas/projects, pencil, double taps), and the settings toggle. Line coverage: `domain/advance` 100%, `features/today` 96.6%, overall 98.8%. New `e2e/today.spec.ts`, 18 tests on phone and desktop: complete with gaps, the pile and Condense (surviving a reload), Undo, skipping a one-time card by tapping a tab, by dragging and by date, Keep it for today, skipping a daily card, gaps turned off in Settings, project right half and pencil, and 8 cards fitting on screen with no sideways scrolling. The full E2E suite (66) passes. Screenshots: `today`, `today-gaps`, `today-skip`, `today-eight`.
+- **Tests:** 53 new unit/component tests (666 in total): domain table rules and `rescheduleSkipped`, the fit calculation, store actions against the database (including reopening the app and a new day), the Today page (halves, Undo, gaps, Condense, gaps off, skip panel by tab/date/cancel/Escape/Undo, ideas/projects, pencil, double taps), and the settings toggle. Line coverage: `domain/advance` 100%, `features/today` 96.6%, overall 98.8%. New `e2e/today.spec.ts`, 18 tests on phone and desktop: complete with gaps, the pile and Condense (surviving a reload), Undo, skipping a one-time card by tapping a tab, by dragging and by date, Keep it for today, skipping a daily card, gaps turned off in Settings, project right half and pencil, and 8 cards fitting on screen with no sideways scrolling. The full E2E suite (66) passes. Screenshots: `today`, `today-gaps`, `today-skip`, `today-drag`, `today-eight`.
+- **After review (D-083, CI fixes):** dragging to the slide-out menu, Condense in the heading, toasts kept above the editor's File bar (a 3.3 bug CI caught), cards at least 150 px wide so the pencil never covers the Skip half. Totals now: 689 unit/component tests, 70 E2E tests, line coverage 98.5%.
 
 ### 2026-12-03 — Part 3.3
 - **Where:**
