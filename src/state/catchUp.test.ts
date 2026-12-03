@@ -125,6 +125,43 @@ describe('a new day in the store (rollover, WL 8.8)', () => {
     expect(pending(store)).toEqual(['c0 2026-12-04']);
   });
 
+  it('Undo takes back an answer, putting back the one it replaced', async () => {
+    const repos = await box([{ categoryId: 'daily', filedOn: d('2026-12-03') }], '2026-12-04');
+    const { store } = await open(repos, '2026-12-05T09:00:00');
+    const item = { cardId: 'c0', date: d('2026-12-04') };
+    await store.getState().answerCatchUp(item, 'completed');
+    const change = await store.getState().answerCatchUp(item, 'skipped');
+    if (!change) throw new Error('no change');
+    expect(change.removed.map((r) => r.outcome)).toEqual(['completed']);
+    await store.getState().undoCatchUp(change);
+    expect(
+      (await repos.completions.forCardOn('c0', d('2026-12-04'))).map((r) => r.outcome),
+    ).toEqual(['completed']);
+    expect(store.getState().pastRecords.map((r) => r.outcome)).toEqual(['completed']);
+  });
+
+  it('refiles a missed one-time card: off Today, skip dated the day it was due, with Undo', async () => {
+    const repos = await box([{ categoryId: 'oneTime', dueDate: d('2026-12-04') }], '2026-12-04');
+    const { store } = await open(repos, '2026-12-05T09:00:00');
+    const item = { cardId: 'c0', date: d('2026-12-04') };
+    const change = await store.getState().refileFromCatchUp(item, { date: d('2026-12-09') });
+    if (!change) throw new Error('no change');
+    expect((await repos.cards.get('c0'))?.dueDate).toBe('2026-12-09');
+    expect(await repos.completions.forCard('c0')).toMatchObject([
+      { date: '2026-12-04', outcome: 'skipped' },
+    ]);
+    expect(pending(store)).toEqual([]);
+    await store.getState().undoCatchUp(change);
+    expect((await repos.cards.get('c0'))?.dueDate).toBe('2026-12-04');
+    expect(await repos.completions.forCard('c0')).toEqual([]);
+    expect(pending(store)).toEqual(['c0 2026-12-04']);
+    expect(
+      await store
+        .getState()
+        .refileFromCatchUp({ cardId: 'ghost', date: item.date }, { tabId: 'nextWeek' }),
+    ).toBeNull();
+  });
+
   it('completing the card on Today resolves its catch-up entry too', async () => {
     const repos = await box([{ categoryId: 'oneTime', dueDate: d('2026-12-04') }], '2026-12-04');
     const { store } = await open(repos, '2026-12-05T09:00:00');

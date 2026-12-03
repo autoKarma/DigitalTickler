@@ -19,7 +19,9 @@ import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
 import { occurrencesBetween } from '../recurrence/occurrences';
 import { addDays, maxDate } from '../tabs/dates';
-import type { ActionResult } from './actions';
+import type { ActionResult, FileTarget } from './actions';
+import type { TabSettings } from '../tabs/engine';
+import { rescheduleSkipped } from './today';
 
 /** How many past days can still be filled in (WL 8.8). */
 export const CATCH_UP_DAYS = 7;
@@ -116,4 +118,20 @@ export function catchUpOutcome(
 /** Takes back "done" on a card (catch-up answer cleared): it is active again, as it was. */
 export function reopenCard(card: Card, ctx: Pick<ModelContext, 'clock'>): Card {
   return { ...card, status: 'active', doneAt: null, updatedAt: timestamp(ctx.clock) };
+}
+
+/**
+ * The Skip half of a missed one-time card in catch-up (D-086): like on Today, it is filed
+ * somewhere later (and leaves Today), with the skip recorded on the day it was due.
+ */
+export function catchUpRefile(
+  card: Card,
+  date: LocalDate,
+  target: FileTarget,
+  today: LocalDate,
+  settings: TabSettings,
+  ctx: ModelContext,
+): ActionResult {
+  const result = rescheduleSkipped(card, 'oneTime', target, today, settings, ctx);
+  return { card: result.card, records: result.records.map((r) => ({ ...r, date })) };
 }

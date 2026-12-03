@@ -8,6 +8,7 @@ import type { Clock } from '@domain/clock';
 import {
   CATCH_UP_DAYS,
   catchUpOutcome,
+  catchUpRefile,
   completeCard,
   condenseTable,
   emptyTable,
@@ -76,7 +77,17 @@ export interface AppState {
    * Marks a past day of a card on the catch-up screen (WL 8.8), replacing any earlier
    * answer for that day; null clears it. A one-time card marked done is finished (D-084).
    */
-  answerCatchUp: (item: CatchUpItem, outcome: 'completed' | 'skipped' | null) => Promise<void>;
+  answerCatchUp: (
+    item: CatchUpItem,
+    outcome: 'completed' | 'skipped' | null,
+  ) => Promise<CatchUpChange | null>;
+  /**
+   * The Skip half of a missed one-time card in catch-up: files it later, like on Today,
+   * with the skip recorded on the day it was due (D-086).
+   */
+  refileFromCatchUp: (item: CatchUpItem, target: FileTarget) => Promise<CatchUpChange | null>;
+  /** Undo for a catch-up answer or refile. */
+  undoCatchUp: (change: CatchUpChange) => Promise<void>;
   /**
    * Closes catch-up: what is still unmarked stays blank and isn't offered again. Returns
    * the day it was offered from before, for Undo.
@@ -137,6 +148,16 @@ export interface TableOutcome {
   after: Card;
   records: CompletionRecord[];
   completed: boolean;
+}
+
+/** What a catch-up answer changed, with what is needed to undo it. */
+export interface CatchUpChange {
+  before: Card;
+  after: Card;
+  /** Records it added. */
+  records: CompletionRecord[];
+  /** Earlier records for that day that it replaced. */
+  removed: CompletionRecord[];
 }
 
 export interface DeletedCard {
@@ -200,6 +221,34 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         table,
       });
       return { before, after, records, completed };
+    }
+
+    /**
+     * Changes a card's answer for a past day (catch-up): replaces that day's records with
+     * the ones `change` returns, and saves the card if it changed.
+     */
+    async function changeCatchUp(
+      item: CatchUpItem,
+      change: (card: Card, kind: CardKind) => ActionResult,
+    ): Promise<CatchUpChange | null> {
+      const { cards, categories, pastRecords } = get();
+      const before = cards.find((c) => c.id === item.cardId);
+      const kind = before && kindOf(before.categoryId, categories);
+      if (!before || kind === undefined) return null;
+      const { card: after, records } = change(before, kind);
+      const r = await repositories();
+      const removed = pastRecords.filter(
+        (rec) => rec.cardId === item.cardId && rec.date === item.date,
+      );
+      await Promise.all(removed.map((rec) => r.completions.delete(rec.id)));
+      if (after !== before) await r.cards.save(after);
+      await r.completions.saveMany(records);
+      const gone = new Set(removed.map((rec) => rec.id));
+      set({
+        cards: upsert(get().cards, after),
+        pastRecords: [...get().pastRecords.filter((rec) => !gone.has(rec.id)), ...records],
+      });
+      return { before, after, records, removed };
     }
 
     /**
@@ -300,30 +349,35 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         }
       },
 
-      async answerCatchUp(item, outcome) {
-        const { cards, categories, pastRecords } = get();
-        const before = cards.find((c) => c.id === item.cardId);
-        const kind = before && kindOf(before.categoryId, categories);
-        if (!before || kind === undefined) return;
-        const r = await repositories();
-        const earlier = pastRecords.filter(
-          (rec) => rec.cardId === item.cardId && rec.date === item.date,
+      answerCatchUp(item, outcome) {
+        return changeCatchUp(item, (before, kind) => {
+          let card =
+            kind === 'oneTime' && before.status === 'done' && outcome !== 'completed'
+              ? reopenCard(before, { clock })
+              : before;
+          let records: CompletionRecord[] = [];
+          if (outcome !== null) {
+            ({ card, records } = catchUpOutcome(card, kind, item.date, outcome, { clock, newId }));
+          }
+          return { card, records };
+        });
+      },
+
+      refileFromCatchUp(item, target) {
+        return changeCatchUp(item, (before) =>
+          catchUpRefile(before, item.date, target, get().today, get().settings, { clock, newId }),
         );
-        await Promise.all(earlier.map((rec) => r.completions.delete(rec.id)));
-        let card =
-          kind === 'oneTime' && before.status === 'done' && outcome !== 'completed'
-            ? reopenCard(before, { clock })
-            : before;
-        let records: CompletionRecord[] = [];
-        if (outcome !== null) {
-          ({ card, records } = catchUpOutcome(card, kind, item.date, outcome, { clock, newId }));
-        }
-        if (card !== before) await r.cards.save(card);
-        await r.completions.saveMany(records);
-        const gone = new Set(earlier.map((rec) => rec.id));
+      },
+
+      async undoCatchUp({ before, records, removed }) {
+        const r = await repositories();
+        await r.cards.save(before);
+        await Promise.all(records.map((rec) => r.completions.delete(rec.id)));
+        await r.completions.saveMany(removed);
+        const gone = new Set(records.map((rec) => rec.id));
         set({
-          cards: upsert(get().cards, card),
-          pastRecords: [...get().pastRecords.filter((rec) => !gone.has(rec.id)), ...records],
+          cards: upsert(get().cards, before),
+          pastRecords: [...get().pastRecords.filter((rec) => !gone.has(rec.id)), ...removed],
         });
       },
 
