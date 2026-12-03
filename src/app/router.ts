@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Tiny hash router (D-036): `#/styleguide` etc. Hash routes work on GitHub Pages and
- * offline without server rewrites, at any base path.
+ * Tiny hash router (D-036): `#/cards` etc. Hash routes work on GitHub Pages and offline
+ * without server rewrites, at any base path. Unknown paths show Today.
  */
-export type Route = 'home' | 'styleguide';
+export const ROUTES = ['today', 'cards', 'box', 'settings', 'styleguide'] as const;
+export type Route = (typeof ROUTES)[number];
 
 export function routeFromHash(hash: string): Route {
   const path = hash.replace(/^#\/?/, '').replace(/\/+$/, '').toLowerCase();
-  return path === 'styleguide' ? 'styleguide' : 'home';
+  return (ROUTES as readonly string[]).includes(path) ? (path as Route) : 'today';
 }
 
 export function hrefFor(route: Route): string {
-  return route === 'home' ? '#/' : `#/${route}`;
+  return route === 'today' ? '#/' : `#/${route}`;
+}
+
+export function navigate(route: Route): void {
+  window.location.hash = hrefFor(route);
 }
 
 export function useRoute(): Route {

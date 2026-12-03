@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { hrefFor, routeFromHash, useRoute } from './router';
+import { hrefFor, navigate, ROUTES, routeFromHash, useRoute } from './router';
 
 afterEach(() => {
   window.location.hash = '';
@@ -8,31 +8,44 @@ afterEach(() => {
 
 describe('routeFromHash', () => {
   it.each([
-    ['', 'home'],
-    ['#', 'home'],
-    ['#/', 'home'],
+    ['', 'today'],
+    ['#', 'today'],
+    ['#/', 'today'],
     ['#/styleguide', 'styleguide'],
     ['#styleguide', 'styleguide'],
     ['#/StyleGuide/', 'styleguide'],
-    ['#/nope', 'home'],
+    ['#/cards', 'cards'],
+    ['#/box', 'box'],
+    ['#/settings/', 'settings'],
+    ['#/today', 'today'],
+    ['#/nope', 'today'],
   ])('%s → %s', (hash, route) => {
     expect(routeFromHash(hash)).toBe(route);
   });
 
   it('builds links that route back to the same place', () => {
-    expect(routeFromHash(hrefFor('styleguide'))).toBe('styleguide');
-    expect(routeFromHash(hrefFor('home'))).toBe('home');
+    for (const route of ROUTES) expect(routeFromHash(hrefFor(route))).toBe(route);
+    expect(hrefFor('today')).toBe('#/');
   });
 });
 
 describe('useRoute', () => {
   it('follows hash changes', () => {
     const { result } = renderHook(() => useRoute());
-    expect(result.current).toBe('home');
+    expect(result.current).toBe('today');
     act(() => {
       window.location.hash = '#/styleguide';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(result.current).toBe('styleguide');
+  });
+
+  it('follows navigate()', () => {
+    const { result } = renderHook(() => useRoute());
+    act(() => {
+      navigate('settings');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(result.current).toBe('settings');
   });
 });

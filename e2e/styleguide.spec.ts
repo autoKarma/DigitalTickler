@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishFirstRun } from './firstRun';
 import { captureScreen } from './screenshot';
 
 test.describe('style guide', () => {
@@ -89,8 +90,13 @@ test.describe('style guide', () => {
     expect(opacity).toBe('0');
   });
 
-  test('home links to the style guide', async ({ page }) => {
+  test('Settings links to the style guide', async ({ page }) => {
     await page.goto('/');
+    await finishFirstRun(page);
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Settings' })
+      .click();
     await page.getByRole('link', { name: 'Style guide' }).click();
     await expect(page).toHaveURL(/#\/styleguide$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Style guide' })).toBeVisible();

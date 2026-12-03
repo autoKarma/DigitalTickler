@@ -7,7 +7,7 @@ import styles from './MiniCardBox.module.css';
 export type { CardBoxSection } from './layout';
 
 export interface MiniCardBoxProps {
-  /** Accessible name, e.g. "Card box" or "This week". */
+  /** Accessible name, e.g. "Card box". */
   label: string;
   /** The user's dividers and the cards behind each, front of the box first. */
   sections: readonly CardBoxSection[];

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { finishFirstRun } from './firstRun';
 import { captureScreen } from './screenshot';
 
 interface Manifest {
@@ -74,12 +75,13 @@ test('after the first visit the app reloads and works offline', async ({
   context,
 }, testInfo) => {
   await page.goto('/');
+  await finishFirstRun(page);
   await waitForServiceWorkerControl(page);
 
   await context.setOffline(true);
   try {
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: 'Digital Tickler' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
     const controlled = await page.evaluate(() => navigator.serviceWorker.controller !== null);
     expect(controlled).toBe(true);
     await captureScreen(page, testInfo, 'home-offline');
