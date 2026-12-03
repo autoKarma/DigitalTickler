@@ -12,6 +12,11 @@ export interface IndexCardProps {
   /** Optional zone or other grouping, shown under the category. */
   zone?: string | undefined;
   title: string;
+  /**
+   * Replaces the title heading with an editable field (the card editor). The card is then
+   * named by `title`, or "New card" when that is empty.
+   */
+  titleField?: ReactNode;
   /** Notes / details area (free text and checklists). Blank by default. */
   children?: ReactNode;
   /** Metrics strip content for the bottom fifth. */
@@ -21,6 +26,8 @@ export interface IndexCardProps {
   headingLevel?: 2 | 3 | 4;
   /** Stretch to the height of the parent (a 2- or 3-slot card) instead of keeping 3×5. */
   fill?: boolean;
+  /** Let the notes area scroll instead of clipping (while editing a long card). */
+  scrollNotes?: boolean;
   className?: string | undefined;
 }
 
@@ -30,11 +37,13 @@ export function IndexCard({
   categoryLabel,
   zone,
   title,
+  titleField,
   children,
   metrics,
   onEdit,
   headingLevel = 3,
   fill = false,
+  scrollNotes = false,
   className,
 }: IndexCardProps) {
   const theme = useTheme();
@@ -46,7 +55,8 @@ export function IndexCard({
     <article
       className={classes}
       style={swatchVars(categorySwatch(theme, categoryId))}
-      aria-labelledby={titleId}
+      aria-labelledby={titleField === undefined ? titleId : undefined}
+      aria-label={titleField === undefined ? undefined : title.trim() || 'New card'}
       data-category={categoryId}
     >
       <div className={styles.inner}>
@@ -65,11 +75,17 @@ export function IndexCard({
               <PencilIcon size="1.15em" />
             </button>
           )}
-          <Heading id={titleId} className={styles.title}>
-            {title}
-          </Heading>
+          {titleField === undefined ? (
+            <Heading id={titleId} className={styles.title}>
+              {title}
+            </Heading>
+          ) : (
+            <div className={styles.titleField}>{titleField}</div>
+          )}
         </div>
-        <div className={styles.notes}>{children}</div>
+        <div className={scrollNotes ? [styles.notes, styles.scroll].join(' ') : styles.notes}>
+          {children}
+        </div>
         <div className={styles.metrics}>{metrics}</div>
       </div>
     </article>

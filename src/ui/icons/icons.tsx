@@ -66,3 +66,12 @@ export function PlusIcon(props: IconProps) {
     </Icon>
   );
 }
+
+export function ChecklistIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M8 12.3l2.8 2.7L16 9.5" />
+    </Icon>
+  );
+}

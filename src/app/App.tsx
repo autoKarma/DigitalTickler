@@ -12,6 +12,7 @@ import styles from './App.module.css';
 const StyleguidePage = lazy(() => import('@features/styleguide/StyleguidePage'));
 const PAGES: Record<Exclude<Route, 'styleguide'>, ComponentType> = {
   today: TodayPage,
+  new: lazy(() => import('@features/cardEditor/CardEditorPage')),
   cards: lazy(() => import('@features/cards/CardsPage')),
   box: lazy(() => import('@features/cardBox/CardBoxPage')),
   settings: lazy(() => import('@features/settings/SettingsPage')),

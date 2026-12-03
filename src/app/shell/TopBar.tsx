@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { boxSections, useAppStore } from '@state/index';
+import { PlusIcon } from '@ui/icons/icons';
 import { MiniCardBox } from '@ui/MiniCardBox/MiniCardBox';
 import { hrefFor, navigate, type Route } from '../router';
 import styles from './TopBar.module.css';
@@ -12,7 +13,8 @@ const NAV: { route: Route; label: string }[] = [
 
 /**
  * The bar across the top of every screen: the mini card box at the top left (WL 8.1),
- * showing the user's own tab dividers and cards, and links to the other screens.
+ * showing the user's own tab dividers and cards, "+ New card", and links to the other
+ * screens.
  */
 export function TopBar({ route }: { route: Route }) {
   const settings = useAppStore((s) => s.settings);
@@ -35,6 +37,14 @@ export function TopBar({ route }: { route: Route }) {
         }}
       />
       <nav aria-label="Main" className={styles.nav}>
+        <a
+          href={hrefFor('new')}
+          className={styles.newCard}
+          aria-current={route === 'new' ? 'page' : undefined}
+        >
+          <PlusIcon size="1.1em" />
+          New card
+        </a>
         {NAV.map((item) => (
           <a
             key={item.route}

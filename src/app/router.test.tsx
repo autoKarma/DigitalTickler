@@ -15,6 +15,7 @@ describe('routeFromHash', () => {
     ['#styleguide', 'styleguide'],
     ['#/StyleGuide/', 'styleguide'],
     ['#/cards', 'cards'],
+    ['#/new', 'new'],
     ['#/box', 'box'],
     ['#/settings/', 'settings'],
     ['#/today', 'today'],

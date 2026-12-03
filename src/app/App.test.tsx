@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fixedClock } from '@domain/clock';
-import { createCard, localDate } from '@domain/model';
+import { createCard, localDate, sequentialIds } from '@domain/model';
 import { createAppStore } from '@state/appStore';
 import { App } from '@app/App';
 import { testCtx } from '../test/db';
@@ -44,6 +44,7 @@ describe('App first run', () => {
   it('says so when the cards cannot be opened', async () => {
     const store = createAppStore({
       clock: fixedClock('2026-12-03T12:00:00'),
+      newId: sequentialIds('s'),
       connect: () => Promise.reject(new Error('IndexedDB is blocked')),
     });
     render(<App store={store} />);
@@ -66,6 +67,7 @@ describe('App shell', () => {
     ]);
     const store = createAppStore({
       clock: fixedClock('2026-12-03T12:00:00'),
+      newId: sequentialIds('s'),
       connect: () => Promise.resolve(repos),
     });
     render(<App store={store} />);
@@ -98,6 +100,14 @@ describe('App shell', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Card box, empty' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Card box' })).toBeVisible();
     expect(screen.getByRole('img', { name: 'Your card box, empty' })).toBeVisible();
+  });
+
+  it('opens a new card from the top bar', async () => {
+    await openApp({ firstRunDone: true });
+    await userEvent.click(await screen.findByRole('link', { name: 'New card' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'New card' })).toBeVisible();
+    expect(await screen.findByRole('textbox', { name: 'Title' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'New card' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('opens the style guide from its hash route, even before the first run', async () => {

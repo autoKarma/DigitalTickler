@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--color-line);
   background: var(--color-surface);
@@ -10,7 +10,25 @@
 
 .nav {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+}
+
+.newCard {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-1);
+  min-height: 44px;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
 }
 
 .link {
@@ -20,6 +38,7 @@
   padding: 0 var(--space-2);
   border-radius: var(--radius-control);
   color: var(--color-ink-muted);
+  white-space: nowrap;
   font-size: var(--text-sm);
   text-decoration: none;
 }

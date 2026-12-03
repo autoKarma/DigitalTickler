@@ -10,6 +10,17 @@
   box-shadow: var(--shadow-card);
   overflow: hidden;
   font-family: var(--font-card);
+  /* The card takes on its new type's color gently (WL 7.6). */
+  transition:
+    background-color var(--duration-base) ease,
+    border-color var(--duration-base) ease,
+    color var(--duration-base) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
 }
 
 .card::before {
@@ -117,12 +128,23 @@
   overflow: hidden;
 }
 
+.titleField {
+  margin-top: auto;
+  padding: 1cqw 4cqw 1.5cqw;
+  font-size: clamp(1rem, 6.5cqw, 2.25rem);
+  line-height: 1.15;
+}
+
 .notes {
   grid-row: 2;
   padding: 1cqw 6cqw;
   font-size: clamp(0.8125rem, 4.4cqw, 1.25rem);
   line-height: 1.3;
   overflow: hidden;
+}
+
+.scroll {
+  overflow-y: auto;
 }
 
 .metrics {

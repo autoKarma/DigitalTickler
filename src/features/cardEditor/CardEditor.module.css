@@ -1,0 +1,175 @@
+.editor {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-areas:
+    'card'
+    'types'
+    'bar';
+  max-width: 34rem;
+}
+
+/* Wide screens: the type buttons in a column beside the card. */
+@media (min-width: 52rem) {
+  .editor {
+    grid-template-columns: minmax(0, 34rem) 11rem;
+    grid-template-areas:
+      'card types'
+      'bar types';
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    max-width: none;
+  }
+}
+
+.cardArea {
+  grid-area: card;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: center;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
+
+.title::placeholder,
+.lineText::placeholder {
+  color: inherit;
+  opacity: 0.45;
+}
+
+.title:focus,
+.lineText:focus {
+  outline: none;
+}
+
+.details {
+  display: grid;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4em;
+}
+
+.check {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  margin: 0.17em 0 0;
+  accent-color: var(--swatch-edge);
+  cursor: pointer;
+}
+
+.lineText {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
+
+.line[data-type='checklist'] .lineText {
+  min-height: 1.3em;
+}
+
+.problems {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+/* File and Checklist stay in view above an on-screen keyboard. */
+.bar {
+  grid-area: bar;
+  position: sticky;
+  bottom: calc(var(--keyboard-inset, 0px) + var(--space-2));
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-table) 88%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+/* File comes first for Tab (title → details → File) but sits on the right. */
+.file {
+  order: 2;
+  min-width: 7rem;
+}
+
+.checklist {
+  order: 1;
+}
+
+.types {
+  grid-area: types;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (min-width: 52rem) {
+  .types {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+}
+
+.type {
+  flex: 1 1 8rem;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--swatch-edge);
+  border-radius: var(--radius-control);
+  background: var(--swatch-paper);
+  color: var(--swatch-ink);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.type[aria-checked='true'] {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  transform: translateX(-50%);
+  width: min(28rem, calc(100% - 2 * var(--space-4)));
+  z-index: 2;
+}
+
+@media (min-width: 52rem) {
+  .type {
+    flex: none;
+  }
+}
