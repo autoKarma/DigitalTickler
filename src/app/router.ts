@@ -4,7 +4,15 @@ import { useEffect, useState } from 'react';
  * Tiny hash router (D-036): `#/cards` etc. Hash routes work on GitHub Pages and offline
  * without server rewrites, at any base path. Unknown paths show Today.
  */
-export const ROUTES = ['today', 'new', 'cards', 'box', 'settings', 'styleguide'] as const;
+export const ROUTES = [
+  'today',
+  'new',
+  'cards',
+  'box',
+  'settings',
+  'catch-up',
+  'styleguide',
+] as const;
 export type Route = (typeof ROUTES)[number] | 'card';
 
 const CARD_PATH = /^card\/(.+)$/i;

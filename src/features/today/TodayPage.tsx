@@ -21,6 +21,7 @@ import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { MotionCard } from '@ui/motion/MotionCard';
 import { Page } from '@ui/Page/Page';
+import { CatchUpBanner } from './CatchUpBanner';
 import { CompletedPile } from './CompletedPile';
 import { FolderMenu } from './FolderMenu';
 import { formatLongDate } from './formatDate';
@@ -140,6 +141,18 @@ export default function TodayPage() {
     void run(card, () => moveOnTable(card.id, target), message);
   };
 
+  /** A double tap on a recurring card's Skip half: pick a folder or date for this time. */
+  const skipTwice = (card: Card) => {
+    if (justDragged.current) return;
+    dismissToast();
+    setMoving({ card, kind: kindFor(card), mode: 'tap' });
+  };
+
+  const dueLabel = (card: Card) =>
+    kindFor(card) === 'oneTime' && card.dueDate !== null && card.dueDate < today
+      ? `Due ${formatShortDate(card.dueDate)}`
+      : undefined;
+
   const closeMenu = useCallback(() => {
     setMoving(null);
   }, []);
@@ -181,6 +194,7 @@ export default function TodayPage() {
         }}
         onDragEnd={dragEnd}
       >
+        <CatchUpBanner />
         <div ref={area} className={styles.table}>
           <LayoutGroup>
             {!slots.some((slot) => !slot.gap) && (
@@ -210,6 +224,14 @@ export default function TodayPage() {
                             onEdit={() => {
                               edit(card);
                             }}
+                            onSkipTwice={
+                              kindFor(card) === 'recurring'
+                                ? () => {
+                                    skipTwice(card);
+                                  }
+                                : undefined
+                            }
+                            dueLabel={dueLabel(card)}
                           />
                         </Draggable>
                       </MotionCard>

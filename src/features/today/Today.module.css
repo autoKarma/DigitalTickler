@@ -227,3 +227,60 @@
     transition: none;
   }
 }
+
+/* Catch-up banner (part 3.5): unmarked past days, above the cards. */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-mini);
+}
+
+.bannerText {
+  font-size: var(--text-sm);
+}
+
+.bannerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.banner .bannerLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (pointer: coarse) {
+  .banner .bannerLink {
+    min-height: 44px;
+  }
+}
+
+/* "Due Tue, Dec 1" on an overdue one-time card (D-084). */
+.due {
+  display: inline-block;
+  padding: 0.1em 0.5em;
+  border: 1px dashed currentcolor;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  margin-bottom: 1.5cqw;
+  font-size: max(10px, 3.6cqw);
+  opacity: 0.8;
+}

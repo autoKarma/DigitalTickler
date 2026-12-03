@@ -5,6 +5,7 @@ import { StoreProvider, themeSettings, useAppStore, type AppStore } from '@state
 import { ThemeProvider } from '@ui/theme/ThemeProvider';
 import { createDefaultStore } from './defaultStore';
 import { useRoute, type Route } from './router';
+import { useDayRefresh } from './useDayRefresh';
 import { StoreToast } from './shell/StoreToast';
 import { TopBar } from './shell/TopBar';
 import styles from './App.module.css';
@@ -18,6 +19,7 @@ const PAGES: Record<Exclude<Route, 'styleguide'>, ComponentType> = {
   cards: lazy(() => import('@features/cards/CardsPage')),
   box: lazy(() => import('@features/cardBox/CardBoxPage')),
   settings: lazy(() => import('@features/settings/SettingsPage')),
+  'catch-up': lazy(() => import('@features/catchUp/CatchUpPage')),
 };
 
 export interface AppProps {
@@ -30,6 +32,7 @@ export function App({ store }: AppProps) {
   useEffect(() => {
     void appStore.getState().load();
   }, [appStore]);
+  useDayRefresh(appStore);
   return (
     <StoreProvider store={appStore}>
       <Themed />
