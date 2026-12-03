@@ -26,6 +26,10 @@ export interface IndexCardProps {
   headingLevel?: 2 | 3 | 4;
   /** Stretch to the height of the parent (a 2- or 3-slot card) instead of keeping 3×5. */
   fill?: boolean;
+  /**
+   * Laid over the whole card, under the pencil: e.g. the Today view's tap halves (WL 8.4).
+   */
+  overlay?: ReactNode;
   /** Let the notes area scroll instead of clipping (while editing a long card). */
   scrollNotes?: boolean;
   className?: string | undefined;
@@ -44,6 +48,7 @@ export function IndexCard({
   headingLevel = 3,
   fill = false,
   scrollNotes = false,
+  overlay,
   className,
 }: IndexCardProps) {
   const theme = useTheme();
@@ -88,6 +93,7 @@ export function IndexCard({
         </div>
         <div className={styles.metrics}>{metrics}</div>
       </div>
+      {overlay !== undefined && <div className={styles.overlay}>{overlay}</div>}
     </article>
   );
 }

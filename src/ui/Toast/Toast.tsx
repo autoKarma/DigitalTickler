@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { CloseIcon } from '@ui/icons/icons';
 import { transitionFor } from '@ui/motion/presets';
@@ -61,16 +61,18 @@ export interface ToastRegionProps {
 
 /** Fixed bottom-center slot that animates toasts in and out. */
 export function ToastRegion({ toast }: ToastRegionProps) {
+  const reduced = useReducedMotion() ?? false;
   return (
     <div className={styles.region}>
-      <AnimatePresence>
+      {/* A toast replacing another takes its place; the old one fades out on top of it. */}
+      <AnimatePresence mode="popLayout">
         {toast !== null && (
           <motion.div
             key={toast.id}
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
-            transition={transitionFor('base', 'enter')}
+            transition={transitionFor('base', 'enter', reduced)}
           >
             <Toast {...toast} />
           </motion.div>
