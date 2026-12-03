@@ -1,0 +1,48 @@
+/** Derived views of the app state. Pure functions, so components can memoize them. */
+import { placeCard } from '@domain/advance';
+import { kindOf, type Card, type Category, type LocalDate, type Settings } from '@domain/model';
+import { tabLayout } from '@domain/tabs';
+import type { CardBoxSection } from '@ui/MiniCardBox/MiniCardBox';
+import type { ThemeSettings } from '@ui/theme/theme';
+
+/**
+ * The user's card box: one section per tab of their mode, front to back, holding the
+ * cards that are behind that tab today (WL 3). Drafts, done and unfiled cards are not in
+ * the box.
+ */
+export function boxSections(
+  settings: Settings,
+  categories: readonly Category[],
+  cards: readonly Card[],
+  today: LocalDate,
+): CardBoxSection[] {
+  const layout = tabLayout(today, settings);
+  const byTab = new Map<string, { categoryId: string }[]>();
+  for (const card of cards) {
+    const kind = kindOf(card.categoryId, categories);
+    if (kind === undefined) continue;
+    const tabId = placeCard(card, kind, today, layout);
+    if (tabId === null) continue;
+    const list = byTab.get(tabId) ?? [];
+    list.push({ categoryId: card.categoryId });
+    byTab.set(tabId, list);
+  }
+  return [...layout.tabs]
+    .sort((a, b) => a.order - b.order)
+    .map((tab) => ({
+      id: tab.id,
+      label: tab.label,
+      abbr: tab.abbreviation,
+      colorId: tab.colorId,
+      cards: byTab.get(tab.id) ?? [],
+    }));
+}
+
+/** The colors and font the user chose, for the theme. */
+export function themeSettings(settings: Settings, categories: readonly Category[]): ThemeSettings {
+  const categoryColors: Record<string, string> = {};
+  for (const category of categories) {
+    if (category.color !== null) categoryColors[category.id] = category.color;
+  }
+  return { categoryColors, tabColors: settings.tabColors, handwriting: settings.handwriting };
+}
