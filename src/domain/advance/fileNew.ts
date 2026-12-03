@@ -4,7 +4,6 @@
  */
 import {
   finishCard,
-  problem,
   type Card,
   type CardKind,
   type FinishProblemCode,
@@ -28,9 +27,8 @@ function target(card: Card): FileTarget | null {
  * - Daily cards are active from today and need no tab (they show every day).
  * - Recurring cards need a valid repeat schedule; their date comes from it.
  * - One-time cards need a tab or a date.
- * - Ideas go to Someday unless they have a tab.
- * - Projects need a tab or a date for now: the suggestion from their first subtask's tab
- *   arrives with subtasks in Phase 6.
+ * - Ideas and projects go to Someday unless they have a tab or a date. A project needs no
+ *   subtasks; they can be added at any time later (D-077).
  */
 export function fileNewCard(
   card: Card,
@@ -40,11 +38,7 @@ export function fileNewCard(
   ctx: Pick<ModelContext, 'clock'>,
 ): FileNewResult {
   const finished = finishCard(card, kind, ctx.clock);
-  const problems = finished.ok ? [] : [...finished.problems];
-  if (kind === 'project' && target(card) === null) {
-    problems.push(problem('tabOrDateRequired', 'tabId'));
-  }
-  if (!finished.ok || problems.length > 0) return { ok: false, problems };
+  if (!finished.ok) return { ok: false, problems: finished.problems };
 
   const done = finished.card;
   if (kind === 'daily' || kind === 'recurring') {

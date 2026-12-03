@@ -245,8 +245,10 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 
 **D-076 · 2026-12-03 · 3.2 · Claude** — Card editor details:
 - **Drafts save as you type** (400 ms after the last change, and at once when leaving the screen), so nothing is lost. "+ New card" picks up the most recent unfinished draft. A brand-new card isn't saved until something is typed or chosen.
-- **What File does** (`fileNewCard` in `@domain/advance`): every card needs a title. Daily cards become active from today (no tab). Recurring cards need a repeat schedule (picker in 3.3). One-time cards need a tab or a date (pickers in 3.3). Ideas go to Someday. **Projects need a tab or a date for now**: the domain's "suggest the first subtask's tab" needs subtasks (Phase 6). All missing things are listed at once, under the card.
+- **What File does** (`fileNewCard` in `@domain/advance`): every card needs a title. Daily cards become active from today (no tab). Recurring cards need a repeat schedule (picker in 3.3). One-time cards need a tab or a date (pickers in 3.3). Ideas go to Someday. ~~Projects need a tab or a date for now~~ (superseded by D-077). All missing things are listed at once, under the card.
 - **After File**, a "Filed “…”" toast appears and a new blank card of the same type is ready (WL 7.9). This was planned for 3.3 but was needed for File to make sense, so it is done in 3.2.
 - Details editing is pure functions in `@domain/model` (`details.ts`). Each line is a textarea that grows with its text. The placeholder "Notes or checklist" shows only while the details are empty.
 - The File bar uses `position: sticky` plus the Visual Viewport API (`useKeyboardInset`) for iOS, and `interactive-widget=resizes-content` in the viewport meta for Android.
 - `IndexCard` gained `titleField` (an editable title in place of the heading) and `scrollNotes`.
+
+**D-077 · 2026-12-03 · 3.2 · user** — **A project card with no tab or date is filed in Someday**, like an idea. Projects never require subtasks: a project can be created without any, and subtasks can be added at any time later. (WL 7.7.5.5's "suggest the first subtask's tab" applies only when there is a subtask; revisit in Phase 6.)

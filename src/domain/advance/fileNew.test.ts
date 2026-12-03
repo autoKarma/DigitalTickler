@@ -57,9 +57,16 @@ describe('fileNewCard', () => {
     ).toMatchObject({ ok: true, card: { tabId: 'nextMonth' } });
   });
 
-  it('needs a tab or a date for project cards until subtasks can suggest one', () => {
-    const missing = fileNewCard(draft({ categoryId: 'project' }), 'project', today, SETTINGS, ctx);
-    expect(missing).toMatchObject({ ok: false, problems: [{ code: 'tabOrDateRequired' }] });
+  it('files a project in Someday unless it has a tab, with or without subtasks', () => {
+    expect(
+      fileNewCard(
+        draft({ categoryId: 'project', title: 'Garage' }),
+        'project',
+        today,
+        SETTINGS,
+        ctx,
+      ),
+    ).toMatchObject({ ok: true, card: { status: 'active', tabId: 'someday', details: [] } });
     expect(
       fileNewCard(
         draft({ categoryId: 'project', tabId: 'someday' }),

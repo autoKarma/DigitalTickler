@@ -101,7 +101,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - **For 3.3:**
   - Add the date/tab pickers and the recurrence picker to `CardEditor` (between the card and the bar is free). `fileNewCard` already files on `card.dueDate` or `card.tabId`, so the pickers only need to set those (recurring: `recurrence` plus `dueDate` from `defaultStart`).
   - The pencil/edit flow can reuse `CardEditor` with an active card (`fileDraft` currently expects a draft; editing an active card needs a "save changes" path that doesn't re-file it).
-  - Projects: decide with the user where File puts a project with no tab yet (now: asks for a tab or date).
+  - Projects with no tab or date go to Someday; no subtasks needed (D-077).
 - **Not checked on real devices:** the File bar above the iOS keyboard (Visual Viewport) and Android (`interactive-widget`). Worth a try on a phone.
 - **Tests:** 51 new unit/component tests (561 in total; domain details and `fileNewCard` 100%), new `e2e/cardEditor.spec.ts` (Daily card with notes and checklist via the keyboard, missing-item messages, draft kept across navigation and reload, File bar on screen). Screenshots: `card-editor-new`, `card-editor-daily`, `card-editor-missing`.
 
