@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 4 — Metrics
 - **Branch:** `phase-04-metrics` (from `main` after the Phase 3 PR merged)
-- **State:** 4.1 and 4.2 done. 4.3 next.
+- **State:** Phase 4 complete (4.1–4.3). Phase 4 PR open, **awaiting human review and merge**.
 
 ## Next up
-**Part 4.3 — Metrics settings**, on `phase-04-metrics` (the phase's last part: open the Phase 4 PR after it).
+**Phase 5, Part 5.1 — Building routines**, on a new branch `phase-05-routines` from `main`, after the Phase 4 PR is merged.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -47,7 +47,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 ### Phase 4 — Metrics
 - [x] 4.1 Metrics domain — 2026-12-04
 - [x] 4.2 Metrics strip UI ✋ — 2026-12-04
-- [ ] 4.3 Metrics settings
+- [x] 4.3 Metrics settings — 2026-12-04
 
 ### Phase 5 — Daily cards and routines
 - [ ] 5.1 Building routines
@@ -88,6 +88,28 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-04 — Part 4.3
+- **Where:**
+  - `@domain/model`: `MetricsSettings.display` (`METRICS_DISPLAYS`, `invalidMetricsDisplay`), `withMetricsOverride`; `resolveMetricsSettings` ignores `undefined` fields. **Schema v3** (`src/data/schema.ts`): settings gain `metrics.display = 'ratio'`. `SCHEMA_VERSION` is 3.
+  - `@domain/metrics`: `kindHasMetrics(kind)`.
+  - `src/ui/SwatchPicker/`: a radio group of chips, swatches and an optional custom color. Preset tokens: `metricsCompletePresets` and `metricsSkipPresets` in `src/ui/tokens/palette.ts`.
+  - `src/ui/MetricsStrip`: a `display` prop (`'ratio'` | `'percent'`).
+  - `src/features/metrics/`: `useCardMetrics` (store and records, shared), `CardMetricsStrip`, `EditableMetricsStrip` (the strip as a button in the editor, always something to tap), `MetricsPanel` (the card's settings) and `wording.ts` (labels and color choices, shared with Settings).
+  - `src/features/settings/MetricsSettingsSection.tsx`, on the Settings page.
+  - `EditCardPage` keeps the panel's open state. `CardEditor` gained a `metricsPanel` slot.
+  - `updateSettings` updates the store first, then writes (D-099).
+- **User decisions (D-098):** an inline panel; everything, Reset now included, applies on Save (with "Undo reset" until then); Default, presets and a custom color.
+- **Watch:** the main JS chunk is now 505 kB (502 kB before). It's still only Vite's warning; left for 11.2.
+- **Tests:** 42 new (897 unit/component in total):
+  - the `display` setting, override set/clear/null, `kindHasMetrics`, and v3 migrations of a database and a v2 backup;
+  - the strip's percentage;
+  - `SwatchPicker`;
+  - the Settings section (defaults, hide, interval, percentage, preset, custom and default colors);
+  - the card panel, 14 tests: open/close, following the global values, preview then Save, back to "As in Settings", hide, showing when off globally, interval, colors, Default over a global color, Reset now with Undo and Save, already reset today, last reset date, one-time cards, ideas;
+  - the store's immediate settings update.
+  
+  Line coverage 98.3%. In `e2e/metrics.spec.ts`, 2 new tests on phone and desktop (stable over 3 repeats): tapping the strip in the editor to set a percentage and a color, then Reset now; and the global settings changing Today and hiding the strip. Screenshots: `card-metrics-settings`, `settings-metrics`.
 
 ### 2026-12-04 — Part 4.2
 - **Where:**

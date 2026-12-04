@@ -130,6 +130,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ### 4.3 Metrics settings
 - Global: show/hide, colors, reset interval, ratio vs percentage. Per-card override by tapping the strip **in the editor**, reached with the card's pencil (D-096). Manual reset.
 - **Tests:** RTL for overrides; E2E for tap-to-configure.
+- ✅ Done 2026-12-04: a "Metrics" section in Settings, and an inline panel under the card in the editor, opened by tapping the strip, with every change saved by Save (D-098). Presets plus a custom color. Ratio or percentage (schema v3, D-099).
 
 ---
 
