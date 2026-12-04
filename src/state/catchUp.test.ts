@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fixedClock } from '@domain/clock';
+import { emptyTable } from '@domain/advance';
 import {
   createCard,
   localDate as d,
@@ -227,7 +228,7 @@ describe('a new day in the store (rollover, WL 8.8)', () => {
     await Promise.all([store.getState().refreshDay(), store.getState().refreshDay()]);
     const s = store.getState();
     expect(s.today).toBe('2026-12-04');
-    expect(s.table).toEqual({ date: '2026-12-04', gaps: [], done: [] });
+    expect(s.table).toEqual(emptyTable(d('2026-12-04')));
     expect(s.todayRecords).toEqual([]);
     expect(s.pastRecords.map((r) => `${r.cardId} ${r.date}`)).toEqual(['c0 2026-12-03']);
     // The recurring card missed Thursday: it moves on to Monday and Thursday is offered.

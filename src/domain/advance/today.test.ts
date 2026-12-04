@@ -10,6 +10,8 @@ import {
   rescheduleSkipped,
   tableAfterComplete,
   tableAfterUndo,
+  tableAfterSkip,
+  type TodayTable,
   tableFor,
   tableSlots,
   todayCards,
@@ -153,34 +155,57 @@ describe('tableSlots', () => {
 });
 
 describe('the table of the day', () => {
+  const t = (gaps: string[], done: string[], skipped: string[] = []) => ({
+    date: today,
+    gaps,
+    done,
+    skipped,
+    finished: {},
+  });
+
   it('starts empty, and starts again on a new day', () => {
     expect(tableFor(null, today)).toEqual(emptyTable(today));
-    const yesterday = { date: d('2026-12-02'), gaps: ['a'], done: ['a'] };
-    expect(tableFor(yesterday, today)).toEqual({ date: today, gaps: [], done: [] });
-    const sameDay = { date: today, gaps: ['a'], done: ['a'] };
+    const yesterday = { ...t(['a'], ['a']), date: d('2026-12-02') };
+    expect(tableFor(yesterday, today)).toEqual(t([], []));
+    const sameDay = t(['a'], ['a'], ['b']);
     expect(tableFor(sameDay, today)).toBe(sameDay);
+  });
+
+  it('reads a table stored before the skipped pile with an empty one (D-100)', () => {
+    const old = { date: today, gaps: ['a'], done: ['a'] } as unknown as TodayTable;
+    expect(tableFor(old, today)).toEqual(t(['a'], ['a']));
   });
 
   it('adds a completed card to the pile, with a gap unless asked not to', () => {
     const table = tableAfterComplete(emptyTable(today), 'a', true);
-    expect(table).toEqual({ date: today, gaps: ['a'], done: ['a'] });
-    expect(tableAfterComplete(table, 'b', false)).toEqual({
-      date: today,
-      gaps: ['a'],
-      done: ['a', 'b'],
-    });
+    expect(table).toEqual(t(['a'], ['a']));
+    expect(tableAfterComplete(table, 'b', false)).toEqual(t(['a'], ['a', 'b']));
     // The same card twice (e.g. complete, undo, complete) is listed once.
     expect(tableAfterComplete(table, 'a', true)).toEqual(table);
   });
 
-  it('takes a card back off the pile and closes its gap on Undo', () => {
-    const table = tableAfterComplete(tableAfterComplete(emptyTable(today), 'a', true), 'b', true);
-    expect(tableAfterUndo(table, 'a')).toEqual({ date: today, gaps: ['b'], done: ['b'] });
+  it('adds a skipped card to the skipped pile, with how to put it back', () => {
+    const before = active({ categoryId: 'daily' });
+    const finished = { before, added: [], replaced: [] };
+    const table = tableAfterSkip(emptyTable(today), before.id, finished);
+    expect(table).toEqual({ ...t([], [], [before.id]), finished: { [before.id]: finished } });
+    expect(tableAfterSkip(table, before.id).skipped).toEqual([before.id]);
+    // Done after all (a moved card done on its new day is a different day; still, one pile).
+    expect(tableAfterComplete(table, before.id, false).skipped).toEqual([]);
   });
 
-  it('condenses: the gaps close and the pile stays', () => {
-    const table = tableAfterComplete(emptyTable(today), 'a', true);
-    expect(condenseTable(table)).toEqual({ date: today, gaps: [], done: ['a'] });
+  it('takes a card back off its pile and closes its gap on Undo', () => {
+    const table = tableAfterSkip(
+      tableAfterComplete(tableAfterComplete(emptyTable(today), 'a', true), 'b', true),
+      's',
+    );
+    expect(tableAfterUndo(table, 'a')).toEqual(t(['b'], ['b'], ['s']));
+    expect(tableAfterUndo(table, 's')).toEqual(t(['a', 'b'], ['a', 'b']));
+  });
+
+  it('condenses: the gaps close and the piles stay', () => {
+    const table = tableAfterSkip(tableAfterComplete(emptyTable(today), 'a', true), 's');
+    expect(condenseTable(table)).toEqual(t([], ['a'], ['s']));
   });
 });
 

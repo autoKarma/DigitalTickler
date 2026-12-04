@@ -2,6 +2,7 @@
 export * from './actions';
 export * from './catchUp';
 export * from './placement';
+export * from './putBack';
 export * from './review';
 export * from './rollover';
 export * from './seasons';

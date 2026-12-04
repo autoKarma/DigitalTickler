@@ -15,12 +15,16 @@ import {
   fileNewCard,
   fileNewCardIn,
   moveFromToday,
+  putBackCard,
   reopenCard,
   rollover,
   saveCardEdits,
   skipCard,
   tableAfterComplete,
+  tableAfterPutBack,
+  tableAfterSkip,
   tableAfterUndo,
+  tableAfterUndoPutBack,
   tableFor,
   type ActionResult,
   type CatchUpItem,
@@ -132,6 +136,14 @@ export interface AppState {
   moveOnTable: (id: string, target: FileTarget) => Promise<TableOutcome | null>;
   /** Undoes a complete, skip or reschedule from the Today table. */
   undoOnTable: (outcome: TableOutcome) => Promise<void>;
+  /**
+   * Puts a card completed, skipped or moved off the table today back on it, from the
+   * Finished today sheet (D-100): it goes back where it was and the records the tap added
+   * are removed (any it replaced come back). Null if there is nothing to put back.
+   */
+  putBackOnTable: (id: string) => Promise<PutBack | null>;
+  /** Undo for `putBackOnTable`: the card is finished again, on its pile. */
+  undoPutBack: (change: PutBack) => Promise<void>;
   /** Closes the gaps left by completed cards (WL 8.5). */
   condense: () => Promise<void>;
   /** Changes some settings and saves them. */
@@ -165,6 +177,18 @@ export interface TableOutcome {
   /** Earlier records for the same card and day that it replaced (D-091). */
   removed: CompletionRecord[];
   completed: boolean;
+}
+
+/** What putting a card back on Today changed, with what is needed to undo it. */
+export interface PutBack {
+  before: Card;
+  after: Card;
+  /** Records it deleted (the ones the tap added). */
+  deleted: CompletionRecord[];
+  /** Records it saved again (the ones the tap replaced). */
+  restored: CompletionRecord[];
+  /** The table before, for putting the card back on its pile on Undo. */
+  table: TodayTable;
 }
 
 /** What a catch-up answer changed, with what is needed to undo it. */
@@ -241,10 +265,12 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       await Promise.all(removed.map((rec) => r.completions.delete(rec.id)));
       await r.cards.save(after);
       await r.completions.saveMany(records);
+      // Kept for the Finished today sheet, to put the card back later (D-100).
+      const finished = { before, added: records, replaced: removed };
       const table = completed
-        ? tableAfterComplete(get().table, id, !settings.autoCondense)
-        : get().table;
-      if (table !== get().table) await r.meta.setTodayTable(table);
+        ? tableAfterComplete(get().table, id, !settings.autoCondense, finished)
+        : tableAfterSkip(get().table, id, finished);
+      await r.meta.setTodayTable(table);
       set({ cards: upsert(get().cards, after), ...loadedRecords(records, removed), table });
       return { before, after, records, removed, completed };
     }
@@ -567,14 +593,55 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         );
       },
 
-      async undoOnTable({ before, records, removed, completed }) {
+      async undoOnTable({ before, records, removed }) {
         const r = await repositories();
         await r.cards.save(before);
         await Promise.all(records.map((rec) => r.completions.delete(rec.id)));
         await r.completions.saveMany(removed);
-        const table = completed ? tableAfterUndo(get().table, before.id) : get().table;
-        if (table !== get().table) await r.meta.setTodayTable(table);
+        const table = tableAfterUndo(get().table, before.id);
+        await r.meta.setTodayTable(table);
         set({ cards: upsert(get().cards, before), ...loadedRecords(removed, records), table });
+      },
+
+      async putBackOnTable(id) {
+        const previous = get().table;
+        const finished = previous.finished[id];
+        const before = get().cards.find((c) => c.id === id);
+        if (!finished || !before) return null;
+        const after = putBackCard(before, finished.before, { clock });
+        const r = await repositories();
+        // The records the tap added, as far as they are still there.
+        const deleted = (
+          await Promise.all(
+            [...new Set(finished.added.map((rec) => rec.date))].map((date) =>
+              r.completions.forCardOn(id, date),
+            ),
+          )
+        )
+          .flat()
+          .filter((rec) => finished.added.some((added) => added.id === rec.id));
+        await Promise.all(deleted.map((rec) => r.completions.delete(rec.id)));
+        // The ones it replaced come back, unless that day has another answer by now.
+        const answered = await Promise.all(
+          finished.replaced.map((rec) => r.completions.forCardOn(id, rec.date)),
+        );
+        const restored = finished.replaced.filter((_, i) => (answered[i] ?? []).length === 0);
+        await r.completions.saveMany(restored);
+        await r.cards.save(after);
+        const table = tableAfterPutBack(get().table, id);
+        await r.meta.setTodayTable(table);
+        set({ cards: upsert(get().cards, after), ...loadedRecords(restored, deleted), table });
+        return { before, after, deleted, restored, table: previous };
+      },
+
+      async undoPutBack({ before, deleted, restored, table: previous }) {
+        const r = await repositories();
+        await r.cards.save(before);
+        await Promise.all(restored.map((rec) => r.completions.delete(rec.id)));
+        await r.completions.saveMany(deleted);
+        const table = tableAfterUndoPutBack(get().table, previous, before.id);
+        await r.meta.setTodayTable(table);
+        set({ cards: upsert(get().cards, before), ...loadedRecords(deleted, restored), table });
       },
 
       async condense() {

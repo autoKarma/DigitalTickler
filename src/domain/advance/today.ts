@@ -80,52 +80,102 @@ export function tableSlots(
 }
 
 /**
- * What happened on the table today: the cards completed from it (the pile, oldest first)
- * and the ones whose slot is still left empty. A new day starts a clean table.
+ * A card that left the table today, with what is needed to put it back later from the
+ * Finished today sheet (D-100), after the Undo toast has gone.
+ */
+export interface FinishedCard {
+  /** The card as it was on the table before it was completed, skipped or moved. */
+  before: Card;
+  /** The records that added. */
+  added: CompletionRecord[];
+  /** Earlier records for the same card and day that it replaced (D-091). */
+  replaced: CompletionRecord[];
+}
+
+/**
+ * What happened on the table today: the cards completed from it (the pile, oldest first),
+ * the ones whose slot is still left empty, and the ones skipped or moved off it (the
+ * skipped pile, oldest first, D-100). A new day starts a clean table.
  */
 export interface TodayTable {
   date: LocalDate;
   gaps: string[];
   done: string[];
+  skipped: string[];
+  /** By card id: how to put each finished card back (D-100). */
+  finished: Record<string, FinishedCard>;
 }
 
 export function emptyTable(date: LocalDate): TodayTable {
-  return { date, gaps: [], done: [] };
+  return { date, gaps: [], done: [], skipped: [], finished: {} };
 }
 
-/** The stored table if it is today's, otherwise a clean one. */
+/**
+ * The stored table if it is today's, otherwise a clean one. A table stored before D-100
+ * gets an empty skipped pile; its completed cards can't be put back.
+ */
 export function tableFor(stored: TodayTable | null, today: LocalDate): TodayTable {
-  return stored?.date === today ? stored : emptyTable(today);
+  if (stored?.date !== today) return emptyTable(today);
+  if (Array.isArray(stored.skipped) && typeof stored.finished === 'object') return stored;
+  return { ...stored, skipped: [], finished: {} };
 }
 
 const including = (ids: readonly string[], id: string) =>
   ids.includes(id) ? [...ids] : [...ids, id];
+
+const withFinished = (table: TodayTable, cardId: string, finished: FinishedCard | undefined) => {
+  if (!finished) return { ...table.finished };
+  return { ...table.finished, [cardId]: finished };
+};
 
 /** A card was completed from the table; it leaves a gap unless the user chose otherwise. */
 export function tableAfterComplete(
   table: TodayTable,
   cardId: string,
   leaveGap: boolean,
+  finished?: FinishedCard,
 ): TodayTable {
   return {
     date: table.date,
     gaps: leaveGap ? including(table.gaps, cardId) : [...table.gaps],
     done: including(table.done, cardId),
+    skipped: table.skipped.filter((id) => id !== cardId),
+    finished: withFinished(table, cardId, finished),
   };
 }
 
-/** Undo: the card comes back to its slot and off the pile. */
-export function tableAfterUndo(table: TodayTable, cardId: string): TodayTable {
+/** A card was skipped or moved off the table: it goes on the skipped pile (D-100). */
+export function tableAfterSkip(
+  table: TodayTable,
+  cardId: string,
+  finished?: FinishedCard,
+): TodayTable {
   return {
     date: table.date,
     gaps: table.gaps.filter((id) => id !== cardId),
     done: table.done.filter((id) => id !== cardId),
+    skipped: including(table.skipped, cardId),
+    finished: withFinished(table, cardId, finished),
   };
 }
 
-/** Condense: the cards close up; the pile of completed cards stays. */
+/** Undo: the card comes back to its slot and off its pile. */
+export function tableAfterUndo(table: TodayTable, cardId: string): TodayTable {
+  const finished = Object.fromEntries(
+    Object.entries(table.finished).filter(([id]) => id !== cardId),
+  );
+  return {
+    date: table.date,
+    gaps: table.gaps.filter((id) => id !== cardId),
+    done: table.done.filter((id) => id !== cardId),
+    skipped: table.skipped.filter((id) => id !== cardId),
+    finished,
+  };
+}
+
+/** Condense: the cards close up; the piles stay. */
 export function condenseTable(table: TodayTable): TodayTable {
-  return { date: table.date, gaps: [], done: [...table.done] };
+  return { ...table, gaps: [], done: [...table.done], skipped: [...table.skipped] };
 }
 
 /**
