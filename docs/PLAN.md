@@ -161,6 +161,8 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ### 5.2 Routine cards on Today
 - In-place checkbox per item; card occupies 1×, 2× or 3× slots so the grid stays aligned; completed items hide temporarily and the card shrinks back to whole-slot sizes; tap the left of the title to complete all; configurable font size.
 - **WL:** 8.2, 8.3. **Tests:** sizing logic test-first; E2E check-off flow.
+- **Managing routines** (moved here from Phase 7 by the user, D-107): a **pencil** in the routine card's top-right corner, as on other finished cards, opens a routine screen. There: rename the routine, reorder its items (drag, with a keyboard/tap alternative), remove an item (it stays a daily card on its own), delete the routine, and a **+ Add item** line at the bottom: type a title, Enter, and it becomes a new daily card in the routine, ready for the next one.
+- **Tests:** add-item and reorder rules test-first; RTL for the routine screen; E2E building a routine from inside it. If the part runs long, split it as 5.2a (cards on Today) and 5.2b (managing) (CLAUDE.md §8).
 
 ### 5.3 Routine metrics
 - Per-item metrics beside each item, routine-wide metrics colored by fraction completed. A completed routine miniaturizes as a pink card with a white stack under it.

@@ -8,7 +8,7 @@
 - **State:** 5.1 done and pushed. No PR yet (opens after 5.3).
 
 ## Next up
-**Phase 5, Part 5.2 — Routine cards on Today**, on the existing `phase-05-routines` branch.
+**Phase 5, Part 5.2 — Routine cards on Today**, on the existing `phase-05-routines` branch. Now also covers managing routines from a pencil on the routine card, with **+ Add item** (D-107); may split into 5.2a/5.2b.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -103,7 +103,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - **Today is unchanged:** cards in a routine still show one by one. 5.2 builds the routine card. `Card.routineId` and `Routine.cardIds` (order) are what it needs.
 - **Tests:** 23 domain (`routines.test.ts`), 2 repository, 9 store (`src/state/routines.test.ts`), 10 component (`RoutineRail.test.tsx`), `e2e/routines.spec.ts` (2 tests on phone and desktop, stable over 3 repeats). 981 unit/component tests, line coverage 98.1%; all 104 E2E pass. Screenshots: `card-editor-routines`, `card-editor-routine-name`, `card-editor-routine-dragging`, `card-editor-routine-pencil`.
 - **Watch:** on a phone the rail is below the type buttons, so a drag from the card may need the page to scroll (dnd-kit auto-scrolls; tapping is the quick way). Worth trying on a real phone.
-- **Not done:** renaming, reordering and deleting routines directly (Phase 7 card management, or ask in 5.2).
+- **Not done:** renaming, reordering and deleting routines directly, and adding items from inside a routine. Moved into 5.2 by the user (D-107).
 
 ### 2026-12-04 — Part 4.5
 - **What:** in the card editor, a row above the File bar (so above the phone keyboard): **Today · Tomorrow · Next week · Next month** chips file a one-time, idea or project card at once; a calendar chip ("Pick a day…") closes the keyboard and goes to the date picker. Recurring cards get a **Repeats** button there instead; daily cards neither (D-103, D-104).

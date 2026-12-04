@@ -432,3 +432,8 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - After filing in a routine, the toast reads **"Added to “Morning”"** with Edit (as "Filed …" does), and a new blank daily card is ready (WL 7.9).
 - **Storage:** `routines.saveCardIn` saves the card and the routines it joined or left in one transaction. No schema change.
 - Drop ids on the routines rail start with `routine:`; tab ids never do.
+
+**D-107 · 2026-12-04 · 5.2 (planning) · user** — **Managing routines moves into Part 5.2**, instead of waiting for Phase 7 card management. *The user's choice.*
+- **Adding items from inside a routine** (new; not in the wish list, and asked for by the user): a **+ Add item** line at the bottom of the routine's list. Type a title and press Enter: it becomes a new daily card in that routine, and the line is ready for the next one. *Recommended option, chosen.* Other options offered: opening the New card screen with the routine chosen; both; not needed.
+- **Where:** a **pencil on the routine card** (top-right corner, as on other finished cards) opens a routine screen with rename, reorder, remove item, delete routine and + Add item. *The user's choice; the recommendation was tapping the routine card's title area on Today or long-pressing a routine on the editor's rail.* (Tapping the left of the title stays "complete all", WL 8.3.) Other option offered: a Routines section in Settings.
+
