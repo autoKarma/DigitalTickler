@@ -19,7 +19,7 @@ import {
   parseBackup,
   type Backup,
 } from './backup';
-import type { TicklerDb } from './db';
+import { SETTINGS_KEY, type TicklerDb } from './db';
 import { createRepositories } from './repositories';
 import { MIGRATIONS, type Migration } from './schema';
 
@@ -200,6 +200,24 @@ describe('importing an older backup', () => {
     const restored = await target.cards.toArray();
     expect(restored).toHaveLength(4);
     expect(restored.every((c) => c.metricsResetOn === null && c.movedFrom === null)).toBe(true);
+  });
+
+  it('imports a v2 backup, whose metrics settings have no display (part 4.3)', async () => {
+    const current = await exportBackup(await populated(), ctx.clock);
+    const settings = current.data.settings as unknown as Record<string, unknown>;
+    const metrics: Record<string, unknown> = { ...current.data.settings.metrics };
+    delete metrics.display;
+    const v2 = {
+      ...current,
+      schemaVersion: 2,
+      data: { ...current.data, settings: { ...settings, schemaVersion: 2, metrics } },
+    };
+    const target = await freshDb();
+    expect(await importBackup(target, backupToJson(v2 as never), ctx)).toMatchObject({
+      ok: true,
+      fromVersion: 2,
+    });
+    expect((await target.settings.get(SETTINGS_KEY))?.metrics.display).toBe('ratio');
   });
 
   it('reports a malformed record when an upgrade throws on it', () => {

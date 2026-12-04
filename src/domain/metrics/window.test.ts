@@ -11,6 +11,7 @@ const GLOBAL: MetricsSettings = {
   resetInterval: 'auto',
   completeColor: null,
   skipColor: null,
+  display: 'ratio',
 };
 
 const window = (card: Card, today: string, settings: MetricsSettings = GLOBAL) =>

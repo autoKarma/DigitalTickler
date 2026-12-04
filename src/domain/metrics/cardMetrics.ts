@@ -55,6 +55,11 @@ export interface CardMetricsInput {
   today: LocalDate;
 }
 
+/** Daily, recurring and one-time cards keep metrics; ideas and projects don't (WL 7.7). */
+export function kindHasMetrics(kind: CardKind): boolean {
+  return kind === 'daily' || kind === 'recurring' || kind === 'oneTime';
+}
+
 export function cardMetrics({
   card,
   kind,

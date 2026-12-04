@@ -5,13 +5,14 @@ import { kindOf } from '../model/category';
 import { createCompletion, type CompletionOutcome } from '../model/completion';
 import type { MetricsSettings } from '../model/metrics';
 import type { RecurrenceRule, Weekday } from '../model/recurrence';
-import { cardMetrics, type CardMetrics, type GridMetrics } from './cardMetrics';
+import { cardMetrics, kindHasMetrics, type CardMetrics, type GridMetrics } from './cardMetrics';
 
 const GLOBAL: MetricsSettings = {
   enabled: true,
   resetInterval: 'auto',
   completeColor: null,
   skipColor: null,
+  display: 'ratio',
 };
 
 let t = 0;
@@ -303,5 +304,15 @@ describe('no metrics', () => {
     expect(metrics({ ...card, metrics: { enabled: false } }, '2026-12-04')).toBeNull();
     const back = { ...card, metrics: { enabled: true } };
     expect(metrics(back, '2026-12-04', [], { ...GLOBAL, enabled: false })).not.toBeNull();
+  });
+});
+
+describe('kindHasMetrics', () => {
+  it('is true for daily, recurring and one-time cards only', () => {
+    expect(kindHasMetrics('daily')).toBe(true);
+    expect(kindHasMetrics('recurring')).toBe(true);
+    expect(kindHasMetrics('oneTime')).toBe(true);
+    expect(kindHasMetrics('idea')).toBe(false);
+    expect(kindHasMetrics('project')).toBe(false);
   });
 });

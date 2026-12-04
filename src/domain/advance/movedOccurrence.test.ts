@@ -118,7 +118,13 @@ describe('answering the moved card', () => {
       card,
       kind: 'recurring',
       records,
-      settings: { enabled: true, resetInterval: 'auto', completeColor: null, skipColor: null },
+      settings: {
+        enabled: true,
+        resetInterval: 'auto',
+        completeColor: null,
+        skipColor: null,
+        display: 'ratio',
+      },
       today: d('2026-12-05'),
     });
     expect(m?.type === 'grid' && m.cells.filter((c) => c.date >= today)).toEqual([

@@ -61,8 +61,23 @@ const V2: Migration = {
   upgrade: { cards: (card) => ({ metricsResetOn: null, movedFrom: null, ...card }) },
 };
 
+/**
+ * Version 3 (part 4.3), no index changes. The metrics settings gain `display`, ratio or
+ * percentage: ratio, as before (D-093).
+ */
+const V3: Migration = {
+  version: 3,
+  stores: {},
+  upgrade: {
+    settings: (settings) => ({
+      ...settings,
+      metrics: { display: 'ratio', ...(settings.metrics as StoredRecord | undefined) },
+    }),
+  },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1, V2];
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);

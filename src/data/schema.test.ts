@@ -122,6 +122,26 @@ describe('migrations', () => {
     expect((await db.settings.get(SETTINGS_KEY))?.schemaVersion).toBe(SCHEMA_VERSION);
   });
 
+  it('v3 shows existing metrics as a ratio and keeps the other metrics settings', async () => {
+    const dexie = memoryIdb();
+    const v2 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 2) });
+    const old = (await v2.settings.get(SETTINGS_KEY)) as unknown as Record<string, unknown>;
+    const metrics = {
+      enabled: false,
+      resetInterval: 'year',
+      completeColor: '#aa0000',
+      skipColor: null,
+    };
+    await v2.settings.put({ ...old, metrics } as never, SETTINGS_KEY);
+    v2.close();
+
+    const v3 = await freshDb({ dexie });
+    expect(v3.verno).toBe(3);
+    const settings = await v3.settings.get(SETTINGS_KEY);
+    expect(settings?.schemaVersion).toBe(3);
+    expect(settings?.metrics).toEqual({ ...metrics, display: 'ratio' });
+  });
+
   it('v2 gives existing cards empty metrics reset and moved-from dates (D-090, D-091)', async () => {
     const dexie = memoryIdb();
     const v1 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 1) });
@@ -133,7 +153,7 @@ describe('migrations', () => {
     v1.close();
 
     const v2 = await freshDb({ dexie });
-    expect(v2.verno).toBe(2);
+    expect(v2.verno).toBe(SCHEMA_VERSION);
     const upgraded = await v2.cards.get(card.id);
     expect(upgraded?.metricsResetOn).toBeNull();
     expect(upgraded?.movedFrom).toBeNull();

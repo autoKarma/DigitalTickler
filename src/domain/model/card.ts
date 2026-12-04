@@ -184,7 +184,8 @@ export type CardProblemCode =
   | 'invalidMetricsResetOn'
   | 'invalidMovedFrom'
   | 'invalidColor'
-  | 'invalidResetInterval';
+  | 'invalidResetInterval'
+  | 'invalidMetricsDisplay';
 
 /** Data-integrity checks for any stored card, finished or not. */
 export function cardProblems(card: Card): Problem<CardProblemCode>[] {
