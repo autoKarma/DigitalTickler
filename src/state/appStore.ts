@@ -15,6 +15,9 @@ import {
   fileNewCard,
   fileNewCardIn,
   fileNewCardInRoutine,
+  addItemToRoutine,
+  moveItem,
+  renameRoutine,
   moveToRoutine,
   moveFromToday,
   putBackCard,
@@ -34,6 +37,7 @@ import {
   type FileTarget,
   type RoutineChoice,
   type RoutineFileResult,
+  type RenameResult,
   type TodayTable,
 } from '@domain/advance';
 import {
@@ -140,6 +144,25 @@ export interface AppState {
    * that is no longer daily leaves its routine.
    */
   saveEdits: (card: Card, routine?: RoutineChoice | 'keep') => Promise<RoutineFileResult>;
+  /**
+   * Saves a routine as given (rename, reorder, or an earlier version for Undo, part 5.2b):
+   * its cards get its id, cards it no longer lists lose it. A routine that was deleted
+   * comes back.
+   */
+  saveRoutine: (routine: Routine) => Promise<void>;
+  /** Renames a routine; refuses a blank name or one another routine has (D-109). */
+  renameRoutine: (id: string, name: string) => Promise<RenameResult | null>;
+  /** Moves one of a routine's items to a new place in its list. */
+  moveRoutineItem: (id: string, cardId: string, index: number) => Promise<void>;
+  /** Deletes a routine; its cards stay as daily cards of their own (D-109). */
+  deleteRoutine: (id: string) => Promise<Routine | null>;
+  /** "+ Add item": a new daily card with this title, at the end of the routine (D-107). */
+  addToRoutine: (routineId: string, title: string) => Promise<RoutineFileResult>;
+  /**
+   * Takes a card out of its routine (it stays a daily card); a routine left with no cards
+   * goes. Returns the routine as it was, for Undo (`saveRoutine`).
+   */
+  removeFromRoutine: (cardId: string) => Promise<Routine | null>;
   /** Deletes a card (or discards a draft); returns what is needed to undo it. */
   deleteCard: (id: string) => Promise<DeletedCard | null>;
   /** Puts a deleted card back, with its completion records (Undo). */
@@ -627,6 +650,80 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
             }),
           card,
         );
+      },
+
+      async saveRoutine(routine) {
+        await (await repositories()).routines.save(routine);
+        const listed = new Set(routine.cardIds);
+        set({
+          routines: withRoutines(get().routines, [routine], []),
+          cards: get().cards.map((c) =>
+            listed.has(c.id)
+              ? c.routineId === routine.id
+                ? c
+                : { ...c, routineId: routine.id }
+              : c.routineId === routine.id
+                ? { ...c, routineId: null }
+                : c,
+          ),
+        });
+      },
+
+      async renameRoutine(id, name) {
+        const routine = get().routines.find((r) => r.id === id);
+        if (!routine) return null;
+        const result = renameRoutine(routine, name, get().routines, { clock });
+        if (result.ok) await get().saveRoutine(result.routine);
+        return result;
+      },
+
+      async moveRoutineItem(id, cardId, index) {
+        const routine = get().routines.find((r) => r.id === id);
+        if (!routine) return;
+        const next = moveItem(routine, cardId, index, { clock });
+        if (next !== routine) await get().saveRoutine(next);
+      },
+
+      async deleteRoutine(id) {
+        const routine = get().routines.find((r) => r.id === id);
+        if (!routine) return null;
+        await (await repositories()).routines.delete(id);
+        set({
+          routines: get().routines.filter((r) => r.id !== id),
+          cards: get().cards.map((c) => (c.routineId === id ? { ...c, routineId: null } : c)),
+        });
+        return routine;
+      },
+
+      async addToRoutine(routineId, title) {
+        const routine = get().routines.find((r) => r.id === routineId);
+        if (!routine) throw new Error(`No routine ${routineId}`);
+        const { cards, categories } = get();
+        // A custom daily category stays: the new item matches the others.
+        const first = cards.find((c) => c.id === routine.cardIds[0]);
+        const categoryId =
+          first && kindOf(first.categoryId, categories) === 'daily' ? first.categoryId : 'daily';
+        return storeInRoutine(
+          (_kind, today, settings) =>
+            addItemToRoutine(title, routine, categoryId, get().routines, today, settings, {
+              clock,
+              newId,
+            }),
+          { ...get().newDraft(categoryId) },
+        );
+      },
+
+      async removeFromRoutine(cardId) {
+        const card = get().cards.find((c) => c.id === cardId);
+        const routine = get().routines.find((r) => r.id === card?.routineId);
+        if (!card || !routine) return null;
+        const move = moveToRoutine(card, null, get().routines, { clock, newId });
+        await (await repositories()).routines.saveCardIn(move.card, move);
+        set({
+          cards: upsert(get().cards, move.card),
+          routines: withRoutines(get().routines, move.save, move.remove),
+        });
+        return routine;
       },
 
       async deleteCard(id) {

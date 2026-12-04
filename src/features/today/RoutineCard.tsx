@@ -1,7 +1,7 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import type { Card, Routine, RoutineTextSize } from '@domain/model';
 import { ROUTINE_HEAD_HEIGHT, ROUTINE_LINE_HEIGHT } from './routineCardSize';
-import { CheckIcon, SkipIcon } from '@ui/icons/icons';
+import { CheckIcon, PencilIcon, SkipIcon } from '@ui/icons/icons';
 import { categorySwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import styles from './RoutineCard.module.css';
@@ -21,6 +21,8 @@ export interface RoutineCardProps {
   onCompleteAll: () => void;
   /** The right of the title: the rest is skipped for today (D-108). */
   onSkipAll: () => void;
+  /** The pencil: opens the routine screen (part 5.2b, D-107). */
+  onEdit?: () => void;
   /** The metrics strip (part 5.3). */
   metrics?: ReactNode;
   disabled?: boolean;
@@ -42,6 +44,7 @@ export function RoutineCard({
   onSkipItem,
   onCompleteAll,
   onSkipAll,
+  onEdit,
   metrics,
   disabled = false,
 }: RoutineCardProps) {
@@ -60,6 +63,7 @@ export function RoutineCard({
       data-category={categoryId}
       data-routine={routine.id}
       data-text={textSize}
+      data-editable={onEdit ? true : undefined}
     >
       <div className={styles.head}>
         <h3 id={titleId} className={styles.title}>
@@ -87,6 +91,17 @@ export function RoutineCard({
         >
           <SkipIcon size="1em" className={styles.hint} />
         </button>
+        {onEdit && (
+          <button
+            type="button"
+            className={styles.edit}
+            aria-label={`Edit ${routine.name}`}
+            disabled={disabled}
+            onClick={onEdit}
+          >
+            <PencilIcon size="1em" />
+          </button>
+        )}
       </div>
       <ul
         className={styles.items}

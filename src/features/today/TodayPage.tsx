@@ -8,7 +8,7 @@ import {
 } from '@dnd-kit/core';
 import { LayoutGroup } from 'framer-motion';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { hrefForCard } from '@app/router';
+import { hrefForCard, hrefForRoutine } from '@app/router';
 import {
   menuTabs,
   routineCapacity,
@@ -341,6 +341,9 @@ export default function TodayPage() {
                               }}
                               onSkipAll={() => {
                                 skipAll(routine, items);
+                              }}
+                              onEdit={() => {
+                                window.location.hash = hrefForRoutine(routine.id);
                               }}
                             />
                           </Draggable>

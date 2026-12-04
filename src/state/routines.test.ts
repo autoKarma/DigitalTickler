@@ -251,3 +251,95 @@ describe('routine cards on the Today table (part 5.2a)', () => {
     expect(await store.getState().skipAllOnTable(['nope'])).toEqual([]);
   });
 });
+
+describe('managing a routine (part 5.2b)', () => {
+  async function morning() {
+    const setup = await ready();
+    const { store } = setup;
+    const cards = [await draftCard(store, 'Make bed'), await draftCard(store, 'Stretch')];
+    for (const card of cards) {
+      await store.getState().fileDraftInRoutine(card, { newName: 'Morning' });
+    }
+    const routine = store.getState().routines[0];
+    if (!routine) throw new Error('no routine');
+    return { ...setup, ids: cards.map((c) => c.id), routine };
+  }
+
+  it('renames, refusing a blank name or another routine’s name', async () => {
+    const { store, repos, routine } = await morning();
+    const evening = await draftCard(store, 'Read');
+    await store.getState().fileDraftInRoutine(evening, { newName: 'Evening' });
+
+    expect(await store.getState().renameRoutine(routine.id, ' ')).toMatchObject({
+      ok: false,
+      problem: 'routineNameRequired',
+    });
+    expect(await store.getState().renameRoutine(routine.id, 'EVENING')).toMatchObject({
+      ok: false,
+      problem: 'routineNameTaken',
+    });
+    expect(await store.getState().renameRoutine(routine.id, 'Early')).toMatchObject({ ok: true });
+    expect((await repos.routines.get(routine.id))?.name).toBe('Early');
+    expect(store.getState().routines.find((r) => r.id === routine.id)?.name).toBe('Early');
+    expect(await store.getState().renameRoutine('gone', 'X')).toBeNull();
+  });
+
+  it('moves an item to a new place', async () => {
+    const { store, repos, ids, routine } = await morning();
+    await store.getState().moveRoutineItem(routine.id, ids[1] ?? '', 0);
+    expect((await repos.routines.get(routine.id))?.cardIds).toEqual([ids[1], ids[0]]);
+    await store.getState().moveRoutineItem('gone', ids[0] ?? '', 0);
+    await store.getState().moveRoutineItem(routine.id, ids[1] ?? '', 0);
+    expect(store.getState().routines[0]?.cardIds).toEqual([ids[1], ids[0]]);
+  });
+
+  it('adds a new daily card at the end with + Add item', async () => {
+    const { store, repos, ids, routine } = await morning();
+    const result = await store.getState().addToRoutine(routine.id, 'Vitamins');
+    if (!result.ok) throw new Error('not added');
+    expect(result.card).toMatchObject({
+      title: 'Vitamins',
+      categoryId: 'daily',
+      status: 'active',
+      routineId: routine.id,
+    });
+    expect((await repos.routines.get(routine.id))?.cardIds).toEqual([...ids, result.card.id]);
+    expect(await repos.cards.get(result.card.id)).toMatchObject({ title: 'Vitamins' });
+    expect(await store.getState().addToRoutine(routine.id, ' ')).toMatchObject({ ok: false });
+    await expect(store.getState().addToRoutine('gone', 'X')).rejects.toThrow(/gone/);
+  });
+
+  it('takes an item out; Undo puts it back', async () => {
+    const { store, repos, ids, routine } = await morning();
+    const before = await store.getState().removeFromRoutine(ids[0] ?? '');
+    expect(before).toEqual(routine);
+    expect((await repos.cards.get(ids[0] ?? ''))?.routineId).toBeNull();
+    expect(store.getState().routines[0]?.cardIds).toEqual([ids[1]]);
+
+    if (!before) throw new Error('nothing taken out');
+    await store.getState().saveRoutine(before);
+    expect((await repos.cards.get(ids[0] ?? ''))?.routineId).toBe(routine.id);
+    expect(store.getState().cards.find((c) => c.id === ids[0])?.routineId).toBe(routine.id);
+    expect(store.getState().routines[0]?.cardIds).toEqual(ids);
+    expect(await store.getState().removeFromRoutine('nope')).toBeNull();
+  });
+
+  it('deletes a routine but keeps its cards; Undo brings it back', async () => {
+    const { store, repos, ids, routine } = await morning();
+    const deleted = await store.getState().deleteRoutine(routine.id);
+    expect(deleted).toEqual(routine);
+    expect(store.getState().routines).toEqual([]);
+    expect(await repos.routines.list()).toEqual([]);
+    const cards = store.getState().cards.filter((c) => ids.includes(c.id));
+    expect(cards.map((c) => [c.status, c.routineId])).toEqual([
+      ['active', null],
+      ['active', null],
+    ]);
+
+    if (!deleted) throw new Error('not deleted');
+    await store.getState().saveRoutine(deleted);
+    expect(store.getState().routines).toEqual([routine]);
+    expect((await repos.cards.get(ids[1] ?? ''))?.routineId).toBe(routine.id);
+    expect(await store.getState().deleteRoutine('gone')).toBeNull();
+  });
+});

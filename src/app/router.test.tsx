@@ -2,6 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   cardIdFromHash,
+  hrefForRoutine,
+  routineIdFromHash,
   hrefFor,
   hrefForCard,
   navigate,
@@ -30,6 +32,13 @@ describe('routeFromHash', () => {
     ['#/nope', 'today'],
   ])('%s → %s', (hash, route) => {
     expect(routeFromHash(hash)).toBe(route);
+  });
+
+  it('routes #/routine/<id> to the routine screen', () => {
+    expect(routeFromHash(hrefForRoutine('r 1'))).toBe('routine');
+    expect(routineIdFromHash(hrefForRoutine('r 1/x'))).toBe('r 1/x');
+    expect(routineIdFromHash('#/routine/')).toBeNull();
+    expect(routeFromHash('#/routine')).toBe('today');
   });
 
   it('routes #/card/<id> to the card editor, keeping the id as written', () => {

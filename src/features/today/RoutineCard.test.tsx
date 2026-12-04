@@ -151,6 +151,12 @@ describe('routine cards on Today (part 5.2a)', () => {
     expect(routineCard().closest('li')).toHaveAttribute('data-span', '3');
   });
 
+  it('the pencil opens the routine screen', async () => {
+    const { morning } = await setup(['Make bed']);
+    await userEvent.click(within(routineCard()).getByRole('button', { name: 'Edit Morning' }));
+    expect(window.location.hash).toBe(`#/routine/${morning.id}`);
+  });
+
   it('uses the text size from Settings', async () => {
     await setup(['A', 'B', 'C'], { routineTextSize: 'large' });
     expect(routineCard()).toHaveAttribute('data-text', 'large');

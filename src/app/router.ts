@@ -13,9 +13,12 @@ export const ROUTES = [
   'catch-up',
   'styleguide',
 ] as const;
-export type Route = (typeof ROUTES)[number] | 'card';
+export type Route = (typeof ROUTES)[number] | 'card' | 'routine';
+/** Routes with no id in them, for links and the top bar. */
+export type PlainRoute = Exclude<Route, 'card' | 'routine'>;
 
 const CARD_PATH = /^card\/(.+)$/i;
+const ROUTINE_PATH = /^routine\/(.+)$/i;
 
 function pathOf(hash: string): string {
   return hash.replace(/^#\/?/, '').replace(/\/+$/, '');
@@ -24,6 +27,7 @@ function pathOf(hash: string): string {
 export function routeFromHash(hash: string): Route {
   const path = pathOf(hash);
   if (CARD_PATH.test(path)) return 'card';
+  if (ROUTINE_PATH.test(path)) return 'routine';
   const lower = path.toLowerCase();
   return (ROUTES as readonly string[]).includes(lower) ? (lower as Route) : 'today';
 }
@@ -34,7 +38,17 @@ export function cardIdFromHash(hash: string): string | null {
   return match?.[1] === undefined ? null : decodeURIComponent(match[1]);
 }
 
-export function hrefFor(route: Exclude<Route, 'card'>): string {
+/** The routine being managed on `#/routine/<id>` (part 5.2b), or null. */
+export function routineIdFromHash(hash: string): string | null {
+  const match = ROUTINE_PATH.exec(pathOf(hash));
+  return match?.[1] === undefined ? null : decodeURIComponent(match[1]);
+}
+
+export function hrefForRoutine(id: string): string {
+  return `#/routine/${encodeURIComponent(id)}`;
+}
+
+export function hrefFor(route: PlainRoute): string {
   return route === 'today' ? '#/' : `#/${route}`;
 }
 
@@ -42,7 +56,7 @@ export function hrefForCard(id: string): string {
   return `#/card/${encodeURIComponent(id)}`;
 }
 
-export function navigate(route: Exclude<Route, 'card'>): void {
+export function navigate(route: PlainRoute): void {
   window.location.hash = hrefFor(route);
 }
 

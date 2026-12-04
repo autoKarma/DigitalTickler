@@ -4,6 +4,7 @@
  * routine's `cardIds` keeps the order, the card's `routineId` says which routine it's in.
  */
 import {
+  createCard,
   createRoutine,
   type Card,
   type CardKind,
@@ -160,4 +161,67 @@ export function saveCardEditsInRoutine(
   if (!saved.ok || problems.length > 0) return { ok: false, problems };
   const move = moveToRoutine(saved.card, wanted, routines, ctx);
   return { ok: true, card: move.card, move };
+}
+
+export type RenameResult =
+  | { ok: true; routine: Routine }
+  | { ok: false; problem: 'routineNameRequired' | 'routineNameTaken' };
+
+/** Renames a routine (part 5.2b). Two routines can't share a name (D-109). */
+export function renameRoutine(
+  routine: Routine,
+  name: string,
+  routines: readonly Routine[],
+  ctx: Pick<ModelContext, 'clock'>,
+): RenameResult {
+  const trimmed = name.trim();
+  if (trimmed === '') return { ok: false, problem: 'routineNameRequired' };
+  if (routines.some((r) => r.id !== routine.id && sameName(r.name, trimmed))) {
+    return { ok: false, problem: 'routineNameTaken' };
+  }
+  return { ok: true, routine: { ...routine, name: trimmed, updatedAt: timestamp(ctx.clock) } };
+}
+
+/** Moves one item of a routine to `index` (kept inside the list); the same routine if nothing moves. */
+export function moveItem(
+  routine: Routine,
+  cardId: string,
+  index: number,
+  ctx: Pick<ModelContext, 'clock'>,
+): Routine {
+  const from = routine.cardIds.indexOf(cardId);
+  if (from < 0) return routine;
+  const to = Math.min(Math.max(index, 0), routine.cardIds.length - 1);
+  if (to === from) return routine;
+  const rest = routine.cardIds.filter((id) => id !== cardId);
+  return {
+    ...routine,
+    cardIds: [...rest.slice(0, to), cardId, ...rest.slice(to)],
+    updatedAt: timestamp(ctx.clock),
+  };
+}
+
+/**
+ * "+ Add item" on the routine screen (part 5.2b, D-107): a new daily card with this title,
+ * filed and added at the end of the routine.
+ */
+export function addItemToRoutine(
+  title: string,
+  routine: Routine,
+  categoryId: string,
+  routines: readonly Routine[],
+  today: LocalDate,
+  settings: TabSettings,
+  ctx: ModelContext,
+): RoutineFileResult {
+  const card = createCard({ categoryId, title }, ctx);
+  return fileNewCardInRoutine(
+    card,
+    'daily',
+    { routineId: routine.id },
+    routines,
+    today,
+    settings,
+    ctx,
+  );
 }

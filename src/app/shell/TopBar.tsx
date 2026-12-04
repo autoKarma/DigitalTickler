@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 import { boxSections, useAppStore } from '@state/index';
 import { PlusIcon } from '@ui/icons/icons';
 import { MiniCardBox } from '@ui/MiniCardBox/MiniCardBox';
-import { hrefFor, navigate, type Route } from '../router';
+import { hrefFor, navigate, type PlainRoute, type Route } from '../router';
 import styles from './TopBar.module.css';
 
-const NAV: { route: Exclude<Route, 'card'>; label: string }[] = [
+const NAV: { route: PlainRoute; label: string }[] = [
   { route: 'today', label: 'Today' },
   { route: 'cards', label: 'Cards' },
   { route: 'settings', label: 'Settings' },

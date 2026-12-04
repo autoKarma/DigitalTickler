@@ -102,6 +102,45 @@
   opacity: 0.7;
 }
 
+/* The pencil, in the top-right corner as on other finished cards (D-107). */
+.edit {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--routine-head);
+  height: var(--routine-head);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.edit::after {
+  /* The tap target stays at least 44px. */
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+
+.edit:hover,
+.edit:focus-visible {
+  opacity: 1;
+}
+
+/* With the pencil there, the skip mark sits just left of it. */
+.card[data-editable] .half[data-half='skip'] {
+  padding-right: calc(var(--routine-head) + var(--space-1));
+}
+
+.card[data-editable] .title {
+  right: calc(var(--routine-head) + 1.25rem);
+}
+
 /* The items: one line each, scrolling inside the card when there are too many. */
 .items {
   position: relative;

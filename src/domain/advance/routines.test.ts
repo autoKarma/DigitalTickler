@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createCard, createRoutine, type Card, type CardInput, type Routine } from '../model';
 import {
+  addItemToRoutine,
   fileNewCardInRoutine,
+  moveItem,
   moveToRoutine,
+  renameRoutine,
   routineNamed,
   saveCardEditsInRoutine,
 } from './routines';
@@ -328,5 +331,76 @@ describe('saveCardEditsInRoutine', () => {
       ctx,
     );
     expect(result).toMatchObject({ ok: false, problems: [{ code: 'routineNameRequired' }] });
+  });
+});
+
+describe('renameRoutine', () => {
+  it('renames, trimmed, and touches the routine', () => {
+    expect(renameRoutine(morning, ' Early ', [morning, evening], ctx)).toEqual({
+      ok: true,
+      routine: { ...morning, name: 'Early', updatedAt: NOW },
+    });
+  });
+
+  it('needs a name', () => {
+    expect(renameRoutine(morning, '  ', [morning], ctx)).toMatchObject({
+      ok: false,
+      problem: 'routineNameRequired',
+    });
+  });
+
+  it('refuses the name of another routine, but not a change of case of its own', () => {
+    expect(renameRoutine(morning, 'evening', [morning, evening], ctx)).toMatchObject({
+      ok: false,
+      problem: 'routineNameTaken',
+    });
+    expect(renameRoutine(morning, 'MORNING', [morning, evening], ctx)).toMatchObject({
+      ok: true,
+      routine: { name: 'MORNING' },
+    });
+  });
+});
+
+describe('moveItem', () => {
+  const three = routine('Three', ['a', 'b', 'c']);
+
+  it('moves an item to a new place', () => {
+    expect(moveItem(three, 'a', 2, ctx).cardIds).toEqual(['b', 'c', 'a']);
+    expect(moveItem(three, 'c', 0, ctx).cardIds).toEqual(['c', 'a', 'b']);
+    expect(moveItem(three, 'b', 1, ctx)).toBe(three);
+    expect(moveItem(three, 'a', 1, ctx).updatedAt).toBe(NOW);
+  });
+
+  it('keeps the place inside the list', () => {
+    expect(moveItem(three, 'b', -1, ctx).cardIds).toEqual(['b', 'a', 'c']);
+    expect(moveItem(three, 'b', 9, ctx).cardIds).toEqual(['a', 'c', 'b']);
+  });
+
+  it('leaves the routine alone for a card not in it', () => {
+    expect(moveItem(three, 'x', 0, ctx)).toBe(three);
+  });
+});
+
+describe('addItemToRoutine', () => {
+  it('writes a new daily card and adds it at the end of the routine', () => {
+    const result = addItemToRoutine(' Floss ', morning, 'daily', [morning], today, SETTINGS, ctx);
+    expect(result).toMatchObject({
+      ok: true,
+      card: {
+        title: 'Floss',
+        categoryId: 'daily',
+        status: 'active',
+        filedOn: today,
+        routineId: morning.id,
+      },
+    });
+    if (result.ok) expect(result.move.routine?.cardIds).toEqual(['a', 'b', result.card.id]);
+  });
+
+  it('needs a title', () => {
+    expect(addItemToRoutine(' ', morning, 'daily', [morning], today, SETTINGS, ctx)).toMatchObject({
+      ok: false,
+      problems: [{ code: 'titleRequired' }],
+    });
   });
 });
