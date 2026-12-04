@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 6 — Ideas and projects
 - **Branch:** `phase-06-ideas-projects` (from `main` after the Phase 5 PR #6 merged)
-- **State:** 6.1 and 6.2a done.
+- **State:** 6.1, 6.2a and 6.2b done.
 
 ## Next up
-**Phase 6, Part 6.2b — Project card face** (the routine-style checklist on the green card), on the existing `phase-06-ideas-projects` branch.
+**Phase 6, Part 6.3 — Scheduling subtasks** (drag a subtask line onto a tab, with a tap alternative), on the existing `phase-06-ideas-projects` branch.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -63,7 +63,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 ### Phase 6 — Ideas and projects
 - [x] 6.1 Idea cards — 2026-12-04 (D-112–D-115)
 - [x] 6.2a Project subtasks behind the scenes — 2026-12-04 (reshaped and split, D-117, D-118)
-- [ ] 6.2b Project card face
+- [x] 6.2b Project card face — 2026-12-04 (D-119)
 - [ ] 6.3 Scheduling subtasks
 - [ ] 6.4 Opening folders from the card box (moved from 7.1, D-117)
 - [ ] 6.5 Project completion
@@ -96,6 +96,12 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-04 — Part 6.2b
+- The green project card on Today lists its subtasks (`ProjectLines`): the box ticks (store `tickSubtask`), the text opens the subtask's card, and the place abbreviation shows where it's filed. Ticked lines stay, struck through. The card grows to 1–3 slots like a routine (`useProjectCapacity`, `projectChrome`), then scrolls with a fade. The title's halves complete or move the project; their hint marks sit at the title row (D-119).
+- `IndexCard` gained `noMetrics` (notes band to the bottom) and `TodayCard` gained `body` and `fill`.
+- Tests: domain (`projectLines`), store (`tickSubtask`), RTL (`TodayPage.test.tsx`, "a project card lists its subtasks"), E2E (`e2e/projects.spec.ts`; screenshot `today-project-card`).
+- Next: 6.3, scheduling a subtask by dragging its line onto a tab (with a tap alternative).
 
 ### 2026-12-04 — Part 6.2a
 - The user reshaped projects (D-117): no mini cards; the green card's checklist is the subtask list; each line is backed by a one-time card that travels with the project until scheduled; ticks stay in step both ways; Phase 6 is re-cut (6.2a, 6.2b, 6.3, 6.4 opening folders, moved from 7.1, 6.5 completion). Follow-up tasks logged as a future wish (D-116).
