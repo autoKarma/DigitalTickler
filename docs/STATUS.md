@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 4 — Metrics
-- **Branch:** `phase-04-metrics` (from `main` after the Phase 3 PR merged)
-- **State:** Phase 4 complete (4.1–4.5; 4.4 and 4.5 added by the user, D-100, D-103). Phase 4 PR open, **awaiting human review and merge**.
+- **Phase:** 5 — Daily cards and routines
+- **Branch:** `phase-05-routines` (from `main` after the Phase 4 PR merged)
+- **State:** Phase 5 complete (5.1, 5.2a, 5.2b, 5.3, 5.4). PR #6 to `main` is open, waiting for review and merge by a person.
 
 ## Next up
-**Phase 5, Part 5.1 — Building routines**, on a new branch `phase-05-routines` from `main`, after the Phase 4 PR is merged.
+**Phase 6, Part 6.1 — Idea cards**, on a new `phase-06-ideas-and-projects` branch from `main`, once the Phase 5 PR is merged (CLAUDE.md §4).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -54,9 +54,11 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 4.5 Quick dates above the keyboard — 2026-12-04 (added by the user, D-103)
 
 ### Phase 5 — Daily cards and routines
-- [ ] 5.1 Building routines
-- [ ] 5.2 Routine cards on Today
-- [ ] 5.3 Routine metrics
+- [x] 5.1 Building routines — 2026-12-04
+- [x] 5.2a Routine cards on Today — 2026-12-04
+- [x] 5.2b Managing routines — 2026-12-04 (split from 5.2; D-107, D-109)
+- [x] 5.3 Routine metrics — 2026-12-04 (D-110)
+- [x] 5.4 Routine cards in catch-up — 2026-12-04 (added by the user, D-111)
 
 ### Phase 6 — Ideas and projects
 - [ ] 6.1 Idea cards
@@ -92,6 +94,71 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-04 — Part 5.4 (added to the open Phase 5 PR)
+- **What:** in catch-up, each past day shows its unmarked routine items on **one routine card**, as on Today: tap an item (done) or its skip mark, the title's left half ("Done: all of “Morning” · Fri, Dec 4") or right half ("Skipped the rest …"), each with Undo; hold and drop it on a folder to skip the rest of that day; the pencil; the numbers and the strip. Done items stack under the routine in the day's pile (D-111).
+- **Where:** `@domain/advance/routineGroups.ts` (`groupByRoutine`, keeps the order given). Store: `answerAllCatchUp`, `undoAllCatchUp`. `src/features/today/useRoutineCapacity.ts` (`useRoutineCapacity`, used by Today and catch-up; `useSlotWidth` measures catch-up's slots). `CatchUpPage` renders the groups; routine drag ids are `routine|<id>|<date>`.
+- **Tests:** 4 domain (`routineGroups.test.ts`), 1 store (`catchUp.test.ts`), 4 RTL (`CatchUpPage.test.tsx`), `e2e/routineCatchUp.spec.ts` (phone and desktop). 1065 unit/component tests, line coverage 97.3%; all 118 E2E pass. Screenshot: `catch-up-routine`.
+- **Watch:** the routine uses today's members on past days (no history kept): an item taken out of a routine shows on its own on past days.
+- **Not covered by a test:** dragging a routine card to a folder in catch-up (the same code path as on Today, which E2E covers).
+- **CI fixes (three intermittent test failures, no app changes):** the 5.4 catch-up Undo test now waits until every item is taken back (Undo goes one item at a time). The 4.4 Finished today test waits for the skip to land before opening the sheet. The 5.2b routine screen E2E taps Reorder again if the tap came within the 50 ms after a drop that dnd-kit ignores clicks for. Each passed on repeat runs.
+
+
+### 2026-12-04 — Part 5.3 (last part of Phase 5)
+- **What:** routine cards on Today show metrics (D-110):
+  - **Each item's numbers** at the end of its line ("1/2", or "50%"), counting that daily card's own records.
+  - **The routine-wide strip** at the bottom: a square per day, shaded from the skipped gray (nothing done) to the done shade (all done). Today's square fills in as items are ticked, dashed until nothing is left. The total reads items completed over tracked ("3/4").
+  - **The piles:** a routine's finished items stack under one pink routine card with white cards beneath ("Morning, with 2 more cards"). Done and skipped items stack in their own piles. The Finished today sheet still lists items one by one, for Put back.
+- **Where:**
+  - Domain: `@domain/metrics/routineMetrics.ts` (`routineMetrics`, `RoutineDay`, built from the items' `cardMetrics`), `@domain/advance/routinePile.ts` (`pileEntries`).
+  - UI: `src/features/metrics/useRoutineMetrics.ts` (loads every item's records), `RoutineMetricsStrip.tsx`, `routineMetricsText.ts` (`routineCell`, `itemMetricsText`); `src/features/today/TodayRoutineCard.tsx` (gathers all the routine's members, ticked ones included); `RoutineCard` takes `itemMetrics`; `CompletedPile` takes `routines`. `MetricsStrip` has a `partial` cell (`fraction`, `open`); `metricsNumber` in `@ui/MetricsStrip/fit`.
+- **Tests:** 8 domain (`routineMetrics.test.ts`), 5 domain (`routinePile.test.ts`), 5 `routineMetricsText.test.ts`, 1 `MetricsStrip`, 5 on Today (`RoutineCard.test.tsx`: numbers, filling in today, percentage, both piles), `e2e/routineMetrics.spec.ts` (over two days, phone and desktop). 1056 unit/component tests, line coverage 97.7%; all 116 E2E pass. Screenshots: `today-routine-metrics`, `today-routine-pile`.
+- **Watch:** on a phone (2 columns), the numbers take room from the item titles: "Vitamins" shows as "Vitam…" at Medium. Small text, or a wider screen, fits more. Worth a look on a real phone. Hiding the numbers on narrow cards would be a later tweak.
+- **Not covered:** catch-up still listed a routine's items one by one (done in 5.4). A routine has no metrics settings of its own; it follows Settings and its items' card settings.
+- The PR covers 5.1–5.3 (5.4 was added to it afterwards).
+
+
+### 2026-12-04 — Part 5.2b
+- **What:** a **pencil** in the routine card's top-right corner opens the **Routine** screen (`#/routine/<id>`) (D-107, D-109):
+  - **Name:** saves on Enter or blur; Escape reverts. Shows an alert for an empty name or one that's taken.
+  - **Items:** in order, each linking to its card. Each line has a drag handle (works with the keyboard too) and a take-out button ("Took “X” out of “Morning”", with Undo; the card stays a daily card). With 2+ items, **Reorder** shows ▲ ▼ on each line until **Done**.
+  - **+ Add item:** type a title and press Enter. It becomes a daily card at the end of the routine, and the field is ready for the next one.
+  - **Delete routine:** the cards stay on Today as daily cards. Undo in the toast brings it back.
+- **Where:**
+  - Domain: `renameRoutine`, `moveItem`, `addItemToRoutine` in `@domain/advance/routines.ts`.
+  - Store: `saveRoutine` (also brings back a deleted routine; sets and clears `routineId` to match), `renameRoutine`, `moveRoutineItem`, `deleteRoutine`, `addToRoutine`, `removeFromRoutine`.
+  - Router: route `routine`, `hrefForRoutine`, `routineIdFromHash`; `PlainRoute` for routes without an id.
+  - UI: `src/features/routines/RoutinePage.tsx` (+ CSS); the `onEdit` pencil in `RoutineCard`; `ArrowUpIcon` / `ArrowDownIcon`.
+  - **New dependency:** `@dnd-kit/sortable`.
+- **Tests:** 8 domain, 5 store, 10 component (`RoutinePage.test.tsx`), 1 `RoutineCard` (pencil), 1 router, `e2e/routineScreen.spec.ts` (2 tests on phone and desktop: build a routine from inside it with + Add item, reorder by dragging the handle and by Move mode, rename, take out, and delete with Undo). 1032 unit/component tests, line coverage 97.6%; all 114 E2E pass. Screenshots: `routine-screen`, `routine-screen-reorder`.
+- **Watch:** in jsdom, dnd-kit's keyboard pick-up leaves listeners on the document that leak into later tests, so the unit test only checks the handle's attributes (announced as sortable, with instructions). The keyboard drag itself isn't covered by a test yet; E2E covers the pointer drag.
+- **Watch:** on Today the routine title's skip mark sits close to the name when the name is long (the pencil takes the corner). Fine for short names; worth a look on a real phone.
+
+
+### 2026-12-04 — Part 5.2a
+- **What:** on Today, a routine's daily cards show as **one pink routine card**: the routine's name in a title band, then a line per item still to do (a box and the title; tap either to mark it done, the faint ⏵⏵ at the end to skip it). The title's **left half completes everything**, the **right half skips the rest**; holding the title picks the card up, and dropping it on a folder also skips the rest. Done and skipped items go to the piles one by one, with Undo (one Undo for complete-all / skip-the-rest). The card is **1, 2 or 3 slots tall**, the fewest that show every item, and shrinks as items are done; beyond three slots the list scrolls, with a fade. Once everything is done it leaves one gap. **Settings → Today → Text size on routine cards** (Small / Medium / Large) (D-108).
+- **Where:**
+  - `@domain/advance/routineTable.ts`: `tableEntries` (gathers a routine's slots into one entry, placed among the daily cards by the routine's `createdAt`; a gap once nothing is left and an item left a gap), `routineCapacity`, `routineSpan`. `compareTableOrder` / `TableOrder` exported from `today.ts`.
+  - Settings: `routineTextSize` (`ROUTINE_TEXT_SIZES`). **Schema v4** adds it (medium). `SCHEMA_VERSION` is 4.
+  - Store: `completeAllOnTable`, `skipAllOnTable`, `undoAllOnTable` (each item goes through `completeOnTable` / `skipOnTable`, so piles, gaps, metrics records and Put back work per item). `todayView(…, routines)` adds `entries`; `hasGaps` comes from entries (a ticked item leaves no gap while the routine has items).
+  - UI: `src/features/today/RoutineCard.tsx` (+ CSS), `routineCardSize.ts` (line heights 26/32/40 px, title band 34 px). `TodayPage` renders `view.entries`; routine drag ids are `routine|<id>`. `MotionCard` gained `layoutMode="position"` so a resizing routine card doesn't squash its text.
+  - The bottom fifth of the routine card is kept empty for 5.3's metrics.
+- **Not covered here:** catch-up still lists a routine's items one by one; the Finished today sheet and piles show items one by one (the pink-on-white routine stack is 5.3). The pencil on the routine card came in 5.2b.
+- **Tests:** 12 domain (`routineTable.test.ts`), settings and v4 migration, 4 store (`routines.test.ts`), 8 component (`RoutineCard.test.tsx`), 1 Settings, `e2e/routineCards.spec.ts` (3 tests on phone and desktop, stable over 2 repeats). 1007 unit/component tests, line coverage 97.8%; all 110 E2E pass. Screenshots: `today-routine`, `today-routine-ticked`, `today-routine-large`.
+- **Watch:** with Large text on a phone (2 columns, ~155 px cards), longer item names are cut off with "…". Small fits more. Worth a look on a real phone.
+- **Watch:** the capacity uses a 12 px slot gap (the phone gap); wide screens use 16 px, so a three-slot card there is a few px roomier than counted. Harmless.
+
+### 2026-12-04 — Part 5.1
+- **What:** a daily card in the editor gets a **Routines** rail where other types have the tab rail (D-105): a little pink card per routine ("Morning, 2 cards", with the cards peeking out underneath) and a dashed **+ New routine**. Dropping the card on a routine, or tapping it, files the card there at once ("Added to “Morning”", with Edit). + New routine opens a name field (Enter or Add files the card; Escape or Cancel keeps it). Without a title: "Give the card a title first." and nothing is filed. File still files a daily card on its own. With the pencil, the card's routine is outlined; another routine moves it, **Not in a routine** takes it out ("Taken out of “Morning”").
+- **Where:**
+  - `@domain/advance/routines.ts`: `RoutineChoice`, `moveToRoutine` (join, start, move, leave; an emptied routine is removed; a new name that matches a routine joins it), `fileNewCardInRoutine`, `saveCardEditsInRoutine` (`'keep'`; a card that stops being daily leaves its routine), `routineNamed`. New problem code `routineNameRequired` (`RoutineFileProblemCode`).
+  - Data: `routines.saveCardIn(card, { save, remove })` saves a card and its routines in one transaction.
+  - Store: `routines` (loaded in `startDay`), `fileDraftInRoutine`, `saveEdits(card, routine?)` now returns `RoutineFileResult` and always keeps routines in step. `deleteCard` takes the card out of its routine (removing an emptied one) and returns `routine`; `restoreCard` puts it back in its old place (D-106).
+  - UI: `src/features/cardEditor/RoutineRail.tsx` (+ CSS), `routineDrop.ts` (drop ids `routine:<id>` / `routine:new`). `CardEditor` takes `routines` and `onFileInRoutine`; the card is draggable for daily cards ("Drag the card to a routine").
+- **Today is unchanged:** cards in a routine still show one by one. 5.2 builds the routine card. `Card.routineId` and `Routine.cardIds` (order) are what it needs.
+- **Tests:** 23 domain (`routines.test.ts`), 2 repository, 9 store (`src/state/routines.test.ts`), 10 component (`RoutineRail.test.tsx`), `e2e/routines.spec.ts` (2 tests on phone and desktop, stable over 3 repeats). 981 unit/component tests, line coverage 98.1%; all 104 E2E pass. Screenshots: `card-editor-routines`, `card-editor-routine-name`, `card-editor-routine-dragging`, `card-editor-routine-pencil`.
+- **Watch:** on a phone the rail is below the type buttons, so a drag from the card may need the page to scroll (dnd-kit auto-scrolls; tapping is the quick way). Worth trying on a real phone.
+- **Not done:** renaming, reordering and deleting routines directly, and adding items from inside a routine. Moved into 5.2 by the user (D-107).
 
 ### 2026-12-04 — Part 4.5
 - **What:** in the card editor, a row above the File bar (so above the phone keyboard): **Today · Tomorrow · Next week · Next month** chips file a one-time, idea or project card at once; a calendar chip ("Pick a day…") closes the keyboard and goes to the date picker. Recurring cards get a **Repeats** button there instead; daily cards neither (D-103, D-104).

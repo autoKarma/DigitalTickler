@@ -9,3 +9,7 @@ export * from './rollover';
 export * from './seasons';
 export * from './fileNew';
 export * from './today';
+export * from './routines';
+export * from './routineTable';
+export * from './routinePile';
+export * from './routineGroups';

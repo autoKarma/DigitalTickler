@@ -13,6 +13,11 @@ export interface MotionCardProps {
    * card shrinking into it (miniaturize) and back.
    */
   layoutId?: string;
+  /**
+   * With a `layoutId`: 'position' animates only where the card moves, not its size, so a
+   * card that grows or shrinks (a routine card, D-108) never shows squashed text.
+   */
+  layoutMode?: true | 'position';
   onAnimationComplete?: () => void;
   className?: string | undefined;
   children: ReactNode;
@@ -23,6 +28,7 @@ export function MotionCard({
   state = 'resting',
   fileTo,
   layoutId,
+  layoutMode = true,
   onAnimationComplete,
   className,
   children,
@@ -38,7 +44,7 @@ export function MotionCard({
   return (
     <motion.div
       className={className}
-      layout={layoutId === undefined ? false : true}
+      layout={layoutId === undefined ? false : layoutMode}
       {...(layoutId === undefined ? {} : { layoutId })}
       custom={fileTo}
       variants={state === 'filed' ? fileVariants : liftVariants}

@@ -179,25 +179,47 @@ function completionsRepo(db: TicklerDb) {
 }
 
 function routinesRepo(db: TicklerDb) {
+  /** Saves the routine and sets `routineId` on exactly its cards (inside a transaction). */
+  async function put(routine: Routine): Promise<void> {
+    const members = await db.cards.bulkGet(routine.cardIds);
+    const missing = routine.cardIds.find((_, i) => members[i] === undefined);
+    if (missing !== undefined) throw new IntegrityError('unknownCard', missing);
+    await unlinkCards(db, routine.id, routine.cardIds);
+    await db.cards.where('id').anyOf(routine.cardIds).modify({ routineId: routine.id });
+    await db.routines.put(routine);
+  }
+  async function remove(id: string): Promise<void> {
+    await unlinkCards(db, id, []);
+    await db.routines.delete(id);
+  }
   return {
     get: (id: string) => db.routines.get(id),
     list: () => db.routines.toArray(),
     /** Saves the routine and sets `routineId` on exactly its cards. */
     async save(routine: Routine): Promise<void> {
       assertValid('routines', routine);
-      await db.transaction('rw', db.routines, db.cards, async () => {
-        const members = await db.cards.bulkGet(routine.cardIds);
-        const missing = routine.cardIds.find((_, i) => members[i] === undefined);
-        if (missing !== undefined) throw new IntegrityError('unknownCard', missing);
-        await unlinkCards(db, routine.id, routine.cardIds);
-        await db.cards.where('id').anyOf(routine.cardIds).modify({ routineId: routine.id });
-        await db.routines.put(routine);
-      });
+      await db.transaction('rw', db.routines, db.cards, () => put(routine));
     },
     async delete(id: string): Promise<void> {
-      await db.transaction('rw', db.routines, db.cards, async () => {
-        await unlinkCards(db, id, []);
-        await db.routines.delete(id);
+      await db.transaction('rw', db.routines, db.cards, () => remove(id));
+    },
+    /**
+     * Saves a card and the routines it joined or left, all or nothing (part 5.1): routines
+     * in `remove` are deleted, those in `save` saved.
+     */
+    async saveCardIn(
+      card: Card,
+      { save, remove: removed }: { save: readonly Routine[]; remove: readonly Routine[] },
+    ): Promise<void> {
+      assertValid('cards', card);
+      for (const routine of save) assertValid('routines', routine);
+      await db.transaction('rw', [db.routines, db.cards, db.categories], async () => {
+        if (!(await db.categories.get(card.categoryId))) {
+          throw new IntegrityError('unknownCategory', card.categoryId);
+        }
+        await db.cards.put(card);
+        for (const routine of removed) await remove(routine.id);
+        for (const routine of save) await put(routine);
       });
     },
   };

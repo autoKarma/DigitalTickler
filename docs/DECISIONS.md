@@ -417,3 +417,62 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Screen reader names:** the chip group is "Quick file" and the calendar chip "Pick a day…". Names containing "date" would also match the Date field's label (in tests, and in some assistive tech's label search).
 - **Chips keep the keyboard up while tapped** (as Checklist does), so the tap lands before the keyboard closes and the page moves. Pick a day… and Repeats then close it on purpose, scroll their controls to the middle of the screen and focus them. The date picker opens where the browser allows it (`showPicker`).
 - **Domain:** `quickFileChips(today, settings)` in `@domain/advance/quickFile.ts` maps the chips to tabs of the user's layout (today's and tomorrow's day tab, `nextWeek`, `nextMonth`). Filing goes through the same path as a tab drop (`fileDraftIn`, D-078). Chips whose tab a layout lacks are left out (for the later modes).
+
+**D-105 · 2026-12-04 · 5.1 · user** — **Building routines in the card editor.** The user chose the recommended option each time:
+- **Where:** a **Routines** rail where the tab rail sits for other types (beside the card on wide screens, under the type buttons on phones). One little pink card per routine, plus a dashed **+ New routine**. Other options offered: a row under the card; a slide-out panel like Today's folder menu.
+- **Naming a new routine:** dropping on, or tapping, + New routine opens a name field there, focused. Enter (or Add) files the card in the new routine; Escape (or Cancel) closes it and the card stays in the editor. Other options offered: named after the card; a time-of-day suggestion ("Morning routine").
+- **Later moves:** the pencil shows the same rail with the card's routine outlined, and **Not in a routine** to take it out. The other option offered: only while writing.
+- **Wording:** "Routines", "+ New routine", "Give the card a title first." and "Added to “Morning”". The other option offered: stack words.
+
+**D-106 · 2026-12-04 · 5.1 · Claude** — Routine implementation details:
+- A card joins at the **end** of a routine. A new name that matches an existing routine (case and spaces ignored) joins that routine rather than making a second one with the same name.
+- A routine left with **no cards is removed** (when its last card moves, leaves, stops being daily, or is deleted). Undo of a delete brings the routine back, with the card in its old place.
+- A card that is **changed to another type** with the pencil leaves its routine.
+- "+ New routine" checks the title **before** asking for a name, so the name isn't typed for nothing. Dropping on a routine checks it in the domain (`fileNewCardInRoutine`), like a tab drop.
+- After filing in a routine, the toast reads **"Added to “Morning”"** with Edit (as "Filed …" does), and a new blank daily card is ready (WL 7.9).
+- **Storage:** `routines.saveCardIn` saves the card and the routines it joined or left in one transaction. No schema change.
+- Drop ids on the routines rail start with `routine:`; tab ids never do.
+
+**D-107 · 2026-12-04 · 5.2 (planning) · user** — **Managing routines moves into Part 5.2**, instead of waiting for Phase 7 card management. *The user's choice.*
+- **Adding items from inside a routine** (new; not in the wish list, and asked for by the user): a **+ Add item** line at the bottom of the routine's list. Type a title and press Enter: it becomes a new daily card in that routine, and the line is ready for the next one. *Recommended option, chosen.* Other options offered: opening the New card screen with the routine chosen; both; not needed.
+- **Where:** a **pencil on the routine card** (top-right corner, as on other finished cards) opens a routine screen with rename, reorder, remove item, delete routine and + Add item. *The user's choice; the recommendation was tapping the routine card's title area on Today or long-pressing a routine on the editor's rail.* (Tapping the left of the title stays "complete all", WL 8.3.) Other option offered: a Routines section in Settings.
+
+**D-108 · 2026-12-04 · 5.2a · user** — **Routine cards on Today.** The user chose the recommended option each time:
+- **Skipping one item:** a faint skip mark at the end of its line; tapping the box or the title marks it done. Other options offered: swipe the line; no per-item skip.
+- **The whole routine:** the title works like a card's halves: left completes everything (WL 8.3), right skips the rest for today. Holding and dragging the card to a folder also skips the rest, as for a daily card. Other options offered: drag only; no whole-routine skip.
+- **Text size:** one setting in Settings (Small / Medium / Large) for all routine cards. Other options offered: per routine; both.
+- **More items than three slots hold:** the card stays three slots tall and its list scrolls, with a fade at the bottom. Other options offered: grow past three slots; a "+N more" line.
+- *Claude's choices within this:* the routine sits among the daily cards by when the routine was made, so it stays put while items are ticked. Each item is completed or skipped as the daily card it is, so piles, gaps, metrics records and Put back work per item; "complete all" and "skip the rest" do that for each item, with one Undo. A ticked item leaves no gap while the routine has items left; when all are done (and at least one was done, not skipped) the routine leaves one gap. Item lines are 26 / 32 / 40 px for Small / Medium / Large, the title band 34 px, and the bottom fifth of one card is kept for 5.3's metrics; the slot count comes from those and the measured card size. Toasts: "Done: all of “Morning”", "Skipped the rest of “Morning”". **Schema v4** stores the text size (medium). 5.2 was split into 5.2a (this) and 5.2b (managing routines, D-107).
+
+**D-109 · 2026-12-04 · 5.2b · user + Claude** — **Managing routines: the routine screen.**
+- *User:* **Deleting a routine keeps its cards**, each a daily card of its own on Today. *Recommended option, chosen.* The other option offered: delete the cards too.
+- *User:* **Reordering:** a drag handle on each line, plus a **Reorder** button that shows ▲ ▼ on each line until **Done** (Move mode), for taps without dragging. *The user's choice, after asking why a second way helps (touch drags in a scrolling list are fiddly, and it's an alternative that doesn't need a keyboard).* Other options offered: drag only, with dnd-kit's keyboard support; ▲ ▼ always shown.
+- *Claude's choices within this:*
+  - The screen is its own route, `#/routine/<id>`, titled "Routine". The pencil on the routine card (D-107) opens it; it sits where the card's pencil sits, and the skip mark moves left of it.
+  - **Name:** saves on Enter or when the field loses focus; Escape puts it back. An empty name or one another routine has (case and spaces ignored) shows "Give the routine a name." / "There’s already a routine called “X”." and isn't saved.
+  - **Items:** each title links to its card's pencil editor. Reorder appears only with 2 or more items. Dragging uses `@dnd-kit/sortable` (new dependency, the sortable companion of dnd-kit core, ~3 kB gzip), with its keyboard support on the handle.
+  - **Taking an item out** keeps it as a daily card on its own, with Undo ("Took “X” out of “Morning”"). Taking out the last item removes the routine (D-106), and the screen then says the routine isn't in the box any more, with a way back to Today.
+  - **+ Add item:** a dashed field ("+ Add item") and an Add button. A new item is a daily card in the same daily category as the routine's first item (otherwise the default daily one), added at the end; the field empties and keeps focus for the next one.
+  - **Delete routine:** no confirmation, but Undo in the toast ("Deleted “Morning”. Its cards stay on Today."), which also brings the screen back. A hint under the button says the cards stay.
+  - Domain: `renameRoutine`, `moveItem`, `addItemToRoutine` in `@domain/advance/routines.ts`. Store: `saveRoutine`, `renameRoutine`, `moveRoutineItem`, `deleteRoutine`, `addToRoutine`, `removeFromRoutine`.
+
+**D-110 · 2026-12-04 · 5.3 · user + Claude** — **Routine metrics** (WL 7.7.1.7, 8.5). The user chose the recommended option each time:
+- **Each item:** its numbers at the end of its line, between the title and the skip mark, "12/15" (or "80%" with the percentage setting), small and faint. Other options offered: the last 7 days as squares; both; nothing on the line.
+- **Routine-wide:** one square per day in the card's bottom strip, darker the more of the routine was done that day (the done shade when all were done, the skipped gray when all were skipped), with the items' total completed over tracked, e.g. "40/52". Other options offered: three colors only (all / some / none); today's progress bar.
+- **The piles:** a routine's finished items show as **one pink routine card with a white card per item** under it (at most 3 peeking), labelled with the routine's name. Done items stack in the done pile, skipped ones in the skipped pile. The Finished today sheet still lists items one by one, so each can be put back. Other options offered: a fixed decorative stack; items kept separate with the pink card on top.
+- **When it stacks:** at once: the stack grows as items are ticked, and the routine leaves the table when nothing is left on it. Other option offered: only when every item was done.
+- *Claude's choices within this:*
+  - **A day's share:** on a past day, completed over completed + skipped (blank items aren't counted, as on cards, D-088). Today, completed over the items due, so the square fills in as items are ticked, with a dashed outline until nothing is left. A day where nothing was marked is blank; today, before anything is marked, has the usual dashed "today" square.
+  - **Built from the items' own metrics**, so each item's card settings (metrics off, reset, its period) carry over, and the routine has no settings of its own. The routine-wide numbers follow Settings (colors, ratio or percentage). They show once every item's records are loaded.
+  - The shade is `color-mix` from the skipped gray to the done shade by the share (new strip cell state `partial`). Screen readers hear each item's numbers as its line's description ("12 done, 3 skipped, this month") and the strip as "40 done, 12 skipped, this month".
+  - The white cards take the one-time card's color. Each pile animates its stack on its own (separate layout ids), so a routine that has items in both piles shows a stack in each.
+  - Domain: `routineMetrics` (`@domain/metrics`), `pileEntries` (`@domain/advance/routinePile.ts`). UI: `useRoutineMetrics`, `RoutineMetricsStrip`, `routineMetricsText.ts` (`src/features/metrics/`), `TodayRoutineCard`; `metricsNumber` moved to `@ui/MetricsStrip/fit`.
+
+**D-111 · 2026-12-04 · 5.4 · user + Claude** — **Routines in catch-up look and work as on Today.** The user approved Claude's 5.3 choices (D-110) and asked for this tweak, after asking what the drawback was. Claude's answer: no real downside, since catch-up already works exactly like Today (D-086), and separate cards only allow marking items differently, which the routine card's per-item taps also do. It is added as **Part 5.4** in the open Phase 5 PR. *The user's choice.*
+- *Claude's choices within this:*
+  - On each past day, that day's unmarked routine items show on one routine card: per-item taps and skip marks, the title halves ("Done: all of “Morning” · Fri, Dec 4", "Skipped the rest of “Morning” · …", with one Undo), the pencil, the numbers and the strip. Holding the title and dropping the card on a folder skips the rest of that day. In the day's pile, the done items stack under the pink routine card.
+  - **The routine uses its members as they are now** (no membership history is kept). An item added later isn't on days before it was filed. An item since taken out shows on past days as a card of its own.
+  - **Order:** catch-up keeps its own order, and a routine sits where its first item is, so it stays put as items are marked (`groupByRoutine`, `@domain/advance/routineGroups.ts`). Today's table keeps its kind-then-age order (`tableEntries`).
+  - **Size:** the same 1–3 slots as on Today, from the measured slot width (`useSlotWidth`), since catch-up's grid isn't fitted. `useRoutineCapacity` now serves both screens.
+  - Store: `answerAllCatchUp(items, outcome)` and `undoAllCatchUp(changes)` (the changes taken back last first).
+

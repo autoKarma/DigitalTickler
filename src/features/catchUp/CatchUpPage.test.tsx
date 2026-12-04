@@ -2,7 +2,13 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StoreToast } from '@app/shell/StoreToast';
-import { createCard, localDate as d, type CardInput, type RecurrenceRule } from '@domain/model';
+import {
+  createCard,
+  createRoutine,
+  localDate as d,
+  type CardInput,
+  type RecurrenceRule,
+} from '@domain/model';
 import { StoreProvider } from '@state/index';
 import { testCtx } from '../../test/db';
 import { testStore } from '../../test/store';
@@ -13,7 +19,11 @@ afterEach(() => {
 });
 
 /** Thursday Dec 3 2026 at noon; last opened and caught up on Monday Nov 30. */
-async function setup(cards: Partial<CardInput>[], lastOpened = '2026-11-30') {
+async function setup(
+  cards: Partial<CardInput>[],
+  lastOpened = '2026-11-30',
+  routines: { name: string; cardIds: string[] }[] = [],
+) {
   const { store, repos } = await testStore({ firstRunDone: true });
   await repos.cards.saveMany(
     cards.map((input, i) => ({
@@ -24,6 +34,7 @@ async function setup(cards: Partial<CardInput>[], lastOpened = '2026-11-30') {
       id: `c${String(i)}`,
     })),
   );
+  for (const routine of routines) await repos.routines.save(createRoutine(routine, testCtx()));
   await repos.meta.setLastOpened(d(lastOpened));
   await repos.meta.setCatchUpFrom(d(lastOpened));
   await store.getState().load();
@@ -253,5 +264,93 @@ describe('CatchUpPage (WL 8.8; D-084, D-086)', () => {
     await setup([], '2026-12-03');
     expect(screen.getByText('Nothing to catch up on.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Back' })).toBeVisible();
+  });
+});
+
+describe('routines in catch-up (part 5.4, D-111)', () => {
+  /** Morning (Make bed, Stretch) since Dec 1, and a daily card of its own. */
+  const morning = () =>
+    setup(
+      [
+        { title: 'Make bed', categoryId: 'daily', filedOn: d('2026-12-01') },
+        { title: 'Stretch', categoryId: 'daily', filedOn: d('2026-12-01') },
+        { title: 'Walk the dog', categoryId: 'daily', filedOn: d('2026-12-02') },
+      ],
+      '2026-11-30',
+      [{ name: 'Morning', cardIds: ['c0', 'c1'] }],
+    );
+  const yesterday = () => day(/^Yesterday/);
+  const routineCard = (section: HTMLElement) =>
+    within(section).getByRole('article', { name: 'Morning' });
+  const lines = (section: HTMLElement) =>
+    within(section)
+      .queryAllByRole('button', { name: /^Done: (?!all)/ })
+      .map((b) => b.getAttribute('aria-label'));
+
+  it('shows a day’s routine items on one routine card, as on Today', async () => {
+    await morning();
+    expect(cardsIn(yesterday())).toEqual(['Morning', 'Walk the dog']);
+    expect(cardsIn(day('Tuesday, December 1'))).toEqual(['Morning']);
+    expect(lines(yesterday())).toEqual(['Done: Make bed', 'Done: Stretch', 'Done: Walk the dog']);
+    expect(
+      within(routineCard(yesterday())).getByRole('button', { name: 'Edit Morning' }),
+    ).toBeVisible();
+  });
+
+  it('ticks one item for that day only; it stacks under the routine in the day’s pile', async () => {
+    const { repos } = await morning();
+    await userEvent.click(
+      within(routineCard(yesterday())).getByRole('button', { name: 'Done: Make bed' }),
+    );
+    await waitFor(() => {
+      expect(
+        within(routineCard(yesterday())).queryByRole('button', { name: 'Done: Make bed' }),
+      ).toBeNull();
+    });
+    expect(
+      (await repos.completions.forCardOn('c0', d('2026-12-02'))).map((r) => r.outcome),
+    ).toEqual(['completed']);
+    // Dec 1 is untouched.
+    expect(within(routineCard(day('Tuesday, December 1'))).getAllByRole('listitem')).toHaveLength(
+      2,
+    );
+    expect(
+      await within(day('Done Yesterday · Wednesday, December 2')).findByRole('img', {
+        name: 'Morning, with 1 more card',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('the left of the title marks the whole routine done for that day, with one Undo', async () => {
+    const { repos } = await morning();
+    await userEvent.click(
+      within(routineCard(yesterday())).getByRole('button', { name: 'Done: all of Morning' }),
+    );
+    expect(await screen.findByText('Done: all of “Morning” · Wed, Dec 2')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(cardsIn(yesterday())).toEqual(['Walk the dog']);
+    });
+    expect(await repos.completions.onDate(d('2026-12-02'))).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    // Undo takes the items back one after another: wait until all of them are.
+    await waitFor(async () => {
+      expect(await repos.completions.onDate(d('2026-12-02'))).toHaveLength(0);
+    });
+    expect(cardsIn(yesterday())).toEqual(['Morning', 'Walk the dog']);
+    expect(within(routineCard(yesterday())).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('the right of the title skips the rest of that day', async () => {
+    const { repos } = await morning();
+    await userEvent.click(
+      within(routineCard(day('Tuesday, December 1'))).getByRole('button', {
+        name: 'Skip the rest of Morning',
+      }),
+    );
+    expect(
+      await screen.findByText('Skipped the rest of “Morning” · Tue, Dec 1'),
+    ).toBeInTheDocument();
+    const records = await repos.completions.onDate(d('2026-12-01'));
+    expect(records.map((r) => r.outcome)).toEqual(['skipped', 'skipped']);
   });
 });

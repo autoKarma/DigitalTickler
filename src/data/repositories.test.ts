@@ -237,6 +237,39 @@ describe('routines', () => {
     expect((await repos.cards.list()).every((x) => x.routineId === null)).toBe(true);
   });
 
+  it('saves a card with the routines it joined and left in one go', async () => {
+    const [a, b] = [card({ categoryId: 'daily' }), card({ categoryId: 'daily' })];
+    await repos.cards.saveMany([a, b]);
+    const morning = createRoutine({ name: 'Morning', cardIds: [a.id] }, ctx);
+    const evening = createRoutine({ name: 'Evening', cardIds: [b.id] }, ctx);
+    await repos.routines.save(morning);
+    await repos.routines.save(evening);
+
+    // b moves from Evening (now empty, removed) to Morning, with a new title.
+    const moved = { ...b, title: 'Moved', routineId: morning.id };
+    await repos.routines.saveCardIn(moved, {
+      save: [{ ...morning, cardIds: [a.id, b.id] }],
+      remove: [evening],
+    });
+    expect(await repos.cards.get(b.id)).toMatchObject({ title: 'Moved', routineId: morning.id });
+    expect((await repos.routines.list()).map((r) => [r.name, r.cardIds])).toEqual([
+      ['Morning', [a.id, b.id]],
+    ]);
+  });
+
+  it('saves nothing when part of a card’s routine change fails', async () => {
+    const a = card({ categoryId: 'daily' });
+    await repos.cards.save(a);
+    const ghosts = createRoutine({ name: 'Ghosts', cardIds: [a.id, 'ghost'] }, ctx);
+    await expect(
+      repos.routines.saveCardIn({ ...a, title: 'Changed' }, { save: [ghosts], remove: [] }),
+    ).rejects.toMatchObject({ code: 'unknownCard' });
+    expect((await repos.cards.get(a.id))?.title).toBe('A card');
+    await expect(
+      repos.routines.saveCardIn({ ...a, categoryId: 'nope' }, { save: [], remove: [] }),
+    ).rejects.toMatchObject({ code: 'unknownCategory' });
+  });
+
   it('refuses unknown cards and invalid routines', async () => {
     await expect(
       repos.routines.save(createRoutine({ name: 'Ghosts', cardIds: ['ghost'] }, ctx)),

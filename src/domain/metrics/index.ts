@@ -2,3 +2,4 @@
 export * from './interval';
 export * from './cardMetrics';
 export * from './window';
+export * from './routineMetrics';

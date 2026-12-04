@@ -27,6 +27,22 @@ describe('SettingsPage', () => {
     });
   });
 
+  it('sets the text size on routine cards (D-108)', async () => {
+    const { store, repos } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    render(
+      <StoreProvider store={store}>
+        <SettingsPage />
+      </StoreProvider>,
+    );
+    const size = screen.getByRole('combobox', { name: 'Text size on routine cards' });
+    expect(size).toHaveValue('medium');
+    await userEvent.selectOptions(size, 'Large');
+    await waitFor(async () => {
+      expect((await repos.settings.get()).routineTextSize).toBe('large');
+    });
+  });
+
   it('links to the style guide', async () => {
     const { store } = await testStore({ firstRunDone: true });
     render(

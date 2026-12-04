@@ -6,7 +6,12 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { filingPreview, quickFileChips } from '@domain/advance';
+import {
+  filingPreview,
+  quickFileChips,
+  type RoutineChoice,
+  type RoutineFileProblemCode,
+} from '@domain/advance';
 import {
   editableDetails,
   kindOf,
@@ -16,10 +21,10 @@ import {
   type CategoryId,
   type DetailBlock,
   type DetailsEdit,
-  type FinishProblemCode,
   type IdGenerator,
   type LocalDate,
   type Problem,
+  type Routine,
   type Settings,
   type TabId,
 } from '@domain/model';
@@ -37,11 +42,13 @@ import { CARD_DRAG_ID, centreUnderPointer, useCardSensors } from './dragToTab';
 import { FILE_PROBLEM_TEXT } from './messages';
 import { QuickDates } from './QuickDates';
 import { RecurrencePicker } from './RecurrencePicker';
+import { RoutineRail } from './RoutineRail';
+import { routineDropTarget } from './routineDrop';
 import { TabRail } from './TabRail';
 import { TypePicker } from './TypePicker';
 import styles from './CardEditor.module.css';
 
-type Missing = Problem<FinishProblemCode>[] | null;
+type Missing = Problem<RoutineFileProblemCode>[] | null;
 
 export interface CardEditorProps {
   card: Card;
@@ -56,6 +63,13 @@ export interface CardEditorProps {
   onFile: () => Promise<Missing>;
   /** Drops the card on a tab, or taps the tab: files it there at once (D-078). */
   onFileIn: (tabId: TabId) => Promise<Missing>;
+  /** The routines, for a daily card (part 5.1). */
+  routines?: readonly Routine[];
+  /**
+   * Drops a daily card on a routine, or taps it: files it there at once, or (null) takes
+   * it out of its routine.
+   */
+  onFileInRoutine?: (choice: RoutineChoice) => Promise<Missing>;
   /** Discards the card being written, or deletes a finished card. */
   onDelete: () => void;
   /** The metrics strip of a finished card, for the bottom fifth (WL 7.5). */
@@ -65,7 +79,15 @@ export interface CardEditorProps {
 }
 
 /** The card, as something to pick up and drop on a tab. */
-function DraggableCard({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+function DraggableCard({
+  enabled,
+  target,
+  children,
+}: {
+  enabled: boolean;
+  target: 'tab' | 'routine';
+  children: ReactNode;
+}) {
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: CARD_DRAG_ID,
     disabled: !enabled,
@@ -81,7 +103,7 @@ function DraggableCard({ enabled, children }: { enabled: boolean; children: Reac
       {enabled && (
         <div className={styles.grip} aria-hidden="true">
           <GripIcon size={18} />
-          Drag the card to a tab
+          {target === 'tab' ? 'Drag the card to a tab' : 'Drag the card to a routine'}
         </div>
       )}
     </div>
@@ -102,6 +124,8 @@ export function CardEditor({
   onChange,
   onFile,
   onFileIn,
+  routines = [],
+  onFileInRoutine,
   onDelete,
   metrics,
   metricsPanel,
@@ -111,7 +135,9 @@ export function CardEditor({
   const bar = useRef<HTMLDivElement>(null);
   useToastLift(bar);
   const title = useRef<HTMLTextAreaElement | null>(null);
-  const [problems, setProblems] = useState<Problem<FinishProblemCode>[]>([]);
+  const [problems, setProblems] = useState<Problem<RoutineFileProblemCode>[]>([]);
+  /** The name field of "+ New routine" is open. */
+  const [naming, setNaming] = useState(false);
   const [focus, setFocus] = useState<FocusRequest | null>(null);
   const [currentLine, setCurrentLine] = useState<string | null>(null);
   const [filing, setFiling] = useState(false);
@@ -124,6 +150,7 @@ export function CardEditor({
 
   const kind = kindOf(card.categoryId, categories) ?? 'oneTime';
   const filable = kind === 'oneTime' || kind === 'idea' || kind === 'project';
+  const routinable = kind === 'daily' && onFileInRoutine !== undefined;
   const tabs = useMemo(
     () =>
       tabsForMode(settings)
@@ -159,17 +186,32 @@ export function CardEditor({
     if (id !== undefined) edit(toggleChecklist(blocks, id));
   };
 
-  const file = async (into?: TabId) => {
+  const settle = async (filed: Promise<Missing>) => {
     setFiling(true);
     try {
-      const missing = await (into === undefined ? onFile() : onFileIn(into));
+      const missing = await filed;
       setProblems(missing ?? []);
+      if (missing === null) setNaming(false);
       if (missing === null || missing.some((p) => p.code === 'titleRequired')) {
         title.current?.focus();
       }
     } finally {
       setFiling(false);
     }
+  };
+  const file = (into?: TabId) => settle(into === undefined ? onFile() : onFileIn(into));
+  const fileInRoutine = (choice: RoutineChoice) => {
+    if (onFileInRoutine) void settle(onFileInRoutine(choice));
+  };
+  /** "+ New routine": a card needs its title before it goes in a routine (WL 7.7.1.4). */
+  const startNewRoutine = () => {
+    if (card.title.trim() === '') {
+      setProblems([{ code: 'titleRequired', field: 'title' }]);
+      title.current?.focus();
+      return;
+    }
+    setProblems([]);
+    setNaming(true);
   };
 
   /**
@@ -193,7 +235,11 @@ export function CardEditor({
 
   const dragEnd = ({ over }: DragEndEvent) => {
     setDragging(false);
-    if (over) void file(String(over.id));
+    if (!over) return;
+    const routine = routineDropTarget(String(over.id));
+    if (routine === null) void file(String(over.id));
+    else if (routine === 'new') startNewRoutine();
+    else fileInRoutine({ routineId: routine });
   };
 
   return (
@@ -210,7 +256,10 @@ export function CardEditor({
     >
       <div className={styles.editor} data-mode={mode}>
         <div className={styles.cardArea}>
-          <DraggableCard enabled={filable && !filing}>
+          <DraggableCard
+            enabled={(filable || routinable) && !filing}
+            target={filable ? 'tab' : 'routine'}
+          >
             <IndexCard
               categoryId={card.categoryId}
               categoryLabel={category?.name ?? ''}
@@ -369,10 +418,28 @@ export function CardEditor({
           </div>
         )}
 
+        {routinable && (
+          <div className={styles.rail}>
+            <RoutineRail
+              routines={routines}
+              current={mode === 'edit' ? card.routineId : null}
+              categoryId={card.categoryId}
+              naming={naming}
+              disabled={filing}
+              onStartNew={startNewRoutine}
+              onCancelNew={() => {
+                setNaming(false);
+              }}
+              onFile={fileInRoutine}
+            />
+          </div>
+        )}
+
         <TypePicker
           categories={categories}
           value={card.categoryId}
           onChange={(categoryId: CategoryId) => {
+            setNaming(false);
             update({ categoryId });
           }}
         />

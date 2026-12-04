@@ -5,10 +5,14 @@ import { isWeekday, type Weekday } from './recurrence';
 import { isModeId, type ModeId, type TabColorId } from './tab';
 
 /** Version of the stored data shape. Bump it with a migration in `src/data` (part 2.5). */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const FONT_SCALE_MIN = 0.75;
 export const FONT_SCALE_MAX = 2;
+
+/** Text size on routine cards (WL 8.2; one setting for all routines, D-108). */
+export const ROUTINE_TEXT_SIZES = ['small', 'medium', 'large'] as const;
+export type RoutineTextSize = (typeof ROUTINE_TEXT_SIZES)[number];
 
 export interface Settings {
   schemaVersion: number;
@@ -24,6 +28,8 @@ export interface Settings {
   autoCondense: boolean;
   /** Card text size multiplier (WL 8.2). */
   fontScale: number;
+  /** Item text size on routine cards (WL 8.2; medium by default, D-108). */
+  routineTextSize: RoutineTextSize;
   /** Handwritten card font (D-034; off by default). */
   handwriting: boolean;
   /** Tab colors the user changed; missing = theme default. Category colors live on categories. */
@@ -43,6 +49,7 @@ export function defaultSettings(): Settings {
     cardsPerView: 8,
     autoCondense: false,
     fontScale: 1,
+    routineTextSize: 'medium',
     handwriting: false,
     tabColors: {},
     metrics: {
@@ -64,7 +71,8 @@ export type SettingsProblemCode =
   | 'invalidFontScale'
   | 'invalidColor'
   | 'invalidResetInterval'
-  | 'invalidMetricsDisplay';
+  | 'invalidMetricsDisplay'
+  | 'invalidRoutineTextSize';
 
 export function settingsProblems(settings: Settings): Problem<SettingsProblemCode>[] {
   const problems: Problem<SettingsProblemCode>[] = [];
@@ -76,6 +84,9 @@ export function settingsProblems(settings: Settings): Problem<SettingsProblemCod
   }
   if (!(settings.fontScale >= FONT_SCALE_MIN && settings.fontScale <= FONT_SCALE_MAX)) {
     problems.push(problem('invalidFontScale', 'fontScale'));
+  }
+  if (!(ROUTINE_TEXT_SIZES as readonly string[]).includes(settings.routineTextSize)) {
+    problems.push(problem('invalidRoutineTextSize', 'routineTextSize'));
   }
   for (const [id, color] of Object.entries(settings.tabColors)) {
     if (!isHexColor(color)) problems.push(problem('invalidColor', `tabColors.${id}`));

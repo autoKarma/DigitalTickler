@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { cardIdFromHash, goBack, hrefFor } from '@app/router';
-import type { FileNewResult } from '@domain/advance';
+import type { RoutineChoice, RoutineFileResult } from '@domain/advance';
 import { kindOf, type Card, type TabId } from '@domain/model';
 import { useAppStore } from '@state/index';
 import { Page } from '@ui/Page/Page';
@@ -19,6 +19,7 @@ export default function EditCardPage() {
   const [id] = useState(() => cardIdFromHash(window.location.hash));
   const stored = useAppStore((s) => s.cards.find((c) => c.id === id));
   const saveEdits = useAppStore((s) => s.saveEdits);
+  const routines = useAppStore((s) => s.routines);
   const deleteCard = useAppStore((s) => s.deleteCard);
   const restoreCard = useAppStore((s) => s.restoreCard);
   const showToast = useAppStore((s) => s.showToast);
@@ -46,11 +47,28 @@ export default function EditCardPage() {
     );
   }
 
-  const saved = (result: FileNewResult) => {
+  const saved = (
+    result: RoutineFileResult,
+    message = `Saved “${result.ok ? result.card.title : ''}”`,
+  ) => {
     if (!result.ok) return result.problems;
-    showToast({ message: `Saved “${result.card.title}”` });
+    showToast({ message });
     goBack();
     return null;
+  };
+
+  /** Moves the card into a routine, or out of its routine, and saves its edits (part 5.1). */
+  const saveInRoutine = async (choice: RoutineChoice) => {
+    const result = await saveEdits(card, choice);
+    if (!result.ok) return result.problems;
+    const { routine, left } = result.move;
+    const was = routines.find((r) => r.id === stored.routineId);
+    return saved(
+      result,
+      routine
+        ? `Added to “${routine.name}”`
+        : `Taken out of “${(left ?? was)?.name ?? 'the routine'}”`,
+    );
   };
 
   const remove = async () => {
@@ -76,6 +94,8 @@ export default function EditCardPage() {
         onChange={setCard}
         onFile={async () => saved(await saveEdits(card))}
         onFileIn={async (tabId: TabId) => saved(await saveEdits({ ...card, tabId, dueDate: null }))}
+        routines={routines}
+        onFileInRoutine={saveInRoutine}
         onDelete={() => void remove()}
         metrics={
           <EditableMetricsStrip

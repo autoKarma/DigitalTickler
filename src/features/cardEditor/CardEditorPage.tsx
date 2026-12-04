@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hrefForCard } from '@app/router';
 import type { Card, TabId } from '@domain/model';
-import type { FileNewResult } from '@domain/advance';
+import type { FileNewResult, RoutineChoice, RoutineFileResult } from '@domain/advance';
 import { latestDraft, useAppStore } from '@state/index';
 import { Page } from '@ui/Page/Page';
 import { CardEditor } from './CardEditor';
@@ -20,6 +20,8 @@ export default function CardEditorPage() {
   const saveDraft = useAppStore((s) => s.saveDraft);
   const fileDraft = useAppStore((s) => s.fileDraft);
   const fileDraftIn = useAppStore((s) => s.fileDraftIn);
+  const fileDraftInRoutine = useAppStore((s) => s.fileDraftInRoutine);
+  const routines = useAppStore((s) => s.routines);
   const deleteCard = useAppStore((s) => s.deleteCard);
   const restoreCard = useAppStore((s) => s.restoreCard);
   const showToast = useAppStore((s) => s.showToast);
@@ -54,11 +56,12 @@ export default function CardEditorPage() {
     timer.current = window.setTimeout(flush, SAVE_DELAY_MS);
   };
 
-  const filed = (result: FileNewResult) => {
+  const filed = (result: FileNewResult | RoutineFileResult) => {
     if (!result.ok) return result.problems;
     const { id } = result.card;
+    const routine = 'move' in result ? result.move.routine : null;
     showToast({
-      message: `Filed ${named(result.card)}`,
+      message: routine ? `Added to “${routine.name}”` : `Filed ${named(result.card)}`,
       actionLabel: 'Edit',
       onAction: () => {
         window.location.hash = hrefForCard(id);
@@ -76,6 +79,13 @@ export default function CardEditorPage() {
   const fileIn = async (tabId: TabId) => {
     cancelSave();
     return filed(await fileDraftIn(card, tabId));
+  };
+
+  const fileInRoutine = async (choice: RoutineChoice) => {
+    // The rail only offers routines to join on a new card; taking out is for the pencil.
+    if (choice === null) return null;
+    cancelSave();
+    return filed(await fileDraftInRoutine(card, choice));
   };
 
   const discard = async () => {
@@ -108,6 +118,8 @@ export default function CardEditorPage() {
         onChange={change}
         onFile={file}
         onFileIn={fileIn}
+        routines={routines}
+        onFileInRoutine={fileInRoutine}
         onDelete={() => void discard()}
       />
     </Page>

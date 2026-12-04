@@ -156,15 +156,26 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 5.1 Building routines
 - Drag a finished daily card onto an existing routine or a "new routine" drop zone; finishing by dropping; notification if the card has no title. Tap alternative.
-- **WL:** 7.7.1.
+- **WL:** 7.7.1. **Done** (D-105, D-106): Routines rail in the editor, naming on drop, and moving or taking out with the pencil.
 
-### 5.2 Routine cards on Today
+### 5.2a Routine cards on Today
 - In-place checkbox per item; card occupies 1×, 2× or 3× slots so the grid stays aligned; completed items hide temporarily and the card shrinks back to whole-slot sizes; tap the left of the title to complete all; configurable font size.
 - **WL:** 8.2, 8.3. **Tests:** sizing logic test-first; E2E check-off flow.
+- **Done** (D-108): a skip mark per item, the title's right half (or a drag to a folder) skips the rest, one text-size setting, and the list scrolls beyond three slots.
+
+### 5.2b Managing routines
+- **Managing routines** (moved here from Phase 7 by the user, D-107): a **pencil** in the routine card's top-right corner, as on other finished cards, opens a routine screen. There: rename the routine, reorder its items (drag, with a keyboard/tap alternative), remove an item (it stays a daily card on its own), delete the routine, and a **+ Add item** line at the bottom: type a title, Enter, and it becomes a new daily card in the routine, ready for the next one.
+- **Tests:** add-item and reorder rules test-first; RTL for the routine screen; E2E building a routine from inside it.
+- Split from 5.2 (CLAUDE.md §8): 5.2a was a full part on its own.
+- **Done** (D-109): deleting a routine keeps its cards; reorder by dragging or with Reorder's ▲ ▼.
 
 ### 5.3 Routine metrics
 - Per-item metrics beside each item, routine-wide metrics colored by fraction completed. A completed routine miniaturizes as a pink card with a white stack under it.
-- **WL:** 7.7.1.7, 8.5.
+- **WL:** 7.7.1.7, 8.5. **Done** (D-110): numbers per item, a square per day shaded by the share done, and a pink stack with white cards in each pile.
+
+### 5.4 Routine cards in catch-up
+- Added by the user after 5.3 (D-111): on each past day in catch-up, a routine's unmarked items show on one routine card that works as on Today, and done items stack under the routine in the day's pile.
+- **WL:** 8.8 with 8.2–8.3. **Tests:** grouping test-first; store "all" with one Undo; RTL catch-up screen; E2E catching up a missed routine. **Done** (D-111).
 
 ---
 

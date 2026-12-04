@@ -3,8 +3,10 @@ import {
   catchUpItems,
   placeCard,
   type CatchUpItem,
+  tableEntries,
   tableSlots,
   todayCards,
+  type TableEntry,
   type TableSlot,
   type TodayTable,
 } from '@domain/advance';
@@ -14,6 +16,7 @@ import {
   type Category,
   type CompletionRecord,
   type LocalDate,
+  type Routine,
   type Settings,
 } from '@domain/model';
 import { tabLayout } from '@domain/tabs';
@@ -75,6 +78,8 @@ export function latestDraft(cards: readonly Card[]): Card | undefined {
 export interface TodayView {
   /** The cards to do and the gaps completed cards left, in table order (WL 8.1, 8.5). */
   slots: TableSlot[];
+  /** The slots with each routine's cards gathered onto its routine card (part 5.2a). */
+  entries: TableEntry[];
   /** Cards completed from the table today, oldest first: the pile at the bottom left. */
   pile: Card[];
   /** Cards skipped or moved off the table today, oldest first: the pile at the bottom right. */
@@ -93,18 +98,22 @@ export function todayView(
   todayRecords: readonly CompletionRecord[],
   table: TodayTable,
   today: LocalDate,
+  routines: readonly Routine[] = [],
 ): TodayView {
   const byId = new Map(cards.map((c) => [c.id, c]));
   const known = (ids: readonly string[]) =>
     ids.map((id) => byId.get(id)).filter((c): c is Card => c !== undefined);
   const onTable = todayCards({ cards, categories, records: todayRecords, today, settings });
   const slots = tableSlots(onTable, known(table.gaps), categories);
+  const entries = tableEntries(slots, routines, categories);
   return {
     slots,
+    entries,
     pile: known(table.done),
     skippedPile: known(table.skipped),
     canPutBack: new Set(Object.keys(table.finished)),
-    hasGaps: slots.some((s) => s.gap),
+    // A ticked routine item leaves no gap while the routine still has items to do.
+    hasGaps: entries.some((e) => e.gap),
   };
 }
 

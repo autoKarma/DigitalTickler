@@ -16,6 +16,7 @@ const PAGES: Record<Exclude<Route, 'styleguide'>, ComponentType> = {
   today: TodayPage,
   new: lazy(() => import('@features/cardEditor/CardEditorPage')),
   card: lazy(() => import('@features/cardEditor/EditCardPage')),
+  routine: lazy(() => import('@features/routines/RoutinePage')),
   cards: lazy(() => import('@features/cards/CardsPage')),
   box: lazy(() => import('@features/cardBox/CardBoxPage')),
   settings: lazy(() => import('@features/settings/SettingsPage')),

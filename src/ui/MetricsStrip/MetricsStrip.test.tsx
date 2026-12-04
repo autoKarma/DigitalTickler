@@ -32,6 +32,27 @@ describe('MetricsStrip', () => {
     expect(screen.getByRole('img', { name: '2 done, 1 skipped, this month' })).toBeInTheDocument();
   });
 
+  it('shades a partly done day by its share, dashed while today is still open (D-110)', () => {
+    const { container } = render(
+      <MetricsStrip
+        metrics={{
+          type: 'grid',
+          cells: [
+            { state: 'completed' },
+            { state: 'partial', fraction: 0.5 },
+            { state: 'partial', fraction: 0.25, open: true },
+          ],
+          completed: 4,
+          skipped: 2,
+          tracked: 6,
+        }}
+      />,
+    );
+    const cells = [...container.querySelectorAll<HTMLElement>('[data-state]')];
+    expect(cells.map((c) => c.style.getPropertyValue('--fill'))).toEqual(['', '50%', '25%']);
+    expect(cells.map((c) => c.hasAttribute('data-open'))).toEqual([false, false, true]);
+  });
+
   it('shows a dash until a day is marked', () => {
     render(<MetricsStrip metrics={grid(['blank', 'today'])} />);
     expect(screen.getByText('–')).toBeInTheDocument();

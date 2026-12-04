@@ -76,8 +76,18 @@ const V3: Migration = {
   },
 };
 
+/**
+ * Version 4 (part 5.2a), no index changes. Settings gain `routineTextSize`, the item text
+ * size on routine cards: medium (D-108).
+ */
+const V4: Migration = {
+  version: 4,
+  stores: {},
+  upgrade: { settings: (settings) => ({ routineTextSize: 'medium', ...settings }) },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1, V2, V3];
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);
