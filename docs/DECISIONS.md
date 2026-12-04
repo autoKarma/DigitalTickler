@@ -404,3 +404,9 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Any earlier day**, not only Today. *The user's choice; the recommendation was Today only.*
 - **Done early:** it goes on to its next natural occurrence, and the completion counts for the occurrence it was pulled from (Saturday's square). *Recommended option, chosen.* The alternative offered: a done square on the day it was done, and Saturday not counted.
 - **Skipped, or left unmarked when the day ends:** it goes back to its usual day, with no skip and no blank (the user's own wording).
+
+**D-103 · 2026-12-04 · 4.5 (planning) · user** — **Quick dates above the keyboard in the card editor.** The user found that on a phone the keyboard and the File bar hide the Date and Repeats controls. Of the options suggested (a Date/Repeats button in the File bar; Enter on the title moving to the date; quick date chips; moving the controls above the card), the user chose **the button plus the chips**. It is added as **Part 4.5** in the open Phase 4 PR (*the user's choice*; the recommendation was the first part of Phase 5).
+- **A chip files the card at once**, like dropping it on a tab. *The user's choice; the recommendation was "sets the date, then press File".* Undo is on the "Filed …" toast as now.
+- **The chips:** Today · Tomorrow · This weekend · Next week · More… *The user chose this short list; the recommendation was Today, Tomorrow, the next 4 days by name, Next week, More….*
+- **Recurring cards:** a Repeats button only, no schedule chips. *Recommended option, chosen.*
+- *Claude's choices:* the Date half of the button is the **More…** chip, so one-time cards don't get both; "This weekend" is the coming Saturday (Sunday on a Saturday, hidden on a Sunday); ideas and projects get the same chips as one-time cards; daily cards get neither.

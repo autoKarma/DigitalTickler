@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 4 — Metrics
 - **Branch:** `phase-04-metrics` (from `main` after the Phase 3 PR merged)
-- **State:** Phase 4 complete (4.1–4.4). Part 4.4 was added by the user on 2026-12-04 (D-100) and is in the same open Phase 4 PR, **awaiting human review and merge**.
+- **State:** 4.1–4.4 done (4.4 added by the user, D-100); CI green on the Phase 4 PR. Part **4.5** (quick dates above the keyboard, D-103) was added by the user on 2026-12-04 and goes into the same PR.
 
 ## Next up
-**Phase 5, Part 5.1 — Building routines**, on a new branch `phase-05-routines` from `main`, after the Phase 4 PR is merged.
+**Part 4.5 — Quick dates above the keyboard**, on `phase-04-metrics` (the open Phase 4 PR). Then Phase 5, Part 5.1 — Building routines, on a new branch `phase-05-routines` from `main`, after the Phase 4 PR is merged.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -20,7 +20,6 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
 
 - **7.1:** pulling a recurring card to an earlier day was added there (D-102). Ask then how it looks while it sits on the earlier day (e.g. a "From Sat" tag).
-- **Editor, date picker under the keyboard (raised 2026-12-04):** options were suggested to the user; waiting for their pick before it is planned.
 
 ## Part checklist
 
@@ -52,6 +51,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 4.2 Metrics strip UI ✋ — 2026-12-04
 - [x] 4.3 Metrics settings — 2026-12-04
 - [x] 4.4 Review and put back today's finished cards — 2026-12-04 (added by the user, D-100)
+- [ ] 4.5 Quick dates above the keyboard (added 2026-12-04, D-103)
 
 ### Phase 5 — Daily cards and routines
 - [ ] 5.1 Building routines
