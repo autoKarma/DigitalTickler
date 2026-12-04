@@ -61,7 +61,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 5.4 Routine cards in catch-up — 2026-12-04 (added by the user, D-111)
 
 ### Phase 6 — Ideas and projects
-- [x] 6.1 Idea cards — 2026-12-04 (D-112, D-113, D-114)
+- [x] 6.1 Idea cards — 2026-12-04 (D-112–D-115)
 - [ ] 6.2 Project cards and live subtask cards
 - [ ] 6.3 Subtask management
 - [ ] 6.4 Project completion
@@ -99,7 +99,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - Most of 6.1 already existed (D-113). New: on Today, the right half of an idea or project card opens the folder menu to **move** it (no skip, "Moved … → …" toast); the corner pencil is the only way to edit (D-112). `TodayCard` uses `data-half="move"` with the ↷ mark; `TodayPage.skip` opens the menu for one-time, idea and project cards.
 - Tests: domain (`fileNew.test.ts`: idea details kept with no subtask cards; custom idea-like category to Someday), RTL (`TodayPage.test.tsx`: move from the right half for ideas and projects, Keep it for today, pencil), E2E (`e2e/ideas.spec.ts`: the idea journey; `today.spec.ts`: move from the right half, screenshot `today-idea-move`).
 - Seeing Someday's cards waits for 7.1 (user's choice).
-- The folder menu always offers Someday for ideas and projects (D-114, the user's answer to the question 6.1 raised): `menuFolders` in `@domain/advance`; the E2E move tests file in Someday on phone and desktop.
+- The folder menu always offers Someday for ideas and projects, pinned between the list and "Pick a date…" so it never needs scrolling (D-114, D-115): `menuFolders` in `@domain/advance` returns `{ folders, pinned }`. E2E covers a 740×360 landscape phone (screenshot `today-idea-move-short`).
 - Branch name follows PLAN.md (`phase-06-ideas-projects`); STATUS said `…-ideas-and-projects` before.
 
 ### 2026-12-04 — Part 5.4 (added to the open Phase 5 PR)
