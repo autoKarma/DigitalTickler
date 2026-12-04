@@ -101,6 +101,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - **Tests:** 4 domain (`routineGroups.test.ts`), 1 store (`catchUp.test.ts`), 4 RTL (`CatchUpPage.test.tsx`), `e2e/routineCatchUp.spec.ts` (phone and desktop). 1065 unit/component tests, line coverage 97.3%; all 118 E2E pass. Screenshot: `catch-up-routine`.
 - **Watch:** the routine uses today's members on past days (no history kept): an item taken out of a routine shows on its own on past days.
 - **Not covered by a test:** dragging a routine card to a folder in catch-up (the same code path as on Today, which E2E covers).
+- **CI fixes (three intermittent test failures, no app changes):** the 5.4 catch-up Undo test now waits until every item is taken back (Undo goes one item at a time). The 4.4 Finished today test waits for the skip to land before opening the sheet. The 5.2b routine screen E2E taps Reorder again if the tap came within the 50 ms after a drop that dnd-kit ignores clicks for. Each passed on repeat runs.
 
 
 ### 2026-12-04 — Part 5.3 (last part of Phase 5)

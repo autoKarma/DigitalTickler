@@ -253,8 +253,10 @@ describe('Finished today: reviewing and putting back finished cards (D-100)', ()
     await userEvent.click(screen.getByRole('button', { name: 'Done: Call mom' }));
     await userEvent.click(screen.getByRole('button', { name: 'Done: Pay rent' }));
     await userEvent.click(screen.getByRole('button', { name: 'Skip: Water plants' }));
+    // The skip has landed once its pile shows; only then open the sheet.
+    await screen.findByRole('button', { name: '1 skipped: show what’s finished today' });
     await userEvent.click(
-      await screen.findByRole('button', { name: '2 done: show what’s finished today' }),
+      screen.getByRole('button', { name: '2 done: show what’s finished today' }),
     );
     const done = within(sheet()).getByRole('region', { name: 'Done' });
     expect(

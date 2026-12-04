@@ -55,8 +55,13 @@ test('build a routine from inside it: add items, rename, reorder, take one out',
   await page.mouse.up();
   await expect(itemsOnScreen(page)).toHaveText(['Drink water', 'Make bed', 'Stretch', 'Vitamins']);
 
-  // Move mode: ▲ ▼ on each line.
-  await page.getByRole('button', { name: 'Reorder' }).click();
+  // Move mode: ▲ ▼ on each line. dnd-kit ignores clicks for 50 ms after a drop, so a tap
+  // that soon after the drag can be lost: tap again until Reorder is on.
+  const reorder = page.getByRole('button', { name: /^(Reorder|Done)$/ });
+  await expect(async () => {
+    if ((await reorder.getAttribute('aria-pressed')) !== 'true') await reorder.click();
+    await expect(reorder).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+  }).toPass();
   await page.getByRole('button', { name: 'Move Vitamins up' }).click();
   await expect(itemsOnScreen(page)).toHaveText(['Drink water', 'Make bed', 'Vitamins', 'Stretch']);
   await page.emulateMedia({ reducedMotion: 'reduce' });

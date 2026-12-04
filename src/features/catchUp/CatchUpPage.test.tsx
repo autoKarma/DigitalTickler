@@ -332,10 +332,12 @@ describe('routines in catch-up (part 5.4, D-111)', () => {
     });
     expect(await repos.completions.onDate(d('2026-12-02'))).toHaveLength(2);
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    await waitFor(() => {
-      expect(cardsIn(yesterday())).toEqual(['Morning', 'Walk the dog']);
+    // Undo takes the items back one after another: wait until all of them are.
+    await waitFor(async () => {
+      expect(await repos.completions.onDate(d('2026-12-02'))).toHaveLength(0);
     });
-    expect(await repos.completions.onDate(d('2026-12-02'))).toHaveLength(0);
+    expect(cardsIn(yesterday())).toEqual(['Morning', 'Walk the dog']);
+    expect(within(routineCard(yesterday())).getAllByRole('listitem')).toHaveLength(2);
   });
 
   it('the right of the title skips the rest of that day', async () => {
