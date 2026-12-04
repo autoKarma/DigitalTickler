@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, relativeLuminance } from '@ui/tokens/color';
+import { contrastRatio, hexToRgb, relativeLuminance, rgbToHsl } from '@ui/tokens/color';
 import { defaultCategoryColors, defaultTabColors, neutrals } from '@ui/tokens/palette';
 import { fontFamily } from '@ui/tokens/tokens';
-import { categorySwatch, createTheme, swatchFromBase, swatchVars, themeCssVars } from './theme';
+import {
+  categorySwatch,
+  createTheme,
+  skipGray,
+  swatchFromBase,
+  swatchVars,
+  themeCssVars,
+} from './theme';
 
 describe('swatchFromBase', () => {
   it('keeps the base as the paper and derives a darker edge and an even darker metric color', () => {
@@ -10,6 +17,34 @@ describe('swatchFromBase', () => {
     expect(swatch.paper).toBe('#f9d5df');
     expect(relativeLuminance(swatch.edge)).toBeLessThan(relativeLuminance(swatch.paper));
     expect(relativeLuminance(swatch.metric)).toBeLessThan(relativeLuminance(swatch.edge));
+  });
+
+  it('derives a skipped gray tuned to the card color, so it reads gray on it (D-095, D-097)', () => {
+    const pink = hexToRgb(swatchFromBase('#f9d5df').skip);
+    const blue = hexToRgb(swatchFromBase('#d4e5f7').skip);
+    // Warm on pink (red over green over blue: no blue cast), cool on blue.
+    expect(pink.r).toBeGreaterThan(pink.g);
+    expect(pink.g).toBeGreaterThanOrEqual(pink.b);
+    expect(blue.b).toBeGreaterThan(blue.r);
+    // Close to the grays picked by eye for the built-in pink and blue.
+    const near = (a: string, b: string) => {
+      const [x, y] = [hexToRgb(a), hexToRgb(b)];
+      return Math.max(Math.abs(x.r - y.r), Math.abs(x.g - y.g), Math.abs(x.b - y.b));
+    };
+    expect(near(skipGray('#f9d5df'), '#d3cbca')).toBeLessThanOrEqual(2);
+    expect(near(skipGray('#d4e5f7'), '#c6ccd2')).toBeLessThanOrEqual(2);
+    // Light papers still get a gray that shows.
+    expect(rgbToHsl(hexToRgb(skipGray('#fffdf8'))).l).toBeLessThanOrEqual(82.5);
+    // Still a gray: low saturation, and darker than the paper so it shows.
+    for (const base of [...Object.values(defaultCategoryColors)]) {
+      const skip = swatchFromBase(base).skip;
+      expect(rgbToHsl(hexToRgb(skip)).s).toBeLessThan(35);
+      expect(relativeLuminance(skip)).toBeLessThan(relativeLuminance(base));
+    }
+  });
+
+  it('takes a given skip color over the derived one', () => {
+    expect(swatchFromBase('#f9d5df', '#123456').skip).toBe('#123456');
   });
 
   it('uses the standard ink on pastels and black on darker custom colors', () => {
@@ -34,6 +69,14 @@ describe('createTheme', () => {
     for (const swatch of [...Object.values(theme.categories), ...Object.values(theme.tabs)]) {
       expect(contrastRatio(swatch.paper, swatch.ink)).toBeGreaterThanOrEqual(7);
     }
+  });
+
+  it('uses the skipped grays picked for the default pink and blue, and derives the rest (D-097)', () => {
+    expect(theme.categories.daily.skip).toBe('#d3cbca');
+    expect(theme.categories.recurring.skip).toBe('#c6ccd2');
+    expect(theme.categories.idea.skip).toBe(skipGray(defaultCategoryColors.idea));
+    const custom = createTheme({ categoryColors: { daily: '#f4c2c2' } });
+    expect(custom.categories.daily.skip).toBe(skipGray('#f4c2c2'));
   });
 
   it('keeps the daily and recurring "completed" colors distinct from the skip gray', () => {

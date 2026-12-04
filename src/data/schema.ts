@@ -50,8 +50,34 @@ const V1: Migration = {
   },
 };
 
+/**
+ * Version 2 (part 4.1), no index changes. Cards gain:
+ * - `metricsResetOn`, the day their metrics were last reset by hand (D-090): never;
+ * - `movedFrom`, the occurrence a moved recurring card stands in for (D-091): none.
+ */
+const V2: Migration = {
+  version: 2,
+  stores: {},
+  upgrade: { cards: (card) => ({ metricsResetOn: null, movedFrom: null, ...card }) },
+};
+
+/**
+ * Version 3 (part 4.3), no index changes. The metrics settings gain `display`, ratio or
+ * percentage: ratio, as before (D-093).
+ */
+const V3: Migration = {
+  version: 3,
+  stores: {},
+  upgrade: {
+    settings: (settings) => ({
+      ...settings,
+      metrics: { display: 'ratio', ...(settings.metrics as StoredRecord | undefined) },
+    }),
+  },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1];
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);

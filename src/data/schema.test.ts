@@ -4,15 +4,16 @@ import { MIGRATIONS, latestVersion, upgradeFor, type Migration } from './schema'
 import { DEFAULT_DB_NAME, SETTINGS_KEY } from './db';
 import { openDatabase, seed } from './seed';
 
-/** A made-up version 2: cards gain `priority`, and get an index on it. */
-const V2: Migration = {
-  version: 2,
+/** A made-up next version: cards gain `priority`, and get an index on it. */
+const NEXT = SCHEMA_VERSION + 1;
+const V_NEXT: Migration = {
+  version: NEXT,
   stores: {
     cards: 'id, status, categoryId, tabId, dueDate, routineId, zoneId, projectId, priority',
   },
   upgrade: { cards: (card) => ({ ...card, priority: card.title === 'Urgent' ? 1 : 0 }) },
 };
-const WITH_V2 = [...MIGRATIONS, V2];
+const WITH_NEXT = [...MIGRATIONS, V_NEXT];
 
 describe('schema', () => {
   it('ends at the domain SCHEMA_VERSION', () => {
@@ -24,20 +25,19 @@ describe('schema', () => {
   });
 
   it('composes upgrades and stamps the settings version', () => {
-    const V3: Migration = {
-      version: 3,
-      stores: {},
-      upgrade: { cards: (c) => ({ ...c, v3: true }) },
-    };
-    const all = [...WITH_V2, V3];
-    expect(upgradeFor('cards', 1, all)({ title: 'Urgent' })).toEqual({
-      title: 'Urgent',
-      priority: 1,
+    const steps: Migration[] = [
+      { version: 1, stores: {} },
+      { version: 2, stores: {}, upgrade: { cards: (c) => ({ ...c, v2: true }) } },
+      { version: 3, stores: {}, upgrade: { cards: (c) => ({ ...c, v3: true }) } },
+    ];
+    expect(upgradeFor('cards', 1, steps)({ title: 'x' })).toEqual({
+      title: 'x',
+      v2: true,
       v3: true,
     });
-    expect(upgradeFor('cards', 2, all)({ title: 'x' })).toEqual({ title: 'x', v3: true });
-    expect(upgradeFor('settings', 1, all)({ schemaVersion: 1 })).toEqual({ schemaVersion: 3 });
-    expect(upgradeFor('zones', 3, all)({ id: 'z' })).toEqual({ id: 'z' });
+    expect(upgradeFor('cards', 2, steps)({ title: 'x' })).toEqual({ title: 'x', v3: true });
+    expect(upgradeFor('settings', 1, steps)({ schemaVersion: 1 })).toEqual({ schemaVersion: 3 });
+    expect(upgradeFor('zones', 3, steps)({ id: 'z' })).toEqual({ id: 'z' });
   });
 });
 
@@ -84,20 +84,20 @@ describe('opening and seeding', () => {
   });
 });
 
-describe('migration from v1', () => {
+describe('migrations', () => {
   it('upgrades stored records and indexes when a newer version opens the database', async () => {
     const dexie = memoryIdb();
-    const v1 = await freshDb({ dexie });
+    const current = await freshDb({ dexie });
     const ctx = testCtx();
-    await v1.cards.bulkAdd([
+    await current.cards.bulkAdd([
       createCard({ categoryId: 'oneTime', title: 'Urgent' }, ctx),
       createCard({ categoryId: 'oneTime', title: 'Later' }, ctx),
     ]);
-    v1.close();
+    current.close();
 
-    const v2 = await freshDb({ dexie, migrations: WITH_V2 });
-    expect(v2.verno).toBe(2);
-    const cards = (await v2.cards.toArray()) as unknown as { title: string; priority: number }[];
+    const next = await freshDb({ dexie, migrations: WITH_NEXT });
+    expect(next.verno).toBe(NEXT);
+    const cards = (await next.cards.toArray()) as unknown as { title: string; priority: number }[];
     expect(cards.map((c) => [c.title, c.priority])).toEqual(
       expect.arrayContaining([
         ['Urgent', 1],
@@ -105,20 +105,66 @@ describe('migration from v1', () => {
       ]),
     );
     expect(
-      await v2.cards
+      await next.cards
         .where('priority' as never)
         .equals(1)
         .count(),
     ).toBe(1);
-    expect((await v2.settings.get(SETTINGS_KEY))?.schemaVersion).toBe(2);
+    expect((await next.settings.get(SETTINGS_KEY))?.schemaVersion).toBe(NEXT);
   });
 
-  it('leaves a v1 database alone when opened with v1', async () => {
+  it('leaves a database alone when opened with the same version', async () => {
     const dexie = memoryIdb();
     (await freshDb({ dexie })).close();
     const db = rawDb(dexie);
     await db.open();
-    expect(db.verno).toBe(1);
-    expect((await db.settings.get(SETTINGS_KEY))?.schemaVersion).toBe(1);
+    expect(db.verno).toBe(SCHEMA_VERSION);
+    expect((await db.settings.get(SETTINGS_KEY))?.schemaVersion).toBe(SCHEMA_VERSION);
+  });
+
+  it('v3 shows existing metrics as a ratio and keeps the other metrics settings', async () => {
+    const dexie = memoryIdb();
+    const v2 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 2) });
+    const old = (await v2.settings.get(SETTINGS_KEY)) as unknown as Record<string, unknown>;
+    const metrics = {
+      enabled: false,
+      resetInterval: 'year',
+      completeColor: '#aa0000',
+      skipColor: null,
+    };
+    await v2.settings.put({ ...old, metrics } as never, SETTINGS_KEY);
+    v2.close();
+
+    const v3 = await freshDb({ dexie });
+    expect(v3.verno).toBe(3);
+    const settings = await v3.settings.get(SETTINGS_KEY);
+    expect(settings?.schemaVersion).toBe(3);
+    expect(settings?.metrics).toEqual({ ...metrics, display: 'ratio' });
+  });
+
+  it('v2 gives existing cards empty metrics reset and moved-from dates (D-090, D-091)', async () => {
+    const dexie = memoryIdb();
+    const v1 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 1) });
+    const card = createCard({ categoryId: 'daily' }, testCtx());
+    const oldCard: Record<string, unknown> = { ...card };
+    delete oldCard.metricsResetOn;
+    delete oldCard.movedFrom;
+    await v1.cards.add(oldCard as never);
+    v1.close();
+
+    const v2 = await freshDb({ dexie });
+    expect(v2.verno).toBe(SCHEMA_VERSION);
+    const upgraded = await v2.cards.get(card.id);
+    expect(upgraded?.metricsResetOn).toBeNull();
+    expect(upgraded?.movedFrom).toBeNull();
+  });
+
+  it('v2 keeps a reset date that is already there', () => {
+    const upgrade = upgradeFor('cards', 1, MIGRATIONS);
+    expect(upgrade({ id: 'c', metricsResetOn: '2026-12-01' })).toEqual({
+      id: 'c',
+      metricsResetOn: '2026-12-01',
+      movedFrom: null,
+    });
   });
 });

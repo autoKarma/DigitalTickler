@@ -125,10 +125,30 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ### 4.2 Metrics strip UI
 - Small grid of gently colored squares plus a ratio/percentage, in the card's bottom fifth. Darker pink/blue for completed, light gray for skipped. Unobtrusive, no guilt.
 - **WL:** 7.5.
+- ✅ Done 2026-12-04: up to two rows of squares (latest last) and "12/15"; one-time cards show "Skipped 2×" once skipped (D-093). Records load per card (D-092). The Today hints moved to mid-height (D-094). Skipped squares use a per-card gray (D-095, D-097).
 
 ### 4.3 Metrics settings
-- Global: show/hide, colors, reset interval, ratio vs percentage. Per-card override by tapping the strip. Manual reset.
+- Global: show/hide, colors, reset interval, ratio vs percentage. Per-card override by tapping the strip **in the editor**, reached with the card's pencil (D-096). Manual reset.
 - **Tests:** RTL for overrides; E2E for tap-to-configure.
+
+### 4.4 Review and put back today's finished cards
+- **Done 2026-12-04** (D-100, D-101). The table remembers each finished card's place; the sheet closes after Put back.
+- **Added by the user on 2026-12-04 (D-100)**, after using the app: a way back from an accidental Done or Skip once the Undo toast has gone. Not in the wish list. It sits in Phase 4 because the Phase 4 PR was still open and putting a card back removes its metrics record.
+- Skipped cards get a small gray pile of their own at the bottom right ("N skipped"), next to the "N done" pile at the bottom left.
+- Tapping either pile opens a **Finished today** sheet with two sections, Done and Skipped, newest first. Each card has a **Put back on Today** button.
+- Putting a card back removes today's done or skip record, so its metrics are as if it was never marked, puts the card back on the table (in its old slot if the gap is still there, otherwise in its place in the table order, D-101), and shows an Undo toast. A completed one-time card is re-opened. A skipped one-time card that was filed to another day or folder comes back to Today. A recurring card skipped to a one-off date gets its occurrence back.
+- Only today's table. Past days are handled by catch-up.
+- Keyboard and screen reader: both piles are buttons, and the sheet is a dialog that closes with Escape.
+- **Tests:** test-first domain/store tests for putting back each kind (daily, recurring, recurring moved to a one-off date, one-time done, one-time skipped and refiled), the record removed and metrics updated, the slot restored or appended, Undo, and the state kept after reopening the app; RTL for the piles and the sheet; E2E on phone and desktop: complete and skip by mistake, then put back from the sheet. Screenshots: `today-piles`, `finished-today-sheet`.
+- ✅ Done 2026-12-04: a "Metrics" section in Settings, and an inline panel under the card in the editor, opened by tapping the strip, with every change saved by Save (D-098). Presets plus a custom color. Ratio or percentage (schema v3, D-099).
+
+### 4.5 Quick dates above the keyboard
+- **Added by the user on 2026-12-04 (D-103)**, after using the app: on a phone, the keyboard and the File bar hide the Date and Repeats controls, so you have to close the keyboard and scroll to reach them. In the open Phase 4 PR at the user's choice. Not in the wish list.
+- **Quick date chips** (one-time, idea and project cards): a row riding just above the File bar, so it stays above the keyboard: **Today · Tomorrow · Next week · Next month · 📅** (changed by the user, D-103; the last is a calendar icon named "Pick a day…", D-104). A chip **files the card at once**, like dropping it on that tab (D-078): Today and Tomorrow fill in the date; Next week and Next month file undated. A missing title shows the usual message and nothing is filed. "Filed …" with Edit/Undo as now. On the pencil's edit screen a chip saves the card there, like the rail.
+- **Pick a day…** (the calendar chip) closes the keyboard and scrolls the Date controls into view, with focus on the date field.
+- **Recurring cards:** no chips. A **Repeats** button in the chip row above the File bar closes the keyboard and scrolls the repeat controls into view. Daily cards get neither (they have no date).
+- The chip the card is currently set to is marked (`aria-pressed`). Keyboard and screen reader: the chips are a labelled group of buttons, reachable with Tab.
+- **Tests:** domain: the chip → tab mapping for every weekday, week starts and a month/year boundary (test-first). RTL: chips per card type, filing at once, missing title, Pick a day…/Repeats moving focus, edit mode. E2E on phone and desktop: write a card and file it with a chip without closing the keyboard; Repeats on a recurring card. Screenshots: `card-editor-chips`, `card-editor-repeats-button`.
 
 ---
 
@@ -173,6 +193,10 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ### 7.1 Card box view
 - Full card-box visual: dividers in order, card counts and colors accurately stacked per tab; tap a divider to open that tab's cards. The mini box in the top bar shares this rendering.
 - ⏸ **Pending design decision (D-045):** the look of the tab dividers (`TabDivider`, and the tabs in `MiniCardBox`) is provisional. Before building this part, show the user the dividers in real use and ask how to tweak them (2–4 concrete options). Any part that uses dividers earlier (e.g. 3.3 Filing) uses the current design and flags this as still open.
+- **Pull a recurring card to an earlier day (added by the user on 2026-12-04, D-102):** open a later tab (e.g. Saturday) and drag a recurring card onto any earlier day tab, Today included (with a tap alternative). On that day:
+  - Done: it moves on to its next natural occurrence, and the occurrence it was pulled from counts as done (Saturday's square, not an extra one on the day it was done).
+  - Skipped, or left unmarked when the day ends: it goes back to its usual day, with no skip and no blank.
+  - Tests: domain test-first (pulled across a week or month boundary, onto Today or another earlier day, done, skipped, untouched at rollover, metrics on the occurrence), store, RTL and E2E.
 - **WL:** 3.
 
 ### 7.2 Cards management

@@ -1,6 +1,7 @@
 /**
  * Completing, skipping and filing cards (WL 7.7, 8.4, 8.7; D-061). Each action returns the
- * updated card and any new completion records; nothing is mutated.
+ * updated card and any new completion records; nothing is mutated. A new record replaces
+ * any earlier record for the same card and day (the store does that, D-091).
  */
 import type { Card } from '../model/card';
 import type { CardKind } from '../model/category';
@@ -26,7 +27,22 @@ function record(card: Card, date: LocalDate, outcome: CompletionOutcome, ctx: Mo
   return createCompletion({ cardId: card.id, date, outcome, routineId: card.routineId }, ctx);
 }
 
-/** A recurring card's outcome is recorded on the occurrence it was for; it moves to the next one. */
+/**
+ * The occurrence a moved recurring card still stands in for (D-091): the one skipped when it
+ * was moved, as long as its next regular occurrence hasn't come yet. Null otherwise.
+ */
+export function pendingMove(card: Card, today: LocalDate): LocalDate | null {
+  const from = card.movedFrom;
+  if (from === null || !card.recurrence) return null;
+  const next = nextOccurrence(card.recurrence, from);
+  return next === null || today < next ? from : null;
+}
+
+/**
+ * A recurring card's outcome is recorded on the occurrence it was for; it moves to the next
+ * one. A moved card's outcome replaces the skip on the occurrence it was moved from, while
+ * that is still pending (D-091), so done there turns that skip into a completion.
+ */
 function actOnRecurring(
   card: Card,
   today: LocalDate,
@@ -35,13 +51,14 @@ function actOnRecurring(
 ): ActionResult {
   if (!card.recurrence) throw new Error(`Recurring card ${card.id} has no recurrence`);
   const occurrence = card.dueDate ?? today;
+  const recordOn = pendingMove(card, today) ?? occurrence;
   const next = nextOccurrence(card.recurrence, maxDate(occurrence, today));
   const now = timestamp(ctx.clock);
   const updated: Card =
     next === null
-      ? { ...card, status: 'done', doneAt: now, updatedAt: now } // the schedule has ended
-      : { ...card, dueDate: next, updatedAt: now };
-  return { card: updated, records: [record(card, occurrence, outcome, ctx)] };
+      ? { ...card, status: 'done', doneAt: now, movedFrom: null, updatedAt: now } // ended
+      : { ...card, dueDate: next, movedFrom: null, updatedAt: now };
+  return { card: updated, records: [record(card, recordOn, outcome, ctx)] };
 }
 
 export function completeCard(
@@ -97,6 +114,7 @@ export function fileCard(
   const base: Card = {
     ...card,
     filedOn: today,
+    movedFrom: null,
     needsReschedule: false,
     reviewKeptOn: null,
     updatedAt: timestamp(ctx.clock),

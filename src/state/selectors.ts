@@ -77,6 +77,10 @@ export interface TodayView {
   slots: TableSlot[];
   /** Cards completed from the table today, oldest first: the pile at the bottom left. */
   pile: Card[];
+  /** Cards skipped or moved off the table today, oldest first: the pile at the bottom right. */
+  skippedPile: Card[];
+  /** The finished cards that can be put back on Today (D-100). */
+  canPutBack: ReadonlySet<string>;
   /** At least one gap, so the Condense button shows. */
   hasGaps: boolean;
 }
@@ -95,7 +99,13 @@ export function todayView(
     ids.map((id) => byId.get(id)).filter((c): c is Card => c !== undefined);
   const onTable = todayCards({ cards, categories, records: todayRecords, today, settings });
   const slots = tableSlots(onTable, known(table.gaps), categories);
-  return { slots, pile: known(table.done), hasGaps: slots.some((s) => s.gap) };
+  return {
+    slots,
+    pile: known(table.done),
+    skippedPile: known(table.skipped),
+    canPutBack: new Set(Object.keys(table.finished)),
+    hasGaps: slots.some((s) => s.gap),
+  };
 }
 
 /** The past days still to mark on the catch-up screen (WL 8.8; D-084), oldest first. */

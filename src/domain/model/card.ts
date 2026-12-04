@@ -49,12 +49,19 @@ export interface Card {
   dueDate: LocalDate | null;
   /** Recurring cards. */
   recurrence: RecurrenceRule | null;
+  /**
+   * Recurring cards moved to a day before their next regular occurrence: the occurrence
+   * that was skipped by the move. Done by then, that skip becomes a completion (D-091).
+   */
+  movedFrom: LocalDate | null;
   routineId: string | null;
   zoneId: string | null;
   /** Subtask cards: the project card they belong to. */
   projectId: string | null;
   /** Card-level overrides of the global metrics settings. */
   metrics: MetricsOverride | null;
+  /** The day the user last reset this card's metrics (WL 7.5; D-090). Null = never. */
+  metricsResetOn: LocalDate | null;
   /** Forward-compatible for family sharing (D-003). Null = the local user. */
   ownerId: string | null;
   assigneeId: string | null;
@@ -81,10 +88,12 @@ export function createCard(input: CardInput, ctx: ModelContext): Card {
     tabId: null,
     dueDate: null,
     recurrence: null,
+    movedFrom: null,
     routineId: null,
     zoneId: null,
     projectId: null,
     metrics: null,
+    metricsResetOn: null,
     ownerId: null,
     assigneeId: null,
     status: 'draft',
@@ -172,8 +181,11 @@ export type CardProblemCode =
   | 'doneAtMismatch'
   | 'invalidFiledOn'
   | 'invalidReviewKeptOn'
+  | 'invalidMetricsResetOn'
+  | 'invalidMovedFrom'
   | 'invalidColor'
-  | 'invalidResetInterval';
+  | 'invalidResetInterval'
+  | 'invalidMetricsDisplay';
 
 /** Data-integrity checks for any stored card, finished or not. */
 export function cardProblems(card: Card): Problem<CardProblemCode>[] {
@@ -195,6 +207,12 @@ export function cardProblems(card: Card): Problem<CardProblemCode>[] {
   }
   if (card.reviewKeptOn !== null && !isLocalDate(card.reviewKeptOn)) {
     problems.push(problem('invalidReviewKeptOn', 'reviewKeptOn'));
+  }
+  if (card.movedFrom !== null && !isLocalDate(card.movedFrom)) {
+    problems.push(problem('invalidMovedFrom', 'movedFrom'));
+  }
+  if (card.metricsResetOn !== null && !isLocalDate(card.metricsResetOn)) {
+    problems.push(problem('invalidMetricsResetOn', 'metricsResetOn'));
   }
   problems.push(...metricsOverrideProblems(card.metrics));
   return problems;

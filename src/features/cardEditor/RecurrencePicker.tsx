@@ -78,7 +78,7 @@ export function RecurrencePicker({ rule, today, weekStart, onChange }: Recurrenc
   const problems = rule ? recurrenceProblems(rule) : [];
 
   return (
-    <div className={styles.panel} role="group" aria-labelledby={ids.repeat}>
+    <div className={styles.panel} role="group" aria-labelledby={ids.repeat} data-picker="repeats">
       <div className={styles.row}>
         <label className={styles.field}>
           <span id={ids.repeat} className={styles.label}>

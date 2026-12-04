@@ -20,6 +20,7 @@ import { useDragClickGuard } from '@features/today/useDragClickGuard';
 import { FolderMenu } from '@features/today/FolderMenu';
 import { formatLongDate } from '@features/today/formatDate';
 import { TodayCard } from '@features/today/TodayCard';
+import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
 import { pendingCatchUp, useAppStore, type CatchUpChange } from '@state/index';
 import { Button } from '@ui/Button/Button';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
@@ -261,6 +262,7 @@ export default function CatchUpPage() {
                                   : undefined
                               }
                               tag={kindFor(card) === 'oneTime' ? 'Also on Today' : undefined}
+                              metrics={<CardMetricsStrip card={card} />}
                             />
                           </Draggable>
                         </MotionCard>

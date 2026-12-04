@@ -1,0 +1,88 @@
+/* A row of color choices (part 4.3). */
+.picker {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The radio covers the whole choice, invisible, so the label is the target. */
+.radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch,
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  border: 1px solid var(--color-line);
+  cursor: pointer;
+}
+
+.swatch {
+  width: 36px;
+  border-radius: var(--radius-pill);
+}
+
+.chip {
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+}
+
+/* Selected: a ring in the ink color, clear on any swatch. */
+.swatch:has(.radio:checked),
+.chip:has(.radio:checked),
+.custom[data-selected] {
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 0 0 4px var(--color-ink);
+}
+
+.chip:has(.radio:checked) {
+  font-weight: var(--weight-medium);
+}
+
+.swatch:has(.radio:focus-visible),
+.chip:has(.radio:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.custom {
+  background: conic-gradient(#f3c1cf, #f2dcb0, #c9e3c3, #bcd4ee, #d6c7ee, #f3c1cf);
+}
+
+.plus {
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--color-ink);
+  pointer-events: none;
+}

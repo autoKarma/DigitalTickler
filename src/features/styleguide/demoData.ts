@@ -35,12 +35,12 @@ export const SAMPLE_TABS: { label: string; colorId: TabColorId }[] = [
   { label: 'Archive', colorId: 'archive' },
 ];
 
-export type DayMark = 'done' | 'skip' | 'blank';
+export type DayMark = 'completed' | 'skipped' | 'blank' | 'today';
 
-/** Two weeks of sample metrics (D = done, S = skip, . = no record). */
+/** Sample metrics (D = done, S = skip, . = no record, T = today, not yet marked). */
 export function sampleDays(pattern: string): DayMark[] {
   return Array.from({ length: pattern.length }, (_, i) => pattern.charAt(i)).map((c) =>
-    c === 'D' ? 'done' : c === 'S' ? 'skip' : 'blank',
+    c === 'D' ? 'completed' : c === 'S' ? 'skipped' : c === 'T' ? 'today' : 'blank',
   );
 }
 

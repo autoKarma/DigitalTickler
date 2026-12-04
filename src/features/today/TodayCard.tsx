@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { Card, CardKind } from '@domain/model';
 import { CheckIcon, PencilIcon, SkipIcon } from '@ui/icons/icons';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
@@ -24,6 +24,8 @@ export interface TodayCardProps {
    * on Today" for the same card in catch-up (D-084, D-086).
    */
   tag?: string | undefined;
+  /** The metrics strip, for the card's bottom fifth (WL 7.5). */
+  metrics?: ReactNode;
   disabled?: boolean;
 }
 
@@ -48,6 +50,7 @@ export function TodayCard({
   onEdit,
   onSkipTwice,
   tag,
+  metrics,
   disabled = false,
 }: TodayCardProps) {
   const opens = opensInstead(kind);
@@ -80,6 +83,7 @@ export function TodayCard({
       categoryLabel={categoryLabel}
       title={card.title}
       onEdit={onEdit}
+      metrics={metrics}
       overlay={
         <>
           <button

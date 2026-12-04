@@ -21,7 +21,7 @@ import { occurrencesBetween } from '../recurrence/occurrences';
 import { addDays, maxDate } from '../tabs/dates';
 import type { ActionResult, FileTarget } from './actions';
 import type { TabSettings } from '../tabs/engine';
-import { moveFromToday } from './today';
+import { moveFromToday, movedFromFor } from './today';
 
 /** How many past days can still be filled in (WL 8.8). */
 export const CATCH_UP_DAYS = 7;
@@ -125,7 +125,8 @@ export function reopenCard(card: Card, ctx: Pick<ModelContext, 'clock'>): Card {
  * on Today but for a past day, the skip recorded on that day:
  * - daily: skipped that day; wherever it was dropped, it carries on as usual;
  * - recurring: that occurrence is skipped and done on the folder's first day (or the
- *   date) instead; the schedule carries on from there (as `moveFromToday`);
+ *   date) instead; the schedule carries on from there (as `moveFromToday`). Before the
+ *   next regular occurrence, done on the new day replaces that skip (D-091);
  * - one-time: filed there, so it leaves Today too.
  */
 export function catchUpMove(
@@ -141,6 +142,10 @@ export function catchUpMove(
   if (kind !== 'oneTime' && kind !== 'recurring') {
     throw new RangeError(`A ${kind} card has nothing to catch up`);
   }
-  const moved = moveFromToday(card, kind, target, today, settings, ctx);
-  return { card: moved.card, records: moved.records.map((r) => ({ ...r, date })) };
+  const moved = moveFromToday({ ...card, movedFrom: null }, kind, target, today, settings, ctx);
+  const after =
+    kind === 'recurring' && moved.card.dueDate !== null
+      ? { ...moved.card, movedFrom: movedFromFor(card, date, moved.card.dueDate) }
+      : moved.card;
+  return { card: after, records: moved.records.map((r) => ({ ...r, date })) };
 }

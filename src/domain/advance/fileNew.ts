@@ -129,5 +129,6 @@ export function saveCardEdits(
     ctx.clock,
   );
   if (samePlace(before, tidy)) return { ok: true, card: tidy };
-  return place(tidy, kind, today, settings, ctx);
+  // Filed again: a temporary skip from an earlier move now stands (D-091).
+  return place({ ...tidy, movedFrom: null }, kind, today, settings, ctx);
 }

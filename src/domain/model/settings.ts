@@ -5,7 +5,7 @@ import { isWeekday, type Weekday } from './recurrence';
 import { isModeId, type ModeId, type TabColorId } from './tab';
 
 /** Version of the stored data shape. Bump it with a migration in `src/data` (part 2.5). */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 3;
 
 export const FONT_SCALE_MIN = 0.75;
 export const FONT_SCALE_MAX = 2;
@@ -45,7 +45,13 @@ export function defaultSettings(): Settings {
     fontScale: 1,
     handwriting: false,
     tabColors: {},
-    metrics: { enabled: true, resetInterval: 'auto', completeColor: null, skipColor: null },
+    metrics: {
+      enabled: true,
+      resetInterval: 'auto',
+      completeColor: null,
+      skipColor: null,
+      display: 'ratio',
+    },
     firstRunDone: false,
   };
 }
@@ -57,7 +63,8 @@ export type SettingsProblemCode =
   | 'invalidCardsPerView'
   | 'invalidFontScale'
   | 'invalidColor'
-  | 'invalidResetInterval';
+  | 'invalidResetInterval'
+  | 'invalidMetricsDisplay';
 
 export function settingsProblems(settings: Settings): Problem<SettingsProblemCode>[] {
   const problems: Problem<SettingsProblemCode>[] = [];

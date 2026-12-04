@@ -75,6 +75,16 @@ describe('app store', () => {
     expect(store.getState().error).toBe('no storage');
   });
 
+  it('shows a settings change at once and saves it (part 4.3)', async () => {
+    const { store, repos } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    const metrics = { ...store.getState().settings.metrics, display: 'percent' as const };
+    const saving = store.getState().updateSettings({ metrics });
+    expect(store.getState().settings.metrics.display).toBe('percent');
+    await saving;
+    expect((await repos.settings.get()).metrics.display).toBe('percent');
+  });
+
   it('saves the first-run choice so it survives a restart', async () => {
     const { store, repos } = await testStore();
     await store.getState().load();

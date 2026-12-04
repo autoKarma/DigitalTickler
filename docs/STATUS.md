@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 3 — MVP: cards and the Today view
-- **Branch:** `phase-03-mvp-today-view` (from `main` after the Phase 2 PR merged)
-- **State:** Phase 3 complete (3.1–3.5). Phase 3 PR open, **awaiting human review and merge**.
+- **Phase:** 4 — Metrics
+- **Branch:** `phase-04-metrics` (from `main` after the Phase 3 PR merged)
+- **State:** Phase 4 complete (4.1–4.5; 4.4 and 4.5 added by the user, D-100, D-103). Phase 4 PR open, **awaiting human review and merge**.
 
 ## Next up
-**Phase 4, Part 4.1 — Metrics domain**, on a new branch `phase-04-metrics` from `main`, after the Phase 3 PR is merged.
+**Phase 5, Part 5.1 — Building routines**, on a new branch `phase-05-routines` from `main`, after the Phase 4 PR is merged.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -18,6 +18,8 @@
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
 - **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
 - **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
+
+- **7.1:** pulling a recurring card to an earlier day was added there (D-102). Ask then how it looks while it sits on the earlier day (e.g. a "From Sat" tag).
 
 ## Part checklist
 
@@ -45,9 +47,11 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 3.5 Skips, rollover and catch-up UX 🎯 — 2026-12-03
 
 ### Phase 4 — Metrics
-- [ ] 4.1 Metrics domain
-- [ ] 4.2 Metrics strip UI
-- [ ] 4.3 Metrics settings
+- [x] 4.1 Metrics domain — 2026-12-04
+- [x] 4.2 Metrics strip UI ✋ — 2026-12-04
+- [x] 4.3 Metrics settings — 2026-12-04
+- [x] 4.4 Review and put back today's finished cards — 2026-12-04 (added by the user, D-100)
+- [x] 4.5 Quick dates above the keyboard — 2026-12-04 (added by the user, D-103)
 
 ### Phase 5 — Daily cards and routines
 - [ ] 5.1 Building routines
@@ -88,6 +92,74 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-04 — Part 4.5
+- **What:** in the card editor, a row above the File bar (so above the phone keyboard): **Today · Tomorrow · Next week · Next month** chips file a one-time, idea or project card at once; a calendar chip ("Pick a day…") closes the keyboard and goes to the date picker. Recurring cards get a **Repeats** button there instead; daily cards neither (D-103, D-104).
+- **Where:** `@domain/advance/quickFile.ts` (`quickFileChips`); `src/features/cardEditor/QuickDates.tsx`; `CardEditor.tsx` (`goToFiling`, the row and Repeats; `data-picker` on `DatePicker` and `RecurrencePicker` to find their first control); `RepeatIcon`, `CalendarIcon` in `@ui/icons`.
+- **Fit:** all five chips fit from 375 px wide phones up; narrower ones scroll the row (D-104). Measured with Playwright at 360/375/390 px.
+- **Tests:** 4 domain (`quickFile.test.ts`: every weekday × three week starts, month and year ends, filing dated/undated), 8 RTL in `CardEditorPage.test.tsx` and 1 in `EditCardPage.test.tsx`, `e2e/quickDates.spec.ts` (2 tests on phone and desktop, stable over 3 repeats). Screenshots: `card-editor-chips`, `card-editor-repeats-button`.
+- **Watch:** Playwright reuses a running server on :4173 outside CI. A stray `vite preview` serves an old build and fails tests in confusing ways; stop it first.
+- **Not done:** the real phone keyboard can't be shown in Playwright; how the row rides the keyboard (`useKeyboardInset`) is as before. Worth a try on your phone.
+
+### 2026-12-04 — Part 4.4
+- **What:** a gray "N skipped" pile at the bottom right beside the "N done" pile. Tapping either opens the **Finished today** sheet (Done and Skipped, newest first), where **Put back on Today** undoes a completion, skip or move after its toast has gone, with its own Undo (D-100, D-101).
+- **Where:**
+  - `@domain/advance/today.ts`: `TodayTable` gains `skipped` and `finished` (`FinishedCard`); `tableAfterSkip`; `tableAfterComplete` takes the `FinishedCard`; `tableAfterUndo` clears both piles; `tableFor` upgrades a table stored before this part.
+  - `@domain/advance/putBack.ts`: `putBackCard`, `tableAfterPutBack`, `tableAfterUndoPutBack`.
+  - Store: `act()` records a `FinishedCard` for every complete, skip and move; `putBackOnTable` / `undoPutBack` (`PutBack`). `todayView` adds `skippedPile` and `canPutBack`.
+  - UI: `CompletedPile` takes `variant`, `onOpen`, `buttonRef`; new `FinishedSheet` (`src/features/today/`); `TodayPage` wires them.
+- **No schema change:** the table lives in the `meta` key/value table.
+- **Tests:** 9 domain (`putBack.test.ts`: every kind incl. a moved recurring card and later edits; Undo back to the same pile place), 2 new table tests in `today.test.ts`, 11 store tests (`todayTable.test.ts`: each kind, metrics records updated, condensed slot, D-091 skip restored, after reopening, Undo, deleted cards), 5 component tests (`TodayPage.test.tsx`), and `e2e/finishedToday.spec.ts` on phone and desktop (stable over 4 repeats). 924 unit/component tests, line coverage 98.3%; all 96 E2E pass. Screenshots: `today-piles`, `finished-today-sheet`.
+- **Watch:** `e2e/filing.spec.ts` "drag a card onto a tab … the pencil edits it later" failed once on phone in about 40 runs (a rail tab's `aria-current` after editing). It doesn't touch this part's code and passed 30/30 on repeat; worth a look if it shows up in CI.
+- **Watch:** the E2E test sets a fixed clock, so cards made in one test share `createdAt` and same-kind cards are ordered by random id. Compare such titles without order.
+
+### 2026-12-04 — Part 4.3
+- **Where:**
+  - `@domain/model`: `MetricsSettings.display` (`METRICS_DISPLAYS`, `invalidMetricsDisplay`), `withMetricsOverride`; `resolveMetricsSettings` ignores `undefined` fields. **Schema v3** (`src/data/schema.ts`): settings gain `metrics.display = 'ratio'`. `SCHEMA_VERSION` is 3.
+  - `@domain/metrics`: `kindHasMetrics(kind)`.
+  - `src/ui/SwatchPicker/`: a radio group of chips, swatches and an optional custom color. Preset tokens: `metricsCompletePresets` and `metricsSkipPresets` in `src/ui/tokens/palette.ts`.
+  - `src/ui/MetricsStrip`: a `display` prop (`'ratio'` | `'percent'`).
+  - `src/features/metrics/`: `useCardMetrics` (store and records, shared), `CardMetricsStrip`, `EditableMetricsStrip` (the strip as a button in the editor, always something to tap), `MetricsPanel` (the card's settings) and `wording.ts` (labels and color choices, shared with Settings).
+  - `src/features/settings/MetricsSettingsSection.tsx`, on the Settings page.
+  - `EditCardPage` keeps the panel's open state. `CardEditor` gained a `metricsPanel` slot.
+  - `updateSettings` updates the store first, then writes (D-099).
+- **User decisions (D-098):** an inline panel; everything, Reset now included, applies on Save (with "Undo reset" until then); Default, presets and a custom color.
+- **Watch:** the main JS chunk is now 505 kB (502 kB before). It's still only Vite's warning; left for 11.2.
+- **Tests:** 42 new (897 unit/component in total):
+  - the `display` setting, override set/clear/null, `kindHasMetrics`, and v3 migrations of a database and a v2 backup;
+  - the strip's percentage;
+  - `SwatchPicker`;
+  - the Settings section (defaults, hide, interval, percentage, preset, custom and default colors);
+  - the card panel, 14 tests: open/close, following the global values, preview then Save, back to "As in Settings", hide, showing when off globally, interval, colors, Default over a global color, Reset now with Undo and Save, already reset today, last reset date, one-time cards, ideas;
+  - the store's immediate settings update.
+  
+  Line coverage 98.3%. In `e2e/metrics.spec.ts`, 2 new tests on phone and desktop (stable over 3 repeats): tapping the strip in the editor to set a percentage and a color, then Reset now; and the global settings changing Today and hiding the strip. Screenshots: `card-metrics-settings`, `settings-metrics`.
+
+### 2026-12-04 — Part 4.2
+- **Where:**
+  - `@domain/metrics`: `metricsWindow({ card, kind, settings, today })` → `{ from }` (null = all records) or null (no metrics), and `covers(loadedFrom, window)`.
+  - `src/state/appStore.ts`: `metricsRecords` (card id → `{ from, records }`) and `loadMetrics(ids)` (D-092). `loadedRecords` now also updates `metricsRecords`, and catch-up, its Undo and `restoreCard` go through it. `deleteCard` drops the card's entry; `startDay` clears them all.
+  - `src/ui/MetricsStrip/`: `MetricsStrip` (presentational; takes a grid or a skip count, plus `periodLabel` and colors) and `fit.ts` (`stripCapacity`, `latest`). CSS variables `--strip-complete` / `--strip-skip` override the defaults.
+  - `src/features/metrics/`: `CardMetricsStrip` (reads the store, asks for the records, applies the card's color override) and `periodLabel`.
+  - Wired in: `TodayCard metrics` (Today and catch-up), `CardEditor metrics` (from `EditCardPage`, so only finished cards). The style guide's `SampleMetrics` now renders `MetricsStrip`; its old stand-in CSS is gone.
+  - `Today.module.css`: the hints sit halfway down the edges (D-094).
+- **User decisions (D-093, D-094):** two rows at most, oldest dropped; "12/15", "–" until marked; only days so far; one-time cards blank until skipped, then "Skipped 2×"; hints mid-height at the edges.
+- **Follow-up (D-095, asked for by the user):** skipped squares looked blue on pink cards. `Swatch.skip` (`--swatch-skip`) gives each card its own skipped gray; the strip and the pressed Skip half use it, and the style guide lists it per category. Tuned by eye with the user (D-097): pink `#d3cbca` and blue `#c6ccd2` are tokens (`defaultSkipColors`); other colors use `skipGray` in `src/ui/theme/theme.ts`.
+- **For 4.3:** per-card settings open by tapping the strip **in the editor**, reached with the pencil (D-096, the user's choice). Nothing changes on Today. `CardEditor` already gets the strip via its `metrics` prop from `EditCardPage`; wrap it in a button there. A "reset now" sets `metricsResetOn`: that only moves the start later, which the loaded records already cover, so the strip updates without a read. A longer interval (e.g. month → year) makes `covers` false, and the strip reads further back by itself. `MetricsStrip` already takes `completeColor`/`skipColor`; the ratio-vs-percentage setting needs a new prop.
+- **Watch:** the main JS chunk is now 502 kB (497 kB before this part), just over Vite's 500 kB warning. It doesn't fail the build. Left for 11.2 (Performance); worth a look before then if it keeps growing.
+- **Known limit:** a long title on a one-line Today card can come close to the mid-height hints on small phones.
+- **Tests:** 33 new (855 unit/component in total): `metricsWindow` and `covers` (every interval, resets, overrides, the no-metrics cases); the store (`metricsRecords.test.ts`: one batched read per period, no re-read, reading further back when the period grows, kept current on Today, in catch-up, on Undo and on delete/restore, re-read after an overlapping write); `MetricsStrip` (squares, ratio, dash, colors, two-row fit, skip counts); `CardMetricsStrip` (a month from records, card colors over global, nothing for ideas or metrics off, recurring and one-time cards on Today) and `periodLabel`. Line coverage 98.2%. New `e2e/metrics.spec.ts` (2 tests on phone and desktop, stable over 3 repeats): the strip filling in day by day on Today and in the editor, and a new month starting the counts afresh. The full E2E suite (90) passes. Screenshots: `today-metrics`, `card-editor-metrics`.
+
+### 2026-12-04 — Part 4.1
+- **Where:** `src/domain/metrics/` (import as `@domain/metrics`):
+  - `interval.ts`: `autoResetInterval(kind, rule)`, `resolveResetInterval(setting, kind, rule)`, `metricsPeriod(interval, today, resetOn)` → `{ interval, start, end }` (null bounds for manual).
+  - `cardMetrics.ts`: `cardMetrics({ card, kind, records, settings, today })` → `GridMetrics` (`period`, `cells` of `completed | skipped | blank | today`, `completed`, `skipped`, `tracked`, `percent`), `SkipMetrics` (`skipped`, one-time cards) or `null` (ideas, projects, drafts, metrics off). The card's override is applied inside, so pass the global `settings.metrics`.
+  - `Card.metricsResetOn` (D-090), validated in `cardProblems`. **Schema v2** (`src/data/schema.ts`) adds it to stored cards and old backups; `SCHEMA_VERSION` is 2.
+- **Follow-up (D-091, asked for by the user):** a recurring card moved to before its next regular occurrence only skips it for now; done on the new day, that skip becomes a completion on the original day. `Card.movedFrom` (also in schema v2), `pendingMove`/`movedFromFor` in `src/domain/advance/`, and the store's Today-table actions now replace an earlier record for the same card and day (Undo restores it). Tests: `src/domain/advance/movedOccurrence.test.ts` (18) and a store test in `todayTable.test.ts`.
+- **User decisions (D-088):** ratio = completed / (completed + skipped); auto reset by how often the card is due; today's square pending and uncounted until marked. Implementation: D-089, D-090.
+- **For 4.2:** the store has the past week's records (`pastRecords`) and today's; the strip needs each card's records for its whole period (up to a year, or since the last reset for manual ones). A `completions.forCard(cardId, from)` query on the `[cardId+date]` index is the likely way. A manual-reset daily card can have hundreds of cells, so the strip will need to show only the latest ones. How the grid and numbers look is the user's call (4.2 ✋ options).
+- **Not yet:** a ratio-vs-percentage setting (4.3) and a "reset now" action (4.3, it just sets `metricsResetOn` to today).
+- **Tests:** 58 new for the engine, 20 for D-091 (822 unit/component in total): every auto interval threshold, period boundaries (month ends, leap Februaries, Jan 1, resets in and before the period), daily/recurring grids (filing mid-month, the 1st of the month, a year boundary, a full leap February, pending and marked today, blank records, a day answered twice, records from before a refile, other cards' and future records, archived cards, yearly and per-card overrides, a moved occurrence, rule start and end, manual resets), one-time skip counts, the null cases, card validation, and the v2 migration of a database and of a v1 backup. `src/domain/metrics` coverage: 100% lines, 97.5% branches. Overall line coverage 98.2%. E2E unchanged, 86 passing.
 
 ### 2026-12-03 — Part 3.5
 - **Where:**

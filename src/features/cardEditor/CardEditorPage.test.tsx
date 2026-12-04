@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { createCard } from '@domain/model';
@@ -151,5 +151,95 @@ describe('CardEditorPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
     expect(window.location.hash).toBe(`#/card/${filed?.id ?? ''}`);
     window.location.hash = '';
+  });
+
+  describe('quick dates above the keyboard (D-103)', () => {
+    async function open(categoryId?: string) {
+      const { store, repos } = await setup();
+      if (categoryId) {
+        await repos.cards.save(createCard({ categoryId, status: 'draft' }, testCtx()));
+      }
+      await store.getState().load();
+      render(
+        <StoreProvider store={store}>
+          <CardEditorPage />
+          <StoreToast />
+        </StoreProvider>,
+      );
+      return { store, repos };
+    }
+    const chips = () => screen.queryByRole('group', { name: 'Quick file' });
+
+    it('one-time cards get Today, Tomorrow, Next week, Next month and Pick a day…', async () => {
+      await open();
+      const group = chips();
+      if (!group) throw new Error('no chips');
+      expect(
+        within(group)
+          .getAllByRole('button')
+          .map((b) => b.getAttribute('aria-label') ?? b.textContent),
+      ).toEqual(['Today', 'Tomorrow', 'Next week', 'Next month', 'Pick a day…']);
+      expect(screen.queryByRole('button', { name: 'Repeats' })).not.toBeInTheDocument();
+    });
+
+    it('a chip files the card at once, with the title kept focused until then', async () => {
+      const { repos } = await open();
+      const title = screen.getByRole('textbox', { name: 'Title' });
+      await userEvent.type(title, 'Dentist');
+      await userEvent.click(screen.getByRole('button', { name: 'Tomorrow' }));
+      expect(await screen.findByText('Filed “Dentist”')).toBeInTheDocument();
+      expect(await repos.cards.list()).toMatchObject([
+        { title: 'Dentist', status: 'active', dueDate: '2026-12-04', tabId: null },
+      ]);
+    });
+
+    it('Next week and Next month file the card undated in that tab', async () => {
+      const { repos } = await open();
+      await userEvent.type(screen.getByRole('textbox', { name: 'Title' }), 'Taxes');
+      await userEvent.click(screen.getByRole('button', { name: 'Next month' }));
+      expect(await screen.findByText('Filed “Taxes”')).toBeInTheDocument();
+      expect(await repos.cards.list()).toMatchObject([{ dueDate: null, tabId: 'nextMonth' }]);
+    });
+
+    it('a chip files nothing without a title, and says why', async () => {
+      const { repos } = await open();
+      await userEvent.click(screen.getByRole('button', { name: 'Today' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Give the card a title first.');
+      expect(await repos.cards.list()).toEqual([]);
+    });
+
+    it('marks the chip for the date already chosen', async () => {
+      await open();
+      fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-04' } });
+      expect(screen.getByRole('button', { name: 'Tomorrow' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(screen.getByRole('button', { name: 'Today' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+    });
+
+    it('Pick a day… leaves the title and goes to the date', async () => {
+      await open();
+      const title = screen.getByRole('textbox', { name: 'Title' });
+      await userEvent.type(title, 'Dentist');
+      await userEvent.click(screen.getByRole('button', { name: 'Pick a day…' }));
+      expect(screen.getByLabelText('Date')).toHaveFocus();
+    });
+
+    it('recurring cards get a Repeats button instead, which goes to the schedule', async () => {
+      await open('recurring');
+      expect(chips()).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Repeats' }));
+      expect(screen.getByRole('combobox', { name: 'Repeats' })).toHaveFocus();
+    });
+
+    it('daily cards get neither', async () => {
+      await open('daily');
+      expect(chips()).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Repeats' })).not.toBeInTheDocument();
+    });
   });
 });

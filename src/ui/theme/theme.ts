@@ -2,10 +2,19 @@
  * The theme: default palette + user settings → concrete colors and CSS custom properties.
  * Pure TypeScript (no React), so it is easy to test and to reuse in Settings later.
  */
-import { adjust, contrastRatio, isHexColor } from '@ui/tokens/color';
+import {
+  adjust,
+  contrastRatio,
+  hexToRgb,
+  hslToRgb,
+  isHexColor,
+  rgbToHex,
+  rgbToHsl,
+} from '@ui/tokens/color';
 import {
   BUILT_IN_CATEGORY_IDS,
   defaultCategoryColors,
+  defaultSkipColors,
   defaultTabColors,
   neutrals,
   TAB_COLOR_IDS,
@@ -31,6 +40,11 @@ export interface Swatch {
   edge: string;
   /** "Completed" color in the metrics strip (WL 7.5: slightly darker variant). */
   metric: string;
+  /**
+   * "Skipped" color in the metrics strip: a light gray tuned to the paper, so it reads as
+   * gray on any card instead of taking on the opposite hue (D-095, D-097).
+   */
+  skip: string;
   /** Text color with readable contrast on the paper. */
   ink: string;
 }
@@ -50,12 +64,23 @@ export interface Theme {
   handwriting: boolean;
 }
 
-/** Derives the full swatch from one base (paper) color. */
-export function swatchFromBase(base: string): Swatch {
+/**
+ * The skipped gray for a paper color (D-097): the paper's hue at low saturation, about ten
+ * points darker (no lighter than 82% so it shows on white). Pinks and magentas lean warm
+ * instead, toward red-orange: next to pink, a gray with any blue in it looks blue.
+ */
+export function skipGray(base: string): string {
+  const { h, l } = rgbToHsl(hexToRgb(base));
+  const hue = h >= 290 || h < 10 ? 10 : h;
+  return rgbToHex(hslToRgb({ h: hue, s: 11, l: Math.min(Math.round(l - 10), 82) }));
+}
+
+/** Derives the full swatch from one base (paper) color; `skip` overrides the derived gray. */
+export function swatchFromBase(base: string, skip = skipGray(base)): Swatch {
   const edge = adjust(base, -9, -20);
   const metric = adjust(base, -17, -15);
   const ink = contrastRatio(base, neutrals.ink) >= 7 ? neutrals.ink : '#000000';
-  return { paper: base.toLowerCase(), edge, metric, ink };
+  return { paper: base.toLowerCase(), edge, metric, skip, ink };
 }
 
 function pickColor(candidate: string | undefined, fallback: string): string {
@@ -66,7 +91,10 @@ export function createTheme(settings: ThemeSettings = {}): Theme {
   const categoryColors = settings.categoryColors ?? {};
   const categories: Record<string, Swatch> = {};
   for (const id of BUILT_IN_CATEGORY_IDS) {
-    categories[id] = swatchFromBase(pickColor(categoryColors[id], defaultCategoryColors[id]));
+    const base = pickColor(categoryColors[id], defaultCategoryColors[id]);
+    const tuned =
+      base.toLowerCase() === defaultCategoryColors[id] ? defaultSkipColors[id] : undefined;
+    categories[id] = swatchFromBase(base, tuned);
   }
   for (const [id, color] of Object.entries(categoryColors)) {
     if (!(id in categories) && color !== undefined && isHexColor(color)) {
@@ -99,6 +127,7 @@ export function swatchVars(swatch: Swatch): Record<string, string> {
     '--swatch-paper': swatch.paper,
     '--swatch-edge': swatch.edge,
     '--swatch-metric': swatch.metric,
+    '--swatch-skip': swatch.skip,
     '--swatch-ink': swatch.ink,
   };
 }

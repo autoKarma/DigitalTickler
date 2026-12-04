@@ -28,7 +28,7 @@ export function DatePicker({ kind, date, tabId, preview, today, onChange }: Date
   else message = `Goes in ${preview?.label ?? 'Someday'} unless you pick a date or a tab.`;
 
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} data-picker="date">
       <div className={styles.row}>
         <label className={styles.field}>
           <span className={styles.label}>Date</span>

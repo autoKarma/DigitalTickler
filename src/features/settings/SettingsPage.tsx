@@ -1,9 +1,10 @@
 import { hrefFor } from '@app/router';
 import { useAppStore } from '@state/index';
 import { Page } from '@ui/Page/Page';
+import { MetricsSettingsSection } from './MetricsSettingsSection';
 import styles from './Settings.module.css';
 
-/** Settings (part 7.3). For now: the Today gaps (D-081) and a link to the style guide. */
+/** Settings (part 7.3). For now: the Today gaps (D-081), metrics (4.3) and a link to the style guide. */
 export default function SettingsPage() {
   const autoCondense = useAppStore((s) => s.settings.autoCondense);
   const updateSettings = useAppStore((s) => s.updateSettings);
@@ -27,6 +28,7 @@ export default function SettingsPage() {
           </span>
         </label>
       </section>
+      <MetricsSettingsSection />
       <p>More settings are coming soon.</p>
       <p>
         <a href={hrefFor('styleguide')}>Style guide</a>

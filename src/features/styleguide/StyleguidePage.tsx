@@ -103,6 +103,7 @@ export default function StyleguidePage() {
                 <Chip color={swatch.paper} name="Card" />
                 <Chip color={swatch.edge} name="Edge" />
                 <Chip color={swatch.metric} name="Completed" />
+                <Chip color={swatch.skip} name="Skipped" />
               </div>
             );
           })}
@@ -158,7 +159,7 @@ export default function StyleguidePage() {
             zone="Kitchen"
             title="Empty the dishwasher"
             onEdit={noop}
-            metrics={<SampleMetrics days={sampleDays('DDSDDD.DDSDDDD')} />}
+            metrics={<SampleMetrics days={sampleDays('DDSDDD.DDSDDDDDDSDDDDD.DDDDDDDST')} />}
           />
           <IndexCard
             categoryId="recurring"
@@ -224,7 +225,7 @@ export default function StyleguidePage() {
               zone="Morning routine"
               title="Up and dressed"
               onEdit={noop}
-              metrics={<SampleMetrics days={sampleDays('DDDDSDD')} />}
+              metrics={<SampleMetrics days={sampleDays('DDDDSDT')} />}
             >
               <Checklist
                 items={[

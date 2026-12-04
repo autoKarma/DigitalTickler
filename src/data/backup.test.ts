@@ -6,6 +6,7 @@ import {
   createRoutine,
   createZone,
   defaultSettings,
+  SCHEMA_VERSION,
   localDate,
   zoneTask,
 } from '@domain/model';
@@ -18,7 +19,7 @@ import {
   parseBackup,
   type Backup,
 } from './backup';
-import type { TicklerDb } from './db';
+import { SETTINGS_KEY, type TicklerDb } from './db';
 import { createRepositories } from './repositories';
 import { MIGRATIONS, type Migration } from './schema';
 
@@ -91,7 +92,7 @@ async function snapshot(db: TicklerDb) {
 function backupOf(data: Record<string, unknown>, extra: Record<string, unknown> = {}) {
   return {
     app: BACKUP_APP,
-    schemaVersion: 1,
+    schemaVersion: SCHEMA_VERSION,
     exportedAt: '2026-12-03T12:00:00.000Z',
     data,
     ...extra,
@@ -103,7 +104,7 @@ describe('export', () => {
     const backup = await exportBackup(await populated(), ctx.clock);
     expect(backup).toMatchObject({
       app: BACKUP_APP,
-      schemaVersion: 1,
+      schemaVersion: SCHEMA_VERSION,
       exportedAt: '2026-12-03T12:00:00.000Z',
     });
     expect(backup.data.settings.cardsPerView).toBe(6);
@@ -124,7 +125,7 @@ describe('export → import round-trip', () => {
     const result = await importBackup(target, json, ctx);
     expect(result).toEqual({
       ok: true,
-      fromVersion: 1,
+      fromVersion: SCHEMA_VERSION,
       counts: { categories: 6, cards: 4, completions: 1, routines: 1, zones: 1 },
     });
     expect(await snapshot(target)).toEqual(await snapshot(source));
@@ -163,27 +164,65 @@ describe('export → import round-trip', () => {
 });
 
 describe('importing an older backup', () => {
-  const V2: Migration = {
-    version: 2,
+  const NEXT = SCHEMA_VERSION + 1;
+  const V_NEXT: Migration = {
+    version: NEXT,
     stores: {
       cards: 'id, status, categoryId, tabId, dueDate, routineId, zoneId, projectId, priority',
     },
     upgrade: { cards: (card) => ({ ...card, priority: 0 }) },
   };
 
-  it('migrates a v1 backup with the same transforms as the database', async () => {
-    const v1Backup = await exportBackup(await populated(), ctx.clock);
-    const target = await freshDb({ migrations: [...MIGRATIONS, V2] });
-    const result = await importBackup(target, backupToJson(v1Backup), ctx, [...MIGRATIONS, V2]);
-    expect(result).toMatchObject({ ok: true, fromVersion: 1 });
+  it('migrates an older backup with the same transforms as the database', async () => {
+    const older = await exportBackup(await populated(), ctx.clock);
+    const target = await freshDb({ migrations: [...MIGRATIONS, V_NEXT] });
+    const result = await importBackup(target, backupToJson(older), ctx, [...MIGRATIONS, V_NEXT]);
+    expect(result).toMatchObject({ ok: true, fromVersion: SCHEMA_VERSION });
     const cards = (await target.cards.toArray()) as unknown as { priority: number }[];
     expect(cards.map((c) => c.priority)).toEqual([0, 0, 0, 0]);
-    expect((await createRepositories(target).settings.get()).schemaVersion).toBe(2);
+    expect((await createRepositories(target).settings.get()).schemaVersion).toBe(NEXT);
+  });
+
+  it('imports a v1 backup, whose cards have no metrics reset or moved-from date (D-090, D-091)', async () => {
+    const current = await exportBackup(await populated(), ctx.clock);
+    const cards = current.data.cards.map((card) => {
+      const old: Record<string, unknown> = { ...card };
+      delete old.metricsResetOn;
+      delete old.movedFrom;
+      return old;
+    });
+    const v1 = { ...current, schemaVersion: 1, data: { ...current.data, cards } };
+    const target = await freshDb();
+    expect(await importBackup(target, backupToJson(v1 as never), ctx)).toMatchObject({
+      ok: true,
+      fromVersion: 1,
+    });
+    const restored = await target.cards.toArray();
+    expect(restored).toHaveLength(4);
+    expect(restored.every((c) => c.metricsResetOn === null && c.movedFrom === null)).toBe(true);
+  });
+
+  it('imports a v2 backup, whose metrics settings have no display (part 4.3)', async () => {
+    const current = await exportBackup(await populated(), ctx.clock);
+    const settings = current.data.settings as unknown as Record<string, unknown>;
+    const metrics: Record<string, unknown> = { ...current.data.settings.metrics };
+    delete metrics.display;
+    const v2 = {
+      ...current,
+      schemaVersion: 2,
+      data: { ...current.data, settings: { ...settings, schemaVersion: 2, metrics } },
+    };
+    const target = await freshDb();
+    expect(await importBackup(target, backupToJson(v2 as never), ctx)).toMatchObject({
+      ok: true,
+      fromVersion: 2,
+    });
+    expect((await target.settings.get(SETTINGS_KEY))?.metrics.display).toBe('ratio');
   });
 
   it('reports a malformed record when an upgrade throws on it', () => {
     const throwing: Migration = {
-      version: 2,
+      version: SCHEMA_VERSION + 1,
       stores: {},
       upgrade: {
         zones: () => {
@@ -233,8 +272,8 @@ describe('refused imports', () => {
     ['a list', [], { code: 'notABackup' }],
     [
       'a newer version',
-      backupOf(validData(), { schemaVersion: 2 }),
-      { code: 'newerVersion', version: 2 },
+      backupOf(validData(), { schemaVersion: SCHEMA_VERSION + 1 }),
+      { code: 'newerVersion', version: SCHEMA_VERSION + 1 },
     ],
     [
       'version 0',

@@ -19,14 +19,15 @@ describe('defaultSettings', () => {
         resetInterval: 'auto',
         completeColor: null,
         skipColor: null,
+        display: 'ratio',
       },
       firstRunDone: false,
     });
     expect(settingsProblems(defaultSettings())).toEqual([]);
   });
 
-  it('starts at schema version 1', () => {
-    expect(SCHEMA_VERSION).toBe(1);
+  it('is at schema version 3', () => {
+    expect(SCHEMA_VERSION).toBe(3);
   });
 
   it('returns a fresh object each time', () => {
@@ -72,7 +73,13 @@ describe('settingsProblems', () => {
     expect(codes({ tabColors: { day: 'pink' } })).toEqual(['invalidColor']);
     expect(
       codes({
-        metrics: { enabled: true, resetInterval: 'auto', completeColor: '#123', skipColor: 'grey' },
+        metrics: {
+          enabled: true,
+          resetInterval: 'auto',
+          completeColor: '#123',
+          skipColor: 'grey',
+          display: 'ratio',
+        },
       }),
     ).toEqual(['invalidColor']);
   });
@@ -85,8 +92,16 @@ describe('settingsProblems', () => {
           resetInterval: 'weekly' as never,
           completeColor: null,
           skipColor: null,
+          display: 'ratio',
         },
       }),
     ).toEqual(['invalidResetInterval']);
+  });
+
+  it('checks how the metrics numbers are shown', () => {
+    expect(codes({ metrics: { ...defaultSettings().metrics, display: 'percent' } })).toEqual([]);
+    expect(
+      codes({ metrics: { ...defaultSettings().metrics, display: 'fraction' as never } }),
+    ).toEqual(['invalidMetricsDisplay']);
   });
 });
