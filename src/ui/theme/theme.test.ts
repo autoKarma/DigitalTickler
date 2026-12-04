@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, relativeLuminance } from '@ui/tokens/color';
+import { contrastRatio, hexToRgb, relativeLuminance, rgbToHsl } from '@ui/tokens/color';
 import { defaultCategoryColors, defaultTabColors, neutrals } from '@ui/tokens/palette';
 import { fontFamily } from '@ui/tokens/tokens';
 import { categorySwatch, createTheme, swatchFromBase, swatchVars, themeCssVars } from './theme';
@@ -10,6 +10,20 @@ describe('swatchFromBase', () => {
     expect(swatch.paper).toBe('#f9d5df');
     expect(relativeLuminance(swatch.edge)).toBeLessThan(relativeLuminance(swatch.paper));
     expect(relativeLuminance(swatch.metric)).toBeLessThan(relativeLuminance(swatch.edge));
+  });
+
+  it('derives a skipped gray that leans toward the card color, so it reads gray on it (D-095)', () => {
+    const pink = hexToRgb(swatchFromBase('#f9d5df').skip);
+    const blue = hexToRgb(swatchFromBase('#d4e5f7').skip);
+    // Warmer on pink, cooler on blue: neither looks tinted against its own card.
+    expect(pink.r).toBeGreaterThan(pink.b);
+    expect(blue.b).toBeGreaterThan(blue.r);
+    // Still a gray: low saturation, and darker than the paper so it shows.
+    for (const base of [...Object.values(defaultCategoryColors)]) {
+      const skip = swatchFromBase(base).skip;
+      expect(rgbToHsl(hexToRgb(skip)).s).toBeLessThan(35);
+      expect(relativeLuminance(skip)).toBeLessThan(relativeLuminance(base));
+    }
   });
 
   it('uses the standard ink on pastels and black on darker custom colors', () => {

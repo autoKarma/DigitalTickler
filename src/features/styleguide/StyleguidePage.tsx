@@ -103,6 +103,7 @@ export default function StyleguidePage() {
                 <Chip color={swatch.paper} name="Card" />
                 <Chip color={swatch.edge} name="Edge" />
                 <Chip color={swatch.metric} name="Completed" />
+                <Chip color={swatch.skip} name="Skipped" />
               </div>
             );
           })}

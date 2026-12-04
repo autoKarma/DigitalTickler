@@ -38,8 +38,8 @@
 }
 
 .square[data-state='skipped'] {
-  background: var(--strip-skip, var(--color-skip));
-  border-color: var(--strip-skip, var(--color-skip));
+  background: var(--strip-skip, var(--swatch-skip, var(--color-skip)));
+  border-color: var(--strip-skip, var(--swatch-skip, var(--color-skip)));
 }
 
 /* Today, not yet marked: a soft dashed outline (D-088). */

@@ -68,7 +68,7 @@
 
 .half[data-half='skip']:active,
 .half[data-half='open']:active {
-  background: color-mix(in srgb, var(--color-skip) 70%, transparent);
+  background: color-mix(in srgb, var(--swatch-skip) 70%, transparent);
 }
 
 .half:active .hint {

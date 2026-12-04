@@ -2,7 +2,7 @@
  * The theme: default palette + user settings → concrete colors and CSS custom properties.
  * Pure TypeScript (no React), so it is easy to test and to reuse in Settings later.
  */
-import { adjust, contrastRatio, isHexColor } from '@ui/tokens/color';
+import { adjust, contrastRatio, isHexColor, mix } from '@ui/tokens/color';
 import {
   BUILT_IN_CATEGORY_IDS,
   defaultCategoryColors,
@@ -31,6 +31,11 @@ export interface Swatch {
   edge: string;
   /** "Completed" color in the metrics strip (WL 7.5: slightly darker variant). */
   metric: string;
+  /**
+   * "Skipped" color in the metrics strip: the light gray with a little of the paper mixed
+   * in, so it reads as gray on any card instead of taking on the opposite hue (D-095).
+   */
+  skip: string;
   /** Text color with readable contrast on the paper. */
   ink: string;
 }
@@ -50,12 +55,16 @@ export interface Theme {
   handwriting: boolean;
 }
 
+/** How much of the card color goes into its skipped gray (D-095). */
+const SKIP_TINT = 0.3;
+
 /** Derives the full swatch from one base (paper) color. */
 export function swatchFromBase(base: string): Swatch {
   const edge = adjust(base, -9, -20);
   const metric = adjust(base, -17, -15);
+  const skip = mix(neutrals.skip, base, SKIP_TINT);
   const ink = contrastRatio(base, neutrals.ink) >= 7 ? neutrals.ink : '#000000';
-  return { paper: base.toLowerCase(), edge, metric, ink };
+  return { paper: base.toLowerCase(), edge, metric, skip, ink };
 }
 
 function pickColor(candidate: string | undefined, fallback: string): string {
@@ -99,6 +108,7 @@ export function swatchVars(swatch: Swatch): Record<string, string> {
     '--swatch-paper': swatch.paper,
     '--swatch-edge': swatch.edge,
     '--swatch-metric': swatch.metric,
+    '--swatch-skip': swatch.skip,
     '--swatch-ink': swatch.ink,
   };
 }

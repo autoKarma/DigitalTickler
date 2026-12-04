@@ -107,6 +107,18 @@ export function adjust(hex: string, amount: number, saturate = 0): string {
   );
 }
 
+/** Blends `b` into `a`: weight 0 = all `a`, 1 = all `b` (clamped). */
+export function mix(a: string, b: string, weight: number): string {
+  const w = clamp(weight, 0, 1);
+  const x = hexToRgb(a);
+  const y = hexToRgb(b);
+  return rgbToHex({
+    r: x.r + (y.r - x.r) * w,
+    g: x.g + (y.g - x.g) * w,
+    b: x.b + (y.b - x.b) * w,
+  });
+}
+
 /** WCAG relative luminance (0 = black, 1 = white). */
 export function relativeLuminance(hex: string): number {
   const { r, g, b } = hexToRgb(hex);

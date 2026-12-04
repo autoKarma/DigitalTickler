@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   adjust,
+  mix,
   contrastRatio,
   hexToRgb,
   hslToRgb,
@@ -65,6 +66,20 @@ describe('adjust', () => {
     const after = rgbToHsl(hexToRgb(adjust('#d3e4f7', -20, 10)));
     expect(after.h).toBeCloseTo(before.h, 0);
     expect(after.s).toBeGreaterThan(before.s);
+  });
+});
+
+describe('mix', () => {
+  it('blends two colors by weight', () => {
+    expect(mix('#000000', '#ffffff', 0)).toBe('#000000');
+    expect(mix('#000000', '#ffffff', 1)).toBe('#ffffff');
+    expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
+    expect(mix('#D0D0D0', '#f0d0e0', 0.25)).toBe('#d8d0d4');
+  });
+
+  it('clamps the weight', () => {
+    expect(mix('#000000', '#ffffff', -1)).toBe('#000000');
+    expect(mix('#000000', '#ffffff', 2)).toBe('#ffffff');
   });
 });
 
