@@ -167,6 +167,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **Managing routines** (moved here from Phase 7 by the user, D-107): a **pencil** in the routine card's top-right corner, as on other finished cards, opens a routine screen. There: rename the routine, reorder its items (drag, with a keyboard/tap alternative), remove an item (it stays a daily card on its own), delete the routine, and a **+ Add item** line at the bottom: type a title, Enter, and it becomes a new daily card in the routine, ready for the next one.
 - **Tests:** add-item and reorder rules test-first; RTL for the routine screen; E2E building a routine from inside it.
 - Split from 5.2 (CLAUDE.md §8): 5.2a was a full part on its own.
+- **Done** (D-109): deleting a routine keeps its cards; reorder by dragging or with Reorder's ▲ ▼.
 
 ### 5.3 Routine metrics
 - Per-item metrics beside each item, routine-wide metrics colored by fraction completed. A completed routine miniaturizes as a pink card with a white stack under it.
