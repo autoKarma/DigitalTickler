@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 4 — Metrics
-- **Branch:** `phase-04-metrics` (from `main` after the Phase 3 PR merged)
-- **State:** Phase 4 complete (4.1–4.5; 4.4 and 4.5 added by the user, D-100, D-103). Phase 4 PR open, **awaiting human review and merge**.
+- **Phase:** 5 — Daily cards and routines
+- **Branch:** `phase-05-routines` (from `main` after the Phase 4 PR merged)
+- **State:** 5.1 done and pushed. No PR yet (opens after 5.3).
 
 ## Next up
-**Phase 5, Part 5.1 — Building routines**, on a new branch `phase-05-routines` from `main`, after the Phase 4 PR is merged.
+**Phase 5, Part 5.2 — Routine cards on Today**, on the existing `phase-05-routines` branch.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -54,7 +54,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 4.5 Quick dates above the keyboard — 2026-12-04 (added by the user, D-103)
 
 ### Phase 5 — Daily cards and routines
-- [ ] 5.1 Building routines
+- [x] 5.1 Building routines — 2026-12-04
 - [ ] 5.2 Routine cards on Today
 - [ ] 5.3 Routine metrics
 
@@ -92,6 +92,18 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-04 — Part 5.1
+- **What:** a daily card in the editor gets a **Routines** rail where other types have the tab rail (D-105): a little pink card per routine ("Morning, 2 cards", with the cards peeking out underneath) and a dashed **+ New routine**. Dropping the card on a routine, or tapping it, files the card there at once ("Added to “Morning”", with Edit). + New routine opens a name field (Enter or Add files the card; Escape or Cancel keeps it). Without a title: "Give the card a title first." and nothing is filed. File still files a daily card on its own. With the pencil, the card's routine is outlined; another routine moves it, **Not in a routine** takes it out ("Taken out of “Morning”").
+- **Where:**
+  - `@domain/advance/routines.ts`: `RoutineChoice`, `moveToRoutine` (join, start, move, leave; an emptied routine is removed; a new name that matches a routine joins it), `fileNewCardInRoutine`, `saveCardEditsInRoutine` (`'keep'`; a card that stops being daily leaves its routine), `routineNamed`. New problem code `routineNameRequired` (`RoutineFileProblemCode`).
+  - Data: `routines.saveCardIn(card, { save, remove })` saves a card and its routines in one transaction.
+  - Store: `routines` (loaded in `startDay`), `fileDraftInRoutine`, `saveEdits(card, routine?)` now returns `RoutineFileResult` and always keeps routines in step. `deleteCard` takes the card out of its routine (removing an emptied one) and returns `routine`; `restoreCard` puts it back in its old place (D-106).
+  - UI: `src/features/cardEditor/RoutineRail.tsx` (+ CSS), `routineDrop.ts` (drop ids `routine:<id>` / `routine:new`). `CardEditor` takes `routines` and `onFileInRoutine`; the card is draggable for daily cards ("Drag the card to a routine").
+- **Today is unchanged:** cards in a routine still show one by one. 5.2 builds the routine card. `Card.routineId` and `Routine.cardIds` (order) are what it needs.
+- **Tests:** 23 domain (`routines.test.ts`), 2 repository, 9 store (`src/state/routines.test.ts`), 10 component (`RoutineRail.test.tsx`), `e2e/routines.spec.ts` (2 tests on phone and desktop, stable over 3 repeats). 981 unit/component tests, line coverage 98.1%; all 104 E2E pass. Screenshots: `card-editor-routines`, `card-editor-routine-name`, `card-editor-routine-dragging`, `card-editor-routine-pencil`.
+- **Watch:** on a phone the rail is below the type buttons, so a drag from the card may need the page to scroll (dnd-kit auto-scrolls; tapping is the quick way). Worth trying on a real phone.
+- **Not done:** renaming, reordering and deleting routines directly (Phase 7 card management, or ask in 5.2).
 
 ### 2026-12-04 — Part 4.5
 - **What:** in the card editor, a row above the File bar (so above the phone keyboard): **Today · Tomorrow · Next week · Next month** chips file a one-time, idea or project card at once; a calendar chip ("Pick a day…") closes the keyboard and goes to the date picker. Recurring cards get a **Repeats** button there instead; daily cards neither (D-103, D-104).

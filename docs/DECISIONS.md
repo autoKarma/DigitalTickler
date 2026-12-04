@@ -417,3 +417,18 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Screen reader names:** the chip group is "Quick file" and the calendar chip "Pick a day…". Names containing "date" would also match the Date field's label (in tests, and in some assistive tech's label search).
 - **Chips keep the keyboard up while tapped** (as Checklist does), so the tap lands before the keyboard closes and the page moves. Pick a day… and Repeats then close it on purpose, scroll their controls to the middle of the screen and focus them. The date picker opens where the browser allows it (`showPicker`).
 - **Domain:** `quickFileChips(today, settings)` in `@domain/advance/quickFile.ts` maps the chips to tabs of the user's layout (today's and tomorrow's day tab, `nextWeek`, `nextMonth`). Filing goes through the same path as a tab drop (`fileDraftIn`, D-078). Chips whose tab a layout lacks are left out (for the later modes).
+
+**D-105 · 2026-12-04 · 5.1 · user** — **Building routines in the card editor.** The user chose the recommended option each time:
+- **Where:** a **Routines** rail where the tab rail sits for other types (beside the card on wide screens, under the type buttons on phones). One little pink card per routine, plus a dashed **+ New routine**. Other options offered: a row under the card; a slide-out panel like Today's folder menu.
+- **Naming a new routine:** dropping on, or tapping, + New routine opens a name field there, focused. Enter (or Add) files the card in the new routine; Escape (or Cancel) closes it and the card stays in the editor. Other options offered: named after the card; a time-of-day suggestion ("Morning routine").
+- **Later moves:** the pencil shows the same rail with the card's routine outlined, and **Not in a routine** to take it out. The other option offered: only while writing.
+- **Wording:** "Routines", "+ New routine", "Give the card a title first." and "Added to “Morning”". The other option offered: stack words.
+
+**D-106 · 2026-12-04 · 5.1 · Claude** — Routine implementation details:
+- A card joins at the **end** of a routine. A new name that matches an existing routine (case and spaces ignored) joins that routine rather than making a second one with the same name.
+- A routine left with **no cards is removed** (when its last card moves, leaves, stops being daily, or is deleted). Undo of a delete brings the routine back, with the card in its old place.
+- A card that is **changed to another type** with the pencil leaves its routine.
+- "+ New routine" checks the title **before** asking for a name, so the name isn't typed for nothing. Dropping on a routine checks it in the domain (`fileNewCardInRoutine`), like a tab drop.
+- After filing in a routine, the toast reads **"Added to “Morning”"** with Edit (as "Filed …" does), and a new blank daily card is ready (WL 7.9).
+- **Storage:** `routines.saveCardIn` saves the card and the routines it joined or left in one transaction. No schema change.
+- Drop ids on the routines rail start with `routine:`; tab ids never do.

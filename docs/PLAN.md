@@ -156,7 +156,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 5.1 Building routines
 - Drag a finished daily card onto an existing routine or a "new routine" drop zone; finishing by dropping; notification if the card has no title. Tap alternative.
-- **WL:** 7.7.1.
+- **WL:** 7.7.1. **Done** (D-105, D-106): Routines rail in the editor, naming on drop, and moving or taking out with the pencil.
 
 ### 5.2 Routine cards on Today
 - In-place checkbox per item; card occupies 1×, 2× or 3× slots so the grid stays aligned; completed items hide temporarily and the card shrinks back to whole-slot sizes; tap the left of the title to complete all; configurable font size.
