@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Card, CardKind } from '@domain/model';
-import { CheckIcon, PencilIcon, SkipIcon } from '@ui/icons/icons';
+import { CheckIcon, SkipIcon } from '@ui/icons/icons';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
 import styles from './Today.module.css';
 
@@ -10,9 +10,9 @@ export interface TodayCardProps {
   categoryLabel: string;
   /** Left half (WL 8.4). */
   onComplete: () => void;
-  /** Right half: skip; ideas and projects open instead (D-081). */
+  /** Right half: skip; ideas and projects are moved instead, with no skip (D-112). */
   onSkip: () => void;
-  /** The pencil, and the right half of idea and project cards. */
+  /** The pencil in the top-right corner. */
   onEdit: () => void;
   /**
    * A second tap on the Skip half (recurring cards: a one-off date, WL 8.7). When set, a
@@ -32,12 +32,13 @@ export interface TodayCardProps {
 /** Two taps on the Skip half within this long count as a double tap. */
 export const DOUBLE_TAP_MS = 300;
 
-/** Ideas and projects have no metrics, so they can't be skipped. */
-const opensInstead = (kind: CardKind) => kind === 'idea' || kind === 'project';
+/** Ideas and projects have no metrics, so they can't be skipped, only moved (D-112). */
+const movesInstead = (kind: CardKind) => kind === 'idea' || kind === 'project';
 
 /**
  * A card on the Today table: tap the left half to complete it, the right half to skip it
- * (WL 8.4). Faint corner marks show which half is which; a pressed half is tinted. Holding
+ * (WL 8.4); ideas and projects are moved from the right half instead (D-112). The pencil
+ * edits it. Faint corner marks show which half is which; a pressed half is tinted. Holding
  * either half picks the card up, to drag it to a folder (D-083). Double-tapping the Skip
  * half of a recurring card moves just this occurrence to a folder or date (WL 8.7).
  */
@@ -53,7 +54,7 @@ export function TodayCard({
   metrics,
   disabled = false,
 }: TodayCardProps) {
-  const opens = opensInstead(kind);
+  const moves = movesInstead(kind);
   const pending = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -100,17 +101,13 @@ export function TodayCard({
           <button
             type="button"
             className={styles.half}
-            data-half={opens ? 'open' : 'skip'}
+            data-half={moves ? 'move' : 'skip'}
             data-drag-handle
-            aria-label={`${opens ? 'Open' : 'Skip'}: ${card.title}`}
+            aria-label={`${moves ? 'Move' : 'Skip'}: ${card.title}`}
             disabled={disabled}
-            onClick={opens ? onEdit : skipTap}
+            onClick={moves ? onSkip : skipTap}
           >
-            {opens ? (
-              <PencilIcon size="1.1em" className={styles.hint} />
-            ) : (
-              <SkipIcon size="1.1em" className={styles.hint} />
-            )}
+            <SkipIcon size="1.1em" className={styles.hint} />
           </button>
         </>
       }

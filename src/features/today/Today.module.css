@@ -41,7 +41,7 @@
 }
 
 .half[data-half='skip'],
-.half[data-half='open'] {
+.half[data-half='move'] {
   justify-content: flex-end;
   border-radius: 0 var(--radius-card) var(--radius-card) 0;
 }
@@ -67,7 +67,7 @@
 }
 
 .half[data-half='skip']:active,
-.half[data-half='open']:active {
+.half[data-half='move']:active {
   background: color-mix(in srgb, var(--swatch-skip) 70%, transparent);
 }
 

@@ -166,7 +166,8 @@ export default function TodayPage() {
   const skip = (card: Card) => {
     if (justDragged.current) return;
     const kind = kindFor(card);
-    if (kind === 'oneTime') {
+    // One-time cards are skipped to a folder; ideas and projects are moved there (D-112).
+    if (kind === 'oneTime' || kind === 'idea' || kind === 'project') {
       dismissToast();
       setMoving({ card, kind, mode: 'tap' });
     } else void run(card, () => skipOnTable(card.id), `Skipped “${card.title}”`);

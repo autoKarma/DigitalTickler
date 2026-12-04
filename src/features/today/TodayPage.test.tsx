@@ -199,10 +199,38 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
     expect(condense.closest('div')?.parentElement).toBe(heading.parentElement?.parentElement);
   });
 
-  it('opens idea and project cards from their right half', async () => {
-    await setup([{ title: 'Kitchen remodel', categoryId: 'project' }]);
+  it.each([
+    ['an idea', 'idea'],
+    ['a project', 'project'],
+  ])('moves %s from its right half, with no skip, instead of opening it', async (_, categoryId) => {
+    const { repos } = await setup([{ title: 'Kitchen remodel', categoryId }]);
     expect(screen.queryByRole('button', { name: /^Skip/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Open: Kitchen remodel' }));
+    expect(screen.queryByRole('button', { name: /^Open/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Kitchen remodel' }));
+    expect(window.location.hash).not.toBe('#/card/c0');
+    const menu = await screen.findByRole('dialog', { name: 'Move “Kitchen remodel” to…' });
+    await userEvent.click(within(menu).getByRole('button', { name: 'File in Someday' }));
+    expect(await screen.findByText('Moved “Kitchen remodel” → Someday')).toBeInTheDocument();
+    await waitFor(async () => {
+      expect((await repos.cards.get('c0'))?.tabId).toBe('someday');
+    });
+    expect(await repos.completions.forCard('c0')).toEqual([]);
+    expect(screen.getByText('Nothing on today’s tab.')).toBeVisible();
+  });
+
+  it('keeps an idea on the table when its folder menu is closed', async () => {
+    await setup([{ title: 'Learn pottery', categoryId: 'idea' }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Learn pottery' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep it for today' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(cardTitles()).toEqual(['Learn pottery']);
+  });
+
+  it('edits an idea with the pencil', async () => {
+    await setup([{ title: 'Learn pottery', categoryId: 'idea' }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Learn pottery' }));
     expect(window.location.hash).toBe('#/card/c0');
   });
 
