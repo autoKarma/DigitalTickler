@@ -5,7 +5,7 @@
 ## Current position
 - **Phase:** 5 — Daily cards and routines
 - **Branch:** `phase-05-routines` (from `main` after the Phase 4 PR merged)
-- **State:** Phase 5 complete (5.1, 5.2a, 5.2b, 5.3). PR to `main` opened; waiting for review and merge by a person.
+- **State:** Phase 5 complete (5.1, 5.2a, 5.2b, 5.3, 5.4). PR #6 to `main` is open, waiting for review and merge by a person.
 
 ## Next up
 **Phase 6, Part 6.1 — Idea cards**, on a new `phase-06-ideas-and-projects` branch from `main`, once the Phase 5 PR is merged (CLAUDE.md §4).
@@ -58,6 +58,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 5.2a Routine cards on Today — 2026-12-04
 - [x] 5.2b Managing routines — 2026-12-04 (split from 5.2; D-107, D-109)
 - [x] 5.3 Routine metrics — 2026-12-04 (D-110)
+- [x] 5.4 Routine cards in catch-up — 2026-12-04 (added by the user, D-111)
 
 ### Phase 6 — Ideas and projects
 - [ ] 6.1 Idea cards
@@ -94,6 +95,14 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 
 ## Hand-off notes (latest first)
 
+### 2026-12-04 — Part 5.4 (added to the open Phase 5 PR)
+- **What:** in catch-up, each past day shows its unmarked routine items on **one routine card**, as on Today: tap an item (done) or its skip mark, the title's left half ("Done: all of “Morning” · Fri, Dec 4") or right half ("Skipped the rest …"), each with Undo; hold and drop it on a folder to skip the rest of that day; the pencil; the numbers and the strip. Done items stack under the routine in the day's pile (D-111).
+- **Where:** `@domain/advance/routineGroups.ts` (`groupByRoutine`, keeps the order given). Store: `answerAllCatchUp`, `undoAllCatchUp`. `src/features/today/useRoutineCapacity.ts` (`useRoutineCapacity`, used by Today and catch-up; `useSlotWidth` measures catch-up's slots). `CatchUpPage` renders the groups; routine drag ids are `routine|<id>|<date>`.
+- **Tests:** 4 domain (`routineGroups.test.ts`), 1 store (`catchUp.test.ts`), 4 RTL (`CatchUpPage.test.tsx`), `e2e/routineCatchUp.spec.ts` (phone and desktop). 1065 unit/component tests, line coverage 97.3%; all 118 E2E pass. Screenshot: `catch-up-routine`.
+- **Watch:** the routine uses today's members on past days (no history kept): an item taken out of a routine shows on its own on past days.
+- **Not covered by a test:** dragging a routine card to a folder in catch-up (the same code path as on Today, which E2E covers).
+
+
 ### 2026-12-04 — Part 5.3 (last part of Phase 5)
 - **What:** routine cards on Today show metrics (D-110):
   - **Each item's numbers** at the end of its line ("1/2", or "50%"), counting that daily card's own records.
@@ -104,8 +113,8 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
   - UI: `src/features/metrics/useRoutineMetrics.ts` (loads every item's records), `RoutineMetricsStrip.tsx`, `routineMetricsText.ts` (`routineCell`, `itemMetricsText`); `src/features/today/TodayRoutineCard.tsx` (gathers all the routine's members, ticked ones included); `RoutineCard` takes `itemMetrics`; `CompletedPile` takes `routines`. `MetricsStrip` has a `partial` cell (`fraction`, `open`); `metricsNumber` in `@ui/MetricsStrip/fit`.
 - **Tests:** 8 domain (`routineMetrics.test.ts`), 5 domain (`routinePile.test.ts`), 5 `routineMetricsText.test.ts`, 1 `MetricsStrip`, 5 on Today (`RoutineCard.test.tsx`: numbers, filling in today, percentage, both piles), `e2e/routineMetrics.spec.ts` (over two days, phone and desktop). 1056 unit/component tests, line coverage 97.7%; all 116 E2E pass. Screenshots: `today-routine-metrics`, `today-routine-pile`.
 - **Watch:** on a phone (2 columns), the numbers take room from the item titles: "Vitamins" shows as "Vitam…" at Medium. Small text, or a wider screen, fits more. Worth a look on a real phone. Hiding the numbers on narrow cards would be a later tweak.
-- **Not covered:** catch-up still lists a routine's items one by one (as in 5.2a). A routine has no metrics settings of its own; it follows Settings and its items' card settings.
-- **Phase 5 is done.** The PR covers 5.1–5.3.
+- **Not covered:** catch-up still listed a routine's items one by one (done in 5.4). A routine has no metrics settings of its own; it follows Settings and its items' card settings.
+- The PR covers 5.1–5.3 (5.4 was added to it afterwards).
 
 
 ### 2026-12-04 — Part 5.2b

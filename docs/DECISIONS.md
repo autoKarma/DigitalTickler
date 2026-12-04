@@ -468,3 +468,11 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
   - The white cards take the one-time card's color. Each pile animates its stack on its own (separate layout ids), so a routine that has items in both piles shows a stack in each.
   - Domain: `routineMetrics` (`@domain/metrics`), `pileEntries` (`@domain/advance/routinePile.ts`). UI: `useRoutineMetrics`, `RoutineMetricsStrip`, `routineMetricsText.ts` (`src/features/metrics/`), `TodayRoutineCard`; `metricsNumber` moved to `@ui/MetricsStrip/fit`.
 
+**D-111 · 2026-12-04 · 5.4 · user + Claude** — **Routines in catch-up look and work as on Today.** The user approved Claude's 5.3 choices (D-110) and asked for this tweak, after asking what the drawback was. Claude's answer: no real downside, since catch-up already works exactly like Today (D-086), and separate cards only allow marking items differently, which the routine card's per-item taps also do. It is added as **Part 5.4** in the open Phase 5 PR. *The user's choice.*
+- *Claude's choices within this:*
+  - On each past day, that day's unmarked routine items show on one routine card: per-item taps and skip marks, the title halves ("Done: all of “Morning” · Fri, Dec 4", "Skipped the rest of “Morning” · …", with one Undo), the pencil, the numbers and the strip. Holding the title and dropping the card on a folder skips the rest of that day. In the day's pile, the done items stack under the pink routine card.
+  - **The routine uses its members as they are now** (no membership history is kept). An item added later isn't on days before it was filed. An item since taken out shows on past days as a card of its own.
+  - **Order:** catch-up keeps its own order, and a routine sits where its first item is, so it stays put as items are marked (`groupByRoutine`, `@domain/advance/routineGroups.ts`). Today's table keeps its kind-then-age order (`tableEntries`).
+  - **Size:** the same 1–3 slots as on Today, from the measured slot width (`useSlotWidth`), since catch-up's grid isn't fitted. `useRoutineCapacity` now serves both screens.
+  - Store: `answerAllCatchUp(items, outcome)` and `undoAllCatchUp(changes)` (the changes taken back last first).
+

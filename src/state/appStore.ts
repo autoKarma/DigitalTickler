@@ -112,6 +112,16 @@ export interface AppState {
   /** Undo for a catch-up answer or refile. */
   undoCatchUp: (change: CatchUpChange) => Promise<void>;
   /**
+   * Marks several past items at once: a routine card's "Done: all" or "Skip the rest" in
+   * catch-up (part 5.4). Returns the changes made, for one Undo.
+   */
+  answerAllCatchUp: (
+    items: readonly CatchUpItem[],
+    outcome: 'completed' | 'skipped',
+  ) => Promise<CatchUpChange[]>;
+  /** Undo for `answerAllCatchUp`: takes the changes back, the last first. */
+  undoAllCatchUp: (changes: readonly CatchUpChange[]) => Promise<void>;
+  /**
    * Closes catch-up: what is still unmarked stays blank and isn't offered again. Returns
    * the day it was offered from before, for Undo.
    */
@@ -585,6 +595,19 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         await Promise.all(records.map((rec) => r.completions.delete(rec.id)));
         await r.completions.saveMany(removed);
         set({ cards: upsert(get().cards, before), ...loadedRecords(removed, records) });
+      },
+
+      async answerAllCatchUp(items, outcome) {
+        const changes: CatchUpChange[] = [];
+        for (const item of items) {
+          const change = await get().answerCatchUp(item, outcome);
+          if (change) changes.push(change);
+        }
+        return changes;
+      },
+
+      async undoAllCatchUp(changes) {
+        for (const change of [...changes].reverse()) await get().undoCatchUp(change);
       },
 
       async finishCatchUp() {

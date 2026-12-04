@@ -9,13 +9,7 @@ import {
 import { LayoutGroup } from 'framer-motion';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { hrefForCard, hrefForRoutine } from '@app/router';
-import {
-  menuTabs,
-  routineCapacity,
-  routineSpan,
-  type FileTarget,
-  type TableEntry,
-} from '@domain/advance';
+import { menuTabs, routineSpan, type FileTarget, type TableEntry } from '@domain/advance';
 import { kindOf, type Card, type CardKind, type Routine } from '@domain/model';
 import { findTab } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
@@ -26,7 +20,6 @@ import { Button } from '@ui/Button/Button';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { MotionCard } from '@ui/motion/MotionCard';
-import { card as cardToken } from '@ui/tokens/tokens';
 import { Page } from '@ui/Page/Page';
 import { CatchUpBanner } from './CatchUpBanner';
 import { CompletedPile } from './CompletedPile';
@@ -36,7 +29,7 @@ import { FinishedSheet } from './FinishedSheet';
 import { FolderMenu } from './FolderMenu';
 import { formatLongDate } from './formatDate';
 import { TodayRoutineCard } from './TodayRoutineCard';
-import { ROUTINE_HEAD_HEIGHT, ROUTINE_LINE_HEIGHT } from './routineCardSize';
+import { useRoutineCapacity } from './useRoutineCapacity';
 import { TodayCard } from './TodayCard';
 import { useTableFit } from './useTableFit';
 import styles from './Today.module.css';
@@ -55,10 +48,6 @@ interface Moving {
 
 /** Drag ids of routine cards on the table (card ids never contain this). */
 const ROUTINE_DRAG = 'routine|';
-/** A slot's height when nothing has been measured yet (tests), px. */
-const FALLBACK_SLOT_HEIGHT = 120;
-/** The table's gap between slots, px (as `--space-3`). */
-const SLOT_GAP = 12;
 
 /**
  * Today's cards, laid out like index cards on a table (WL 8.1, 8.4, 8.5). Tap the left
@@ -111,15 +100,7 @@ export default function TodayPage() {
       !(entry.kind === 'card' && moving?.mode === 'tap' && entry.card.id === moving.card.id),
   );
   /** How many item lines fit on a routine card 1, 2 or 3 slots tall (WL 8.2, D-108). */
-  const capacity = useMemo(() => {
-    const slotHeight = fit ? fit.cardWidth / cardToken.aspectRatio : FALLBACK_SLOT_HEIGHT;
-    return routineCapacity({
-      slotHeight,
-      gap: SLOT_GAP,
-      chrome: ROUTINE_HEAD_HEIGHT + slotHeight * cardToken.metricsShare + 4,
-      lineHeight: ROUTINE_LINE_HEIGHT[settings.routineTextSize],
-    });
-  }, [fit, settings.routineTextSize]);
+  const capacity = useRoutineCapacity(fit?.cardWidth, settings.routineTextSize);
   const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
   const categoryName = (card: Card) => categories.find((c) => c.id === card.categoryId)?.name ?? '';
   const folders = useMemo(

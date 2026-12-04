@@ -173,6 +173,10 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - Per-item metrics beside each item, routine-wide metrics colored by fraction completed. A completed routine miniaturizes as a pink card with a white stack under it.
 - **WL:** 7.7.1.7, 8.5. **Done** (D-110): numbers per item, a square per day shaded by the share done, and a pink stack with white cards in each pile.
 
+### 5.4 Routine cards in catch-up
+- Added by the user after 5.3 (D-111): on each past day in catch-up, a routine's unmarked items show on one routine card that works as on Today, and done items stack under the routine in the day's pile.
+- **WL:** 8.8 with 8.2–8.3. **Tests:** grouping test-first; store "all" with one Undo; RTL catch-up screen; E2E catching up a missed routine. **Done** (D-111).
+
 ---
 
 ## Phase 6 — Ideas and projects · `phase-06-ideas-projects`

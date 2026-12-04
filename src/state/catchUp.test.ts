@@ -114,6 +114,26 @@ describe('a new day in the store (rollover, WL 8.8)', () => {
     expect(pending(store)).toEqual(['c0 2026-12-03', 'c0 2026-12-04']);
   });
 
+  it('marks several past items at once, with one Undo for all (part 5.4)', async () => {
+    const repos = await box(
+      [
+        { categoryId: 'daily', filedOn: d('2026-12-04') },
+        { categoryId: 'daily', filedOn: d('2026-12-04') },
+      ],
+      '2026-12-04',
+    );
+    const { store } = await open(repos, '2026-12-05T09:00:00');
+    expect(pending(store)).toEqual(['c0 2026-12-04', 'c1 2026-12-04']);
+    const items = ['c0', 'c1'].map((cardId) => ({ cardId, date: d('2026-12-04') }));
+    const changes = await store.getState().answerAllCatchUp(items, 'skipped');
+    expect(changes).toHaveLength(2);
+    expect(pending(store)).toEqual([]);
+    expect(store.getState().pastRecords.map((r) => r.outcome)).toEqual(['skipped', 'skipped']);
+    await store.getState().undoAllCatchUp(changes);
+    expect(pending(store)).toEqual(['c0 2026-12-04', 'c1 2026-12-04']);
+    expect(await repos.completions.forCard('c1')).toEqual([]);
+  });
+
   it('a one-time card marked done in catch-up leaves Today; clearing it brings it back', async () => {
     const repos = await box([{ categoryId: 'oneTime', dueDate: d('2026-12-04') }], '2026-12-04');
     const { store } = await open(repos, '2026-12-05T09:00:00');

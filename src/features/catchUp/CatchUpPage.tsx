@@ -8,9 +8,15 @@ import {
 } from '@dnd-kit/core';
 import { LayoutGroup } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { goBack, hrefForCard, navigate } from '@app/router';
-import { menuTabs, type CatchUpItem, type FileTarget } from '@domain/advance';
-import { kindOf, type Card, type CardKind, type LocalDate } from '@domain/model';
+import { goBack, hrefForCard, hrefForRoutine, navigate } from '@app/router';
+import {
+  groupByRoutine,
+  menuTabs,
+  routineSpan,
+  type CatchUpItem,
+  type FileTarget,
+} from '@domain/advance';
+import { kindOf, type Card, type CardKind, type LocalDate, type Routine } from '@domain/model';
 import { addDays, findTab } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
@@ -20,6 +26,8 @@ import { useDragClickGuard } from '@features/today/useDragClickGuard';
 import { FolderMenu } from '@features/today/FolderMenu';
 import { formatLongDate } from '@features/today/formatDate';
 import { TodayCard } from '@features/today/TodayCard';
+import { TodayRoutineCard } from '@features/today/TodayRoutineCard';
+import { useRoutineCapacity, useSlotWidth } from '@features/today/useRoutineCapacity';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
 import { pendingCatchUp, useAppStore, type CatchUpChange } from '@state/index';
 import { Button } from '@ui/Button/Button';
@@ -43,10 +51,21 @@ interface Moving {
   item: CatchUpItem;
   /** "drag": carried to a folder. "tap": opened from the Skip half (one tap or two). */
   mode: 'drag' | 'tap';
+  /** A routine card being carried: dropping it skips the rest of that day (part 5.4). */
+  routine?: { routine: Routine; items: CatchUpItem[] };
+}
+
+interface DayEntry {
+  item: CatchUpItem;
+  card: Card;
 }
 
 /** Drag ids: a daily card can be on several days. */
 const dragId = (item: CatchUpItem) => `${item.cardId}|${item.date}`;
+
+/** Drag ids of routine cards: a routine can be on several days (card ids never start so). */
+const ROUTINE_DRAG = 'routine|';
+const routineDragId = (routine: Routine, date: LocalDate) => `${ROUTINE_DRAG}${routine.id}|${date}`;
 
 const edit = (card: Card) => {
   window.location.hash = hrefForCard(card.id);
@@ -59,12 +78,14 @@ const edit = (card: Card) => {
  * (a missed one-time card opens the folders, as on Today), with Undo. Hold a card to drag
  * it to a folder, and double-tap a recurring card's Skip half for a date (D-087). A missed one-time
  * card is the same card that is still on Today ("Also on Today"). When every card is
- * marked, catch-up closes; Finish leaves the rest blank.
+ * marked, catch-up closes; Finish leaves the rest blank. A routine's items for a day show
+ * on one routine card, as on Today (part 5.4, D-111).
  */
 export default function CatchUpPage() {
   useTableTone('past');
   const cards = useAppStore((s) => s.cards);
   const categories = useAppStore((s) => s.categories);
+  const routines = useAppStore((s) => s.routines);
   const settings = useAppStore((s) => s.settings);
   const pastRecords = useAppStore((s) => s.pastRecords);
   const today = useAppStore((s) => s.today);
@@ -72,6 +93,8 @@ export default function CatchUpPage() {
   const answerCatchUp = useAppStore((s) => s.answerCatchUp);
   const moveFromCatchUp = useAppStore((s) => s.moveFromCatchUp);
   const undoCatchUp = useAppStore((s) => s.undoCatchUp);
+  const answerAllCatchUp = useAppStore((s) => s.answerAllCatchUp);
+  const undoAllCatchUp = useAppStore((s) => s.undoAllCatchUp);
   const finishCatchUp = useAppStore((s) => s.finishCatchUp);
   const undoFinishCatchUp = useAppStore((s) => s.undoFinishCatchUp);
   const showToast = useAppStore((s) => s.showToast);
@@ -85,6 +108,8 @@ export default function CatchUpPage() {
   const busy = useRef(new Set<string>());
   const { justDragged, dragEnded } = useDragClickGuard();
   const sensors = useCardSensors();
+  const area = useRef<HTMLDivElement>(null);
+  const capacity = useRoutineCapacity(useSlotWidth(area), settings.routineTextSize);
 
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
@@ -121,6 +146,34 @@ export default function CatchUpPage() {
     }
   };
 
+  /** "Done: all" or "Skip the rest" on a past day's routine card, with one Undo. */
+  const runAll = async (
+    routine: Routine,
+    dayItems: readonly CatchUpItem[],
+    outcome: 'completed' | 'skipped',
+  ) => {
+    const date = dayItems[0]?.date;
+    if (date === undefined) return;
+    const key = routineDragId(routine, date);
+    if (busy.current.has(key)) return;
+    busy.current.add(key);
+    try {
+      const changes = await answerAllCatchUp(dayItems, outcome);
+      if (changes.length === 0) return;
+      const what =
+        outcome === 'completed'
+          ? `Done: all of “${routine.name}”`
+          : `Skipped the rest of “${routine.name}”`;
+      showToast({
+        message: `${what} · ${formatShortDate(date)}`,
+        actionLabel: 'Undo',
+        onAction: () => void undoAllCatchUp(changes),
+      });
+    } finally {
+      busy.current.delete(key);
+    }
+  };
+
   const complete = (item: CatchUpItem, card: Card) => {
     if (justDragged.current) return;
     void run(
@@ -147,8 +200,12 @@ export default function CatchUpPage() {
       `Skipped “${card.title}” · ${formatShortDate(item.date)}`,
     );
   };
-  const move = ({ card, kind, item }: Moving, target: FileTarget) => {
+  const move = ({ card, kind, item, routine }: Moving, target: FileTarget) => {
     setMoving(null);
+    if (routine) {
+      void runAll(routine.routine, routine.items, 'skipped');
+      return;
+    }
     const where =
       'date' in target
         ? formatShortDate(target.date)
@@ -160,6 +217,27 @@ export default function CatchUpPage() {
     void run(item, () => moveFromCatchUp(item, target), message);
   };
   const dragStart = ({ active }: DragStartEvent) => {
+    const id = String(active.id);
+    if (id.startsWith(ROUTINE_DRAG)) {
+      const [, routineId, date] = id.split('|');
+      const routine = routines.find((r) => r.id === routineId);
+      const dayItems = items.filter(
+        (i) =>
+          i.date === date && answerOf(i) === null && byId.get(i.cardId)?.routineId === routineId,
+      );
+      const first = dayItems[0] && byId.get(dayItems[0].cardId);
+      if (!routine || !first || !dayItems[0]) return;
+      dismissToast();
+      // The menu and the carried mini card show the routine's name.
+      setMoving({
+        card: { ...first, title: routine.name },
+        kind: 'daily',
+        item: dayItems[0],
+        mode: 'drag',
+        routine: { routine, items: dayItems },
+      });
+      return;
+    }
     const item = items.find((i) => dragId(i) === active.id);
     const card = item && byId.get(item.cardId);
     if (!item || !card) return;
@@ -217,71 +295,135 @@ export default function CatchUpPage() {
         }}
         onDragEnd={dragEnd}
       >
-        <LayoutGroup>
-          {byDay(items).map(([date, dayItems]) => {
-            const heading = dayHeading(date);
-            const entries = dayItems.flatMap((item) => {
-              const card = byId.get(item.cardId);
-              return card ? [{ item, card }] : [];
-            });
-            // A card picked by tap is off the table while its folder is chosen.
-            const open = entries.filter(
-              (e) =>
+        <div ref={area}>
+          <LayoutGroup>
+            {byDay(items).map(([date, dayItems]) => {
+              const heading = dayHeading(date);
+              const entries = dayItems.flatMap((item): DayEntry[] => {
+                const card = byId.get(item.cardId);
+                return card ? [{ item, card }] : [];
+              });
+              // A card picked by tap is off the table while its folder is chosen.
+              const isOpen = (e: DayEntry) =>
                 answerOf(e.item) === null &&
-                !(moving?.mode === 'tap' && dragId(moving.item) === dragId(e.item)),
-            );
-            const done = entries.filter((e) => answerOf(e.item) === 'completed');
-            const prefix = `catch-up-${date}`;
-            return (
-              <section key={date} className={styles.day} aria-label={heading}>
-                <h2 className={styles.dayHeading}>{heading}</h2>
-                {open.length > 0 ? (
-                  <CardSlotGrid label={`Cards for ${heading}`}>
-                    {open.map(({ item, card }) => (
-                      <CardSlot key={card.id}>
-                        <MotionCard layoutId={`${prefix}-${card.id}`} className={styles.slotCard}>
-                          <Draggable id={dragId(item)}>
-                            <TodayCard
-                              card={card}
-                              kind={kindFor(card)}
-                              categoryLabel={categoryName(card)}
-                              onComplete={() => {
-                                complete(item, card);
-                              }}
-                              onSkip={() => {
-                                skip(item, card);
-                              }}
-                              onEdit={() => {
-                                edit(card);
-                              }}
-                              onSkipTwice={
-                                kindFor(card) === 'recurring'
-                                  ? () => {
-                                      openFolders(item, card);
-                                    }
-                                  : undefined
-                              }
-                              tag={kindFor(card) === 'oneTime' ? 'Also on Today' : undefined}
-                              metrics={<CardMetricsStrip card={card} />}
-                            />
-                          </Draggable>
-                        </MotionCard>
-                      </CardSlot>
-                    ))}
-                  </CardSlotGrid>
-                ) : (
-                  <p className={styles.allMarked}>All marked.</p>
-                )}
-                <CompletedPile
-                  cards={done.map((e) => e.card)}
-                  label={`Done ${heading}`}
-                  inline
-                  layoutPrefix={prefix}
-                />
-              </section>
-            );
-          })}
-        </LayoutGroup>
+                !(moving?.mode === 'tap' && dragId(moving.item) === dragId(e.item));
+              const open = entries.filter(isOpen);
+              // A routine's items on one routine card, where its first item was (D-111).
+              const groups = groupByRoutine(entries, (e) => e.card, routines);
+              const done = entries.filter((e) => answerOf(e.item) === 'completed');
+              const prefix = `catch-up-${date}`;
+              return (
+                <section key={date} className={styles.day} aria-label={heading}>
+                  <h2 className={styles.dayHeading}>{heading}</h2>
+                  {open.length > 0 ? (
+                    <CardSlotGrid label={`Cards for ${heading}`}>
+                      {groups.map((group) => {
+                        if (group.kind === 'routine') {
+                          const { routine } = group;
+                          const left = group.items.filter(isOpen);
+                          if (left.length === 0) return null;
+                          const itemOf = (card: Card) =>
+                            left.find((e) => e.card.id === card.id)?.item;
+                          return (
+                            <CardSlot key={routine.id} span={routineSpan(left.length, capacity)}>
+                              <MotionCard
+                                layoutId={`${prefix}-routine-${routine.id}`}
+                                layoutMode="position"
+                                className={styles.slotCard}
+                              >
+                                <Draggable id={routineDragId(routine, date)}>
+                                  <TodayRoutineCard
+                                    routine={routine}
+                                    items={left.map((e) => e.card)}
+                                    categoryId={left[0]?.card.categoryId ?? 'daily'}
+                                    textSize={settings.routineTextSize}
+                                    overflowing={left.length > capacity[2]}
+                                    onCompleteItem={(card) => {
+                                      const item = itemOf(card);
+                                      if (item) complete(item, card);
+                                    }}
+                                    onSkipItem={(card) => {
+                                      const item = itemOf(card);
+                                      if (item) skip(item, card);
+                                    }}
+                                    onCompleteAll={() => {
+                                      if (justDragged.current) return;
+                                      void runAll(
+                                        routine,
+                                        left.map((e) => e.item),
+                                        'completed',
+                                      );
+                                    }}
+                                    onSkipAll={() => {
+                                      if (justDragged.current) return;
+                                      void runAll(
+                                        routine,
+                                        left.map((e) => e.item),
+                                        'skipped',
+                                      );
+                                    }}
+                                    onEdit={() => {
+                                      window.location.hash = hrefForRoutine(routine.id);
+                                    }}
+                                  />
+                                </Draggable>
+                              </MotionCard>
+                            </CardSlot>
+                          );
+                        }
+                        const { item, card } = group.value;
+                        if (!isOpen(group.value)) return null;
+                        return (
+                          <CardSlot key={card.id}>
+                            <MotionCard
+                              layoutId={`${prefix}-${card.id}`}
+                              className={styles.slotCard}
+                            >
+                              <Draggable id={dragId(item)}>
+                                <TodayCard
+                                  card={card}
+                                  kind={kindFor(card)}
+                                  categoryLabel={categoryName(card)}
+                                  onComplete={() => {
+                                    complete(item, card);
+                                  }}
+                                  onSkip={() => {
+                                    skip(item, card);
+                                  }}
+                                  onEdit={() => {
+                                    edit(card);
+                                  }}
+                                  onSkipTwice={
+                                    kindFor(card) === 'recurring'
+                                      ? () => {
+                                          openFolders(item, card);
+                                        }
+                                      : undefined
+                                  }
+                                  tag={kindFor(card) === 'oneTime' ? 'Also on Today' : undefined}
+                                  metrics={<CardMetricsStrip card={card} />}
+                                />
+                              </Draggable>
+                            </MotionCard>
+                          </CardSlot>
+                        );
+                      })}
+                    </CardSlotGrid>
+                  ) : (
+                    <p className={styles.allMarked}>All marked.</p>
+                  )}
+                  <CompletedPile
+                    cards={done.map((e) => e.card)}
+                    routines={routines}
+                    label={`Done ${heading}`}
+                    inline
+                    layoutPrefix={prefix}
+                  />
+                </section>
+              );
+            })}
+          </LayoutGroup>
+        </div>
         <div className={styles.footer}>
           <p className={styles.hint}>
             Anything you leave unmarked stays blank. Missed one-time cards stay on Today.
