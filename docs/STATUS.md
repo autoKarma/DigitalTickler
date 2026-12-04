@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 5 — Daily cards and routines
 - **Branch:** `phase-05-routines` (from `main` after the Phase 4 PR merged)
-- **State:** 5.1 done and pushed. No PR yet (opens after 5.3).
+- **State:** 5.1 and 5.2a done and pushed. No PR yet (opens after 5.3).
 
 ## Next up
-**Phase 5, Part 5.2 — Routine cards on Today**, on the existing `phase-05-routines` branch. Now also covers managing routines from a pencil on the routine card, with **+ Add item** (D-107); may split into 5.2a/5.2b.
+**Phase 5, Part 5.2b — Managing routines** (D-107), on the existing `phase-05-routines` branch: a pencil on the routine card opens a routine screen (rename, reorder, remove item, delete routine, **+ Add item**).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -55,7 +55,8 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 
 ### Phase 5 — Daily cards and routines
 - [x] 5.1 Building routines — 2026-12-04
-- [ ] 5.2 Routine cards on Today
+- [x] 5.2a Routine cards on Today — 2026-12-04
+- [ ] 5.2b Managing routines (split from 5.2; D-107)
 - [ ] 5.3 Routine metrics
 
 ### Phase 6 — Ideas and projects
@@ -92,6 +93,19 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-04 — Part 5.2a
+- **What:** on Today, a routine's daily cards show as **one pink routine card**: the routine's name in a title band, then a line per item still to do (a box and the title; tap either to mark it done, the faint ⏵⏵ at the end to skip it). The title's **left half completes everything**, the **right half skips the rest**; holding the title picks the card up, and dropping it on a folder also skips the rest. Done and skipped items go to the piles one by one, with Undo (one Undo for complete-all / skip-the-rest). The card is **1, 2 or 3 slots tall**, the fewest that show every item, and shrinks as items are done; beyond three slots the list scrolls, with a fade. Once everything is done it leaves one gap. **Settings → Today → Text size on routine cards** (Small / Medium / Large) (D-108).
+- **Where:**
+  - `@domain/advance/routineTable.ts`: `tableEntries` (gathers a routine's slots into one entry, placed among the daily cards by the routine's `createdAt`; a gap once nothing is left and an item left a gap), `routineCapacity`, `routineSpan`. `compareTableOrder` / `TableOrder` exported from `today.ts`.
+  - Settings: `routineTextSize` (`ROUTINE_TEXT_SIZES`). **Schema v4** adds it (medium). `SCHEMA_VERSION` is 4.
+  - Store: `completeAllOnTable`, `skipAllOnTable`, `undoAllOnTable` (each item goes through `completeOnTable` / `skipOnTable`, so piles, gaps, metrics records and Put back work per item). `todayView(…, routines)` adds `entries`; `hasGaps` comes from entries (a ticked item leaves no gap while the routine has items).
+  - UI: `src/features/today/RoutineCard.tsx` (+ CSS), `routineCardSize.ts` (line heights 26/32/40 px, title band 34 px). `TodayPage` renders `view.entries`; routine drag ids are `routine|<id>`. `MotionCard` gained `layoutMode="position"` so a resizing routine card doesn't squash its text.
+  - The bottom fifth of the routine card is kept empty for 5.3's metrics.
+- **Not covered here:** catch-up still lists a routine's items one by one; the Finished today sheet and piles show items one by one (the pink-on-white routine stack is 5.3). The pencil on the routine card comes in 5.2b.
+- **Tests:** 12 domain (`routineTable.test.ts`), settings and v4 migration, 4 store (`routines.test.ts`), 8 component (`RoutineCard.test.tsx`), 1 Settings, `e2e/routineCards.spec.ts` (3 tests on phone and desktop, stable over 2 repeats). 1007 unit/component tests, line coverage 97.8%; all 110 E2E pass. Screenshots: `today-routine`, `today-routine-ticked`, `today-routine-large`.
+- **Watch:** with Large text on a phone (2 columns, ~155 px cards), longer item names are cut off with "…". Small fits more. Worth a look on a real phone.
+- **Watch:** the capacity uses a 12 px slot gap (the phone gap); wide screens use 16 px, so a three-slot card there is a few px roomier than counted. Harmless.
 
 ### 2026-12-04 — Part 5.1
 - **What:** a daily card in the editor gets a **Routines** rail where other types have the tab rail (D-105): a little pink card per routine ("Morning, 2 cards", with the cards peeking out underneath) and a dashed **+ New routine**. Dropping the card on a routine, or tapping it, files the card there at once ("Added to “Morning”", with Edit). + New routine opens a name field (Enter or Add files the card; Escape or Cancel keeps it). Without a title: "Give the card a title first." and nothing is filed. File still files a daily card on its own. With the pencil, the card's routine is outlined; another routine moves it, **Not in a routine** takes it out ("Taken out of “Morning”").

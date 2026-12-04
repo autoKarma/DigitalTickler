@@ -324,6 +324,7 @@ export default function TodayPage() {
                       <CardSlot key={routine.id} span={span}>
                         <MotionCard
                           layoutId={`today-routine-${routine.id}`}
+                          layoutMode="position"
                           className={styles.slotCard}
                         >
                           <Draggable id={`${ROUTINE_DRAG}${routine.id}`}>
