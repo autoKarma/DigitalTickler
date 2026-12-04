@@ -29,11 +29,13 @@ export interface MetricsStripProps {
   completeColor?: string | null | undefined;
   /** Null or unset = the theme's light gray. */
   skipColor?: string | null | undefined;
+  /** "12/15" (the default) or "80%" (part 4.3). */
+  display?: 'ratio' | 'percent' | undefined;
 }
 
 /**
  * The metrics strip in a card's bottom fifth (WL 7.5; D-093): up to two rows of squares,
- * the latest last, with completed over tracked beside them; or "Skipped 2×" on a one-time
+ * the latest last, with completed over tracked (or a percentage) beside them; or "Skipped 2×" on a one-time
  * card that has been skipped (nothing before that).
  */
 export function MetricsStrip({
@@ -41,6 +43,7 @@ export function MetricsStrip({
   periodLabel,
   completeColor,
   skipColor,
+  display = 'ratio',
 }: MetricsStripProps) {
   const colors = {
     ...(completeColor ? { '--strip-complete': completeColor } : {}),
@@ -74,10 +77,17 @@ export function MetricsStrip({
     <div className={styles.strip} style={colors} role="img" aria-label={label} data-metrics="grid">
       <Squares cells={metrics.cells} />
       <span className={styles.count} aria-hidden="true">
-        {metrics.tracked === 0 ? '–' : `${String(metrics.completed)}/${String(metrics.tracked)}`}
+        {numbers(metrics, display)}
       </span>
     </div>
   );
+}
+
+function numbers({ completed, tracked }: StripGrid, display: 'ratio' | 'percent'): string {
+  if (tracked === 0) return '–';
+  return display === 'percent'
+    ? `${String(Math.round((completed * 100) / tracked))}%`
+    : `${String(completed)}/${String(tracked)}`;
 }
 
 /** The squares that fit in two rows; re-measured when the card changes size. */

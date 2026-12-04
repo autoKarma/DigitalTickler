@@ -584,9 +584,10 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       },
 
       async updateSettings(changes) {
+        // Shown at once, so a checkbox or a color doesn't lag behind the write.
         const settings: Settings = { ...get().settings, ...changes };
-        await (await repositories()).settings.save(settings);
         set({ settings });
+        await (await repositories()).settings.save(settings);
       },
 
       async restoreCard({ card, records }) {

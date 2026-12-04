@@ -38,3 +38,25 @@ export const defaultTabColors: Record<TabColorId, string> = {
 // Neutrals live in their own file so the Vite config can load them (via pwa-config)
 // without pulling in the domain model.
 export { neutrals, type NeutralId } from './neutrals';
+
+/**
+ * Preset colors for metrics squares (part 4.3), offered beside "Default" and a custom color.
+ * Soft, so the strip stays quiet (WL 7.5). The names are for screen readers.
+ */
+export const metricsCompletePresets: readonly { name: string; color: string }[] = [
+  { name: 'Rose', color: '#e6a3b5' },
+  { name: 'Sky', color: '#93b6dc' },
+  { name: 'Sage', color: '#9cc49a' },
+  { name: 'Lavender', color: '#b8a5dc' },
+  { name: 'Apricot', color: '#edb88b' },
+  { name: 'Teal', color: '#8bc2bc' },
+];
+
+export const metricsSkipPresets: readonly { name: string; color: string }[] = [
+  { name: 'Warm gray', color: '#d3cbca' },
+  { name: 'Cool gray', color: '#c6ccd2' },
+  { name: 'Stone', color: '#d4d1c8' },
+  { name: 'Silver', color: '#cdcdcd' },
+  { name: 'Sand', color: '#dfd6c4' },
+  { name: 'Mist', color: '#d6dde3' },
+];

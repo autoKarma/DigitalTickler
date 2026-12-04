@@ -38,6 +38,19 @@ describe('MetricsStrip', () => {
     expect(screen.getByRole('img', { name: '0 done, 0 skipped' })).toBeInTheDocument();
   });
 
+  it('shows a whole percentage when asked', () => {
+    render(
+      <MetricsStrip metrics={grid(['completed', 'completed', 'skipped'])} display="percent" />,
+    );
+    expect(screen.getByText('67%')).toBeInTheDocument();
+    expect(screen.queryByText('2/3')).not.toBeInTheDocument();
+  });
+
+  it('shows a dash as a percentage too until a day is marked', () => {
+    render(<MetricsStrip metrics={grid(['today'])} display="percent" />);
+    expect(screen.getByText('–')).toBeInTheDocument();
+  });
+
   it("uses the settings' colors when set", () => {
     render(
       <MetricsStrip metrics={grid(['completed'])} completeColor="#aa0000" skipColor="#cccccc" />,
