@@ -127,12 +127,29 @@ test('the project card lists its subtasks: the box ticks one, the text opens it 
   const scrolls = await list.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
   expect(scrolls).toBe(false);
 
+  // Reduced motion before ticking, so the screenshot shows where the line ends up, not
+  // the line halfway through its slide.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await list.getByRole('checkbox', { name: 'Done: Pick tiles' }).click();
   await expect(list.getByRole('checkbox', { name: 'Done: Pick tiles' })).toBeChecked();
-  // The ticked line moves below the open ones (D-120).
+  // The ticked line moves below the open ones (D-120)…
   await expect(list.getByRole('listitem').last()).toHaveText('Pick tiles');
   await expect(list.getByRole('listitem').first()).toHaveText('Call plumber');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // …and settles there: each line sits fully below the one before it.
+  await expect
+    .poll(() =>
+      list
+        .getByRole('listitem')
+        .evaluateAll((items) =>
+          items.every(
+            (item, i) =>
+              i === 0 ||
+              item.getBoundingClientRect().top >=
+                (items[i - 1]?.getBoundingClientRect().bottom ?? 0) - 0.5,
+          ),
+        ),
+    )
+    .toBe(true);
   await captureScreen(page, testInfo, 'today-project-card');
 
   await list.getByRole('button', { name: 'Open “Call plumber”' }).click();
