@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 6 — Ideas and projects
 - **Branch:** `phase-06-ideas-projects` (from `main` after the Phase 5 PR #6 merged)
-- **State:** 6.1 done.
+- **State:** 6.1 and 6.2a done.
 
 ## Next up
-**Phase 6, Part 6.2 — Project cards and live subtask cards**, on the existing `phase-06-ideas-projects` branch.
+**Phase 6, Part 6.2b — Project card face** (the routine-style checklist on the green card), on the existing `phase-06-ideas-projects` branch.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -62,9 +62,11 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 
 ### Phase 6 — Ideas and projects
 - [x] 6.1 Idea cards — 2026-12-04 (D-112–D-115)
-- [ ] 6.2 Project cards and live subtask cards
-- [ ] 6.3 Subtask management
-- [ ] 6.4 Project completion
+- [x] 6.2a Project subtasks behind the scenes — 2026-12-04 (reshaped and split, D-117, D-118)
+- [ ] 6.2b Project card face
+- [ ] 6.3 Scheduling subtasks
+- [ ] 6.4 Opening folders from the card box (moved from 7.1, D-117)
+- [ ] 6.5 Project completion
 
 ### Phase 7 — Card box, management and settings
 - [ ] 7.1 Card box view
@@ -94,6 +96,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-04 — Part 6.2a
+- The user reshaped projects (D-117): no mini cards; the green card's checklist is the subtask list; each line is backed by a one-time card that travels with the project until scheduled; ticks stay in step both ways; Phase 6 is re-cut (6.2a, 6.2b, 6.3, 6.4 opening folders, moved from 7.1, 6.5 completion). Follow-up tasks logged as a future wish (D-116).
+- Built (D-118): `@domain/advance/subtasks.ts`; `cards.change` in the data layer; the store syncs subtasks on every save/file/edit and lets a project follow its subtask cards (done, renamed, deleted, Undo); editor line ends (abbreviation + Open) and "Part of …"; the project tag on subtask cards on Today and in catch-up; `useHash` keys card pages by address.
+- Tests: domain (`subtasks.test.ts`, 100% lines), data (`cards.change`), store (`state/subtasks.test.ts`), RTL (`EditCardPage.subtasks.test.tsx`, Today tag), E2E (`e2e/projects.spec.ts`; screenshots `project-editor-subtasks`, `today-subtask-card`).
+- Until 6.4, a project can only be reopened if it's on Today, from a scheduled subtask's tag, or via its "Part of" link. The E2E tests file the project for today for that reason.
+- Next: 6.2b, the routine-style project card face (box ticks, text opens the subtask's card).
 
 ### 2026-12-04 — Part 6.1
 - Most of 6.1 already existed (D-113). New: on Today, the right half of an idea or project card opens the folder menu to **move** it (no skip, "Moved … → …" toast); the corner pencil is the only way to edit (D-112). `TodayCard` uses `data-half="move"` with the ↷ mark; `TodayPage.skip` opens the menu for one-time, idea and project cards.
