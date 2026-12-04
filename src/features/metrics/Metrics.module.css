@@ -1,0 +1,92 @@
+/* The strip in the editor is a button that opens the card's metrics settings (D-096). */
+.stripButton {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.stripButton[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--swatch-edge) 25%, transparent);
+}
+
+.fallback {
+  font-size: clamp(0.625rem, 3cqw, 0.8125rem);
+  opacity: 0.7;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* Read by screen readers only. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The card's metrics settings, under the card (like the date and repeat panels). */
+.panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+}
+
+.select {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}

@@ -84,6 +84,7 @@ describe('CardMetricsStrip (WL 7.5)', () => {
           resetInterval: 'auto',
           completeColor: '#aa0000',
           skipColor: '#bbbbbb',
+          display: 'ratio',
         },
       },
     );
@@ -95,6 +96,41 @@ describe('CardMetricsStrip (WL 7.5)', () => {
     const strip = await screen.findByRole('img');
     expect(strip.style.getPropertyValue('--strip-complete')).toBe('#112233');
     expect(strip.style.getPropertyValue('--strip-skip')).toBe('#bbbbbb');
+  });
+
+  it('shows a percentage when Settings asks, unless the card says ratio (part 4.3)', async () => {
+    const records = [rec('c0', '2026-12-01', 'completed'), rec('c0', '2026-12-02', 'skipped')];
+    const percent = {
+      metrics: {
+        enabled: true,
+        resetInterval: 'auto' as const,
+        completeColor: null,
+        skipColor: null,
+        display: 'percent' as const,
+      },
+    };
+    const { store, card } = await setup({}, records, percent);
+    const ratio: Card = { ...card, id: 'c1', metrics: { display: 'ratio' } };
+    await store.getState().loadMetrics([card.id]);
+    render(
+      <StoreProvider store={store}>
+        <CardMetricsStrip card={card} />
+      </StoreProvider>,
+    );
+    expect(await screen.findByText('50%')).toBeInTheDocument();
+    // The same records under a card that overrides the display.
+    store.setState({
+      metricsRecords: {
+        ...store.getState().metricsRecords,
+        c1: { from: null, records: records.map((r) => ({ ...r, cardId: 'c1' })) },
+      },
+    });
+    render(
+      <StoreProvider store={store}>
+        <CardMetricsStrip card={ratio} />
+      </StoreProvider>,
+    );
+    expect(await screen.findByText('1/2')).toBeInTheDocument();
   });
 
   it('shows nothing for an idea, or with metrics turned off', async () => {

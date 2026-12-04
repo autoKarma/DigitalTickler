@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { StoreProvider } from '@state/index';
@@ -38,5 +38,82 @@ describe('SettingsPage', () => {
       'href',
       '#/styleguide',
     );
+  });
+
+  describe('Metrics (part 4.3)', () => {
+    async function open() {
+      const { store, repos } = await testStore({ firstRunDone: true });
+      await store.getState().load();
+      render(
+        <StoreProvider store={store}>
+          <SettingsPage />
+        </StoreProvider>,
+      );
+      const section = screen.getByRole('region', { name: 'Metrics' });
+      const saved = async () => (await repos.settings.get()).metrics;
+      return { store, section, saved };
+    }
+
+    it('shows the defaults: shown, auto, ratio, default colors', async () => {
+      const { section } = await open();
+      expect(
+        within(section).getByRole('checkbox', { name: /Show metrics on cards/ }),
+      ).toBeChecked();
+      expect(
+        within(section).getByRole('combobox', { name: 'Start counting again' }),
+      ).toHaveDisplayValue('Auto (by how often it’s due)');
+      expect(
+        within(section).getByRole('combobox', { name: 'Show the numbers as' }),
+      ).toHaveDisplayValue('Ratio (12/15)');
+      for (const name of ['Done squares', 'Skipped squares']) {
+        const group = within(section).getByRole('group', { name });
+        expect(within(group).getByRole('radio', { name: 'Default' })).toBeChecked();
+        expect(within(group).queryByRole('radio', { name: 'As in Settings' })).toBeNull();
+      }
+    });
+
+    it('hides metrics everywhere, and the other choices with them', async () => {
+      const { section, saved } = await open();
+      await userEvent.click(within(section).getByRole('checkbox', { name: /Show metrics/ }));
+      await waitFor(async () => {
+        expect((await saved()).enabled).toBe(false);
+      });
+      expect(within(section).queryByRole('combobox', { name: 'Start counting again' })).toBeNull();
+    });
+
+    it('saves the reset interval and the percentage at once', async () => {
+      const { section, saved } = await open();
+      await userEvent.selectOptions(
+        within(section).getByRole('combobox', { name: 'Start counting again' }),
+        'Every year',
+      );
+      await userEvent.selectOptions(
+        within(section).getByRole('combobox', { name: 'Show the numbers as' }),
+        'Percentage (80%)',
+      );
+      await waitFor(async () => {
+        expect(await saved()).toMatchObject({ resetInterval: 'year', display: 'percent' });
+      });
+    });
+
+    it('saves a preset, a custom and the default color', async () => {
+      const { section, saved, store } = await open();
+      const done = within(section).getByRole('group', { name: 'Done squares' });
+      const skipped = within(section).getByRole('group', { name: 'Skipped squares' });
+      await userEvent.click(within(done).getByRole('radio', { name: 'Rose' }));
+      await waitFor(() => {
+        expect(store.getState().settings.metrics.completeColor).toBe('#e6a3b5');
+      });
+      fireEvent.change(within(skipped).getByLabelText('Custom color'), {
+        target: { value: '#778899' },
+      });
+      await waitFor(async () => {
+        expect(await saved()).toMatchObject({ completeColor: '#e6a3b5', skipColor: '#778899' });
+      });
+      await userEvent.click(within(done).getByRole('radio', { name: 'Default' }));
+      await waitFor(async () => {
+        expect((await saved()).completeColor).toBeNull();
+      });
+    });
   });
 });

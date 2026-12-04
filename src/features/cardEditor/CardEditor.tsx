@@ -59,6 +59,8 @@ export interface CardEditorProps {
   onDelete: () => void;
   /** The metrics strip of a finished card, for the bottom fifth (WL 7.5). */
   metrics?: ReactNode;
+  /** The card's metrics settings, under the card when open (D-096). */
+  metricsPanel?: ReactNode;
 }
 
 /** The card, as something to pick up and drop on a tab. */
@@ -101,6 +103,7 @@ export function CardEditor({
   onFileIn,
   onDelete,
   metrics,
+  metricsPanel,
 }: CardEditorProps) {
   const keyboard = useKeyboardInset();
   // Toasts ("Filed …") sit above the File bar, so they never cover File (D-082).
@@ -279,6 +282,7 @@ export function CardEditor({
         </div>
 
         <div className={styles.filing}>
+          {metricsPanel}
           {filable && (
             <DatePicker
               kind={kind}
