@@ -19,6 +19,12 @@ async function draftCard(
   return card;
 }
 
+function cardIn(store: Awaited<ReturnType<typeof ready>>['store'], id: string): Card {
+  const card = store.getState().cards.find((c) => c.id === id);
+  if (!card) throw new Error(`No card ${id}`);
+  return card;
+}
+
 describe('routines in the store', () => {
   it('loads the routines with everything else', async () => {
     const { store, repos } = await testStore({ firstRunDone: true });
@@ -65,7 +71,7 @@ describe('routines in the store', () => {
     await store.getState().fileDraftInRoutine(a, { newName: 'Morning' });
     await store.getState().fileDraftInRoutine(b, { newName: 'Evening' });
     const [morning, evening] = store.getState().routines;
-    const stored = () => store.getState().cards.find((c) => c.id === a.id) as Card;
+    const stored = () => cardIn(store, a.id);
 
     const moved = await store
       .getState()
@@ -88,7 +94,7 @@ describe('routines in the store', () => {
     const { store } = await ready();
     const a = await draftCard(store, 'Stretch');
     await store.getState().fileDraftInRoutine(a, { newName: 'Morning' });
-    const card = store.getState().cards.find((c) => c.id === a.id) as Card;
+    const card = cardIn(store, a.id);
     await store.getState().saveEdits({ ...card, title: 'Stretch more' });
     expect(store.getState().routines[0]?.cardIds).toEqual([a.id]);
     expect(store.getState().cards.find((c) => c.id === a.id)?.routineId).toBe(card.routineId);
@@ -100,7 +106,7 @@ describe('routines in the store', () => {
     const b = await draftCard(store, 'Floss');
     await store.getState().fileDraftInRoutine(a, { newName: 'Morning' });
     await store.getState().fileDraftInRoutine(b, { newName: 'Morning' });
-    const card = store.getState().cards.find((c) => c.id === a.id) as Card;
+    const card = cardIn(store, a.id);
     const today = store.getState().today;
     await store.getState().saveEdits({
       ...card,
