@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCompletion, createRoutine, localDate, type Card } from '@domain/model';
 import { testCtx } from '../test/db';
 import { testStore } from '../test/store';
+import { todayView } from './selectors';
 
 async function ready() {
   const setup = await testStore({ firstRunDone: true });
@@ -177,5 +178,76 @@ describe('routines in the store', () => {
     expect(deleted.routine).toBeUndefined();
     await store.getState().restoreCard(deleted);
     expect((await repos.cards.get(a.id))?.routineId).toBeNull();
+  });
+});
+
+describe('routine cards on the Today table (part 5.2a)', () => {
+  async function morning() {
+    const setup = await ready();
+    const { store } = setup;
+    const cards = [
+      await draftCard(store, 'Make bed'),
+      await draftCard(store, 'Stretch'),
+      await draftCard(store, 'Vitamins'),
+    ];
+    for (const card of cards) {
+      await store.getState().fileDraftInRoutine(card, { newName: 'Morning' });
+    }
+    return { ...setup, ids: cards.map((c) => c.id) };
+  }
+
+  const view = (store: Awaited<ReturnType<typeof ready>>['store']) => {
+    const s = store.getState();
+    return todayView(
+      s.settings,
+      s.categories,
+      s.cards,
+      s.todayRecords,
+      s.table,
+      s.today,
+      s.routines,
+    );
+  };
+
+  it('completes every item in turn, leaving one gap for the routine; Undo reverses all', async () => {
+    const { store, repos, ids } = await morning();
+    const outcomes = await store.getState().completeAllOnTable(ids);
+    expect(outcomes).toHaveLength(3);
+    expect(store.getState().table.done).toEqual(ids);
+    expect(view(store).entries).toMatchObject([{ kind: 'routine', items: [], gap: true }]);
+    expect(view(store).hasGaps).toBe(true);
+    expect(await repos.completions.onDate(store.getState().today)).toHaveLength(3);
+
+    await store.getState().undoAllOnTable(outcomes);
+    expect(store.getState().table.done).toEqual([]);
+    expect(await repos.completions.onDate(store.getState().today)).toHaveLength(0);
+    expect(view(store).entries).toMatchObject([{ kind: 'routine', gap: false }]);
+  });
+
+  it('skips the rest; the routine leaves no gap', async () => {
+    const { store, ids } = await morning();
+    await store.getState().completeOnTable(ids[0] ?? '');
+    const outcomes = await store.getState().skipAllOnTable(ids.slice(1));
+    expect(outcomes.map((o) => o.completed)).toEqual([false, false]);
+    expect(store.getState().table.skipped).toEqual(ids.slice(1));
+    // One done item left a gap, so the routine still holds its slot.
+    expect(view(store).entries).toMatchObject([{ kind: 'routine', items: [], gap: true }]);
+  });
+
+  it('a ticked item leaves no gap while the routine has items to do', async () => {
+    const { store, ids } = await morning();
+    await store.getState().completeOnTable(ids[1] ?? '');
+    const [entry] = view(store).entries;
+    expect(entry?.kind === 'routine' && entry.items.map((c) => c.title)).toEqual([
+      'Make bed',
+      'Vitamins',
+    ]);
+    expect(view(store).hasGaps).toBe(false);
+  });
+
+  it('ignores cards no longer on the table', async () => {
+    const { store } = await morning();
+    expect(await store.getState().completeAllOnTable(['nope'])).toEqual([]);
+    expect(await store.getState().skipAllOnTable(['nope'])).toEqual([]);
   });
 });
