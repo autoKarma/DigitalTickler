@@ -11,14 +11,7 @@ import { useTheme } from '@ui/theme/useTheme';
 import { ToastRegion, Toast } from '@ui/Toast/Toast';
 import { BUILT_IN_CATEGORY_IDS, neutrals, TAB_COLOR_IDS } from '@ui/tokens/palette';
 import { fontFamily, fontSize, shadow, space } from '@ui/tokens/tokens';
-import {
-  CATEGORY_LABELS,
-  SAMPLE_BOX,
-  SAMPLE_TABS,
-  sampleDays,
-  TAB_LABELS,
-  THIS_WEEK,
-} from './demoData';
+import { CATEGORY_LABELS, SAMPLE_BOX, SAMPLE_TABS, sampleDays, TAB_LABELS } from './demoData';
 import { MotionDemo } from './MotionDemo';
 import { SampleMetrics, SampleSkipCount } from './SampleMetrics';
 import styles from './StyleguidePage.module.css';
@@ -89,7 +82,7 @@ export default function StyleguidePage() {
             />
             Handwritten card text
           </label>
-          <a className={styles.back} href={hrefFor('home')}>
+          <a className={styles.back} href={hrefFor('settings')}>
             Back to the app
           </a>
         </div>
@@ -327,14 +320,6 @@ export default function StyleguidePage() {
           <MiniCard categoryId="recurring" title="Big mini" width={120} />
         </div>
         <div className={styles.boxes}>
-          <figure>
-            <MiniCardBox label="This week" sections={[{ ...THIS_WEEK, cards: [] }]} />
-            <figcaption>This week, empty</figcaption>
-          </figure>
-          <figure>
-            <MiniCardBox label="This week" sections={[THIS_WEEK]} />
-            <figcaption>This week, a few cards</figcaption>
-          </figure>
           <figure>
             <MiniCardBox label="Card box" sections={SAMPLE_BOX} />
             <figcaption>Card box icon</figcaption>

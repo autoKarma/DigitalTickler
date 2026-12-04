@@ -1,34 +1,120 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import { fixedClock } from '@domain/clock';
+import { createCard, localDate, sequentialIds } from '@domain/model';
+import { createAppStore } from '@state/appStore';
 import { App } from '@app/App';
+import { testCtx } from '../test/db';
+import { testStore } from '../test/store';
 
-describe('App', () => {
-  it('shows the app name as the main heading', () => {
-    render(<App />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Digital Tickler' })).toBeVisible();
+afterEach(() => {
+  window.location.hash = '';
+});
+
+async function openApp(settings = {}) {
+  const setup = await testStore(settings);
+  render(<App store={setup.store} />);
+  return setup;
+}
+
+describe('App first run', () => {
+  it('shows a loading message, then the layout chooser on the first start', async () => {
+    await openApp();
+    expect(screen.getByRole('status')).toHaveTextContent('Opening your card box');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Welcome to Digital Tickler' }),
+    ).toBeVisible();
   });
 
-  it('renders inside a main landmark', () => {
-    render(<App />);
-    expect(screen.getByRole('main')).toBeInTheDocument();
+  it('opens Today after the layout is chosen, and remembers the choice', async () => {
+    const { repos } = await openApp();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+    expect(screen.getByText('Thursday, December 3')).toBeVisible();
+    expect(await repos.settings.get()).toMatchObject({ firstRunDone: true, mode: 'daysSeasons' });
+  });
+
+  it('goes straight to Today once the first run is done', async () => {
+    await openApp({ firstRunDone: true });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+    expect(screen.queryByText('Welcome to Digital Tickler')).not.toBeInTheDocument();
+  });
+
+  it('says so when the cards cannot be opened', async () => {
+    const store = createAppStore({
+      clock: fixedClock('2026-12-03T12:00:00'),
+      newId: sequentialIds('s'),
+      connect: () => Promise.reject(new Error('IndexedDB is blocked')),
+    });
+    render(<App store={store} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('couldn’t be opened');
+    expect(screen.getByText('IndexedDB is blocked')).toBeVisible();
   });
 });
 
-describe('App routes', () => {
-  it('links to the style guide and opens it from the hash route', async () => {
-    window.location.hash = '#/styleguide';
-    render(<App />);
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Style guide' }, { timeout: 5000 }),
-    ).toBeVisible();
-    window.location.hash = '';
+describe('App shell', () => {
+  it('shows the card box at the top left with the real card count', async () => {
+    const { repos } = await testStore({ firstRunDone: true });
+    const ctx = testCtx();
+    await repos.cards.saveMany([
+      createCard(
+        { categoryId: 'oneTime', title: 'A', status: 'active', dueDate: localDate('2026-12-03') },
+        ctx,
+      ),
+      createCard({ categoryId: 'idea', title: 'B', status: 'active', tabId: 'someday' }, ctx),
+      createCard({ categoryId: 'oneTime', title: 'Draft' }, ctx),
+    ]);
+    const store = createAppStore({
+      clock: fixedClock('2026-12-03T12:00:00'),
+      newId: sequentialIds('s'),
+      connect: () => Promise.resolve(repos),
+    });
+    render(<App store={store} />);
+    const banner = await screen.findByRole('banner');
+    expect(within(banner).getByRole('button', { name: 'Card box, 2 cards' })).toBeVisible();
   });
 
-  it('shows a link to the style guide on the home screen', () => {
-    render(<App />);
+  it('moves between the screens from the top bar', async () => {
+    await openApp({ firstRunDone: true });
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('link', { name: 'Today' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    await userEvent.click(within(nav).getByRole('link', { name: 'Cards' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cards' })).toBeVisible();
+    expect(within(nav).getByRole('link', { name: 'Cards' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    await userEvent.click(within(nav).getByRole('link', { name: 'Settings' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Style guide' })).toHaveAttribute(
       'href',
       '#/styleguide',
     );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Card box, empty' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Card box' })).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Your card box, empty' })).toBeVisible();
+  });
+
+  it('opens a new card from the top bar', async () => {
+    await openApp({ firstRunDone: true });
+    await userEvent.click(await screen.findByRole('link', { name: 'New card' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'New card' })).toBeVisible();
+    expect(await screen.findByRole('textbox', { name: 'Title' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'New card' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('opens the style guide from its hash route, even before the first run', async () => {
+    window.location.hash = '#/styleguide';
+    await openApp();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Style guide' }, { timeout: 5000 }),
+    ).toBeVisible();
   });
 });

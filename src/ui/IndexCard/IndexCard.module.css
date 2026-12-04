@@ -10,6 +10,17 @@
   box-shadow: var(--shadow-card);
   overflow: hidden;
   font-family: var(--font-card);
+  /* The card takes on its new type's color gently (WL 7.6). */
+  transition:
+    background-color var(--duration-base) ease,
+    border-color var(--duration-base) ease,
+    color var(--duration-base) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
 }
 
 .card::before {
@@ -76,6 +87,8 @@
 
 .edit {
   position: absolute;
+  /* Above an overlay (the Today view's tap halves). */
+  z-index: 2;
   top: 2cqw;
   right: 2cqw;
   display: grid;
@@ -117,6 +130,13 @@
   overflow: hidden;
 }
 
+.titleField {
+  margin-top: auto;
+  padding: 1cqw 4cqw 1.5cqw;
+  font-size: clamp(1rem, 6.5cqw, 2.25rem);
+  line-height: 1.15;
+}
+
 .notes {
   grid-row: 2;
   padding: 1cqw 6cqw;
@@ -125,10 +145,21 @@
   overflow: hidden;
 }
 
+.scroll {
+  overflow-y: auto;
+}
+
 .metrics {
   grid-row: 3;
   display: flex;
   align-items: center;
   padding: 0 4cqw;
   font-family: var(--font-sans);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
 }

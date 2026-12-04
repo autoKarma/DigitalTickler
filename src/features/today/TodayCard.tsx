@@ -1,0 +1,117 @@
+import { useEffect, useRef } from 'react';
+import type { Card, CardKind } from '@domain/model';
+import { CheckIcon, PencilIcon, SkipIcon } from '@ui/icons/icons';
+import { IndexCard } from '@ui/IndexCard/IndexCard';
+import styles from './Today.module.css';
+
+export interface TodayCardProps {
+  card: Card;
+  kind: CardKind;
+  categoryLabel: string;
+  /** Left half (WL 8.4). */
+  onComplete: () => void;
+  /** Right half: skip; ideas and projects open instead (D-081). */
+  onSkip: () => void;
+  /** The pencil, and the right half of idea and project cards. */
+  onEdit: () => void;
+  /**
+   * A second tap on the Skip half (recurring cards: a one-off date, WL 8.7). When set, a
+   * single tap waits a moment to see whether a second one follows before it skips.
+   */
+  onSkipTwice?: (() => void) | undefined;
+  /**
+   * A small tag on the card: "Due Tue, Dec 1" for an overdue one-time card on Today, "Also
+   * on Today" for the same card in catch-up (D-084, D-086).
+   */
+  tag?: string | undefined;
+  disabled?: boolean;
+}
+
+/** Two taps on the Skip half within this long count as a double tap. */
+export const DOUBLE_TAP_MS = 300;
+
+/** Ideas and projects have no metrics, so they can't be skipped. */
+const opensInstead = (kind: CardKind) => kind === 'idea' || kind === 'project';
+
+/**
+ * A card on the Today table: tap the left half to complete it, the right half to skip it
+ * (WL 8.4). Faint corner marks show which half is which; a pressed half is tinted. Holding
+ * either half picks the card up, to drag it to a folder (D-083). Double-tapping the Skip
+ * half of a recurring card moves just this occurrence to a folder or date (WL 8.7).
+ */
+export function TodayCard({
+  card,
+  kind,
+  categoryLabel,
+  onComplete,
+  onSkip,
+  onEdit,
+  onSkipTwice,
+  tag,
+  disabled = false,
+}: TodayCardProps) {
+  const opens = opensInstead(kind);
+  const pending = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (pending.current !== null) window.clearTimeout(pending.current);
+    },
+    [],
+  );
+  const skipTap = () => {
+    if (!onSkipTwice) {
+      onSkip();
+      return;
+    }
+    if (pending.current !== null) {
+      window.clearTimeout(pending.current);
+      pending.current = null;
+      onSkipTwice();
+      return;
+    }
+    pending.current = window.setTimeout(() => {
+      pending.current = null;
+      onSkip();
+    }, DOUBLE_TAP_MS);
+  };
+  return (
+    <IndexCard
+      categoryId={card.categoryId}
+      categoryLabel={categoryLabel}
+      title={card.title}
+      onEdit={onEdit}
+      overlay={
+        <>
+          <button
+            type="button"
+            className={styles.half}
+            data-half="done"
+            data-drag-handle
+            aria-label={`Done: ${card.title}`}
+            disabled={disabled}
+            onClick={onComplete}
+          >
+            <CheckIcon size="1.1em" className={styles.hint} />
+          </button>
+          <button
+            type="button"
+            className={styles.half}
+            data-half={opens ? 'open' : 'skip'}
+            data-drag-handle
+            aria-label={`${opens ? 'Open' : 'Skip'}: ${card.title}`}
+            disabled={disabled}
+            onClick={opens ? onEdit : skipTap}
+          >
+            {opens ? (
+              <PencilIcon size="1.1em" className={styles.hint} />
+            ) : (
+              <SkipIcon size="1.1em" className={styles.hint} />
+            )}
+          </button>
+        </>
+      }
+    >
+      {tag !== undefined && <p className={styles.tag}>{tag}</p>}
+    </IndexCard>
+  );
+}

@@ -1,0 +1,61 @@
+import { useMemo } from 'react';
+import { boxSections, useAppStore } from '@state/index';
+import { PlusIcon } from '@ui/icons/icons';
+import { MiniCardBox } from '@ui/MiniCardBox/MiniCardBox';
+import { hrefFor, navigate, type Route } from '../router';
+import styles from './TopBar.module.css';
+
+const NAV: { route: Exclude<Route, 'card'>; label: string }[] = [
+  { route: 'today', label: 'Today' },
+  { route: 'cards', label: 'Cards' },
+  { route: 'settings', label: 'Settings' },
+];
+
+/**
+ * The bar across the top of every screen: the mini card box at the top left (WL 8.1),
+ * showing the user's own tab dividers and cards, "+ New card", and links to the other
+ * screens.
+ */
+export function TopBar({ route }: { route: Route }) {
+  const settings = useAppStore((s) => s.settings);
+  const categories = useAppStore((s) => s.categories);
+  const cards = useAppStore((s) => s.cards);
+  const today = useAppStore((s) => s.today);
+  const sections = useMemo(
+    () => boxSections(settings, categories, cards, today),
+    [settings, categories, cards, today],
+  );
+
+  return (
+    <header className={styles.bar}>
+      <MiniCardBox
+        label="Card box"
+        sections={sections}
+        width={56}
+        onSelect={() => {
+          navigate('box');
+        }}
+      />
+      <nav aria-label="Main" className={styles.nav}>
+        <a
+          href={hrefFor('new')}
+          className={styles.newCard}
+          aria-current={route === 'new' ? 'page' : undefined}
+        >
+          <PlusIcon size="1.1em" />
+          New card
+        </a>
+        {NAV.map((item) => (
+          <a
+            key={item.route}
+            href={hrefFor(item.route)}
+            className={styles.link}
+            aria-current={route === item.route ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+    </header>
+  );
+}

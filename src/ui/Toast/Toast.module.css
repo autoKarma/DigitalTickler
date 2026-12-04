@@ -50,7 +50,8 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  /* --toast-bottom keeps toasts clear of a bar at the bottom of the screen (useToastLift). */
+  bottom: var(--toast-bottom, max(var(--space-4), env(safe-area-inset-bottom)));
   display: flex;
   justify-content: center;
   padding: 0 var(--space-4);

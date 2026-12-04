@@ -1,0 +1,292 @@
+/* The Today view (part 3.4): the table of cards, the pile and the reschedule panel. */
+
+.table {
+  /* Room for the pile of completed cards, which sits over the bottom left. */
+  padding-bottom: 96px;
+}
+
+.empty {
+  padding: var(--space-6) 0;
+  text-align: center;
+}
+
+.slotCard {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The two halves of a card (WL 8.4): left completes, right skips (or opens). */
+.half {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  padding: 3cqw 3.5cqw;
+  border: 0;
+  margin: 0;
+  background: transparent;
+  color: var(--swatch-ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+  transition: background-color var(--duration-fast) ease;
+}
+
+.half[data-half='done'] {
+  justify-content: flex-start;
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
+}
+
+.half[data-half='skip'],
+.half[data-half='open'] {
+  justify-content: flex-end;
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+}
+
+.hint {
+  opacity: 0.28;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.half:hover .hint,
+.half:focus-visible .hint {
+  opacity: 0.7;
+}
+
+.half:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+/* A pressed half is tinted: the card's own metric color for done, the skip gray for skip. */
+.half[data-half='done']:active {
+  background: color-mix(in srgb, var(--swatch-metric) 45%, transparent);
+}
+
+.half[data-half='skip']:active,
+.half[data-half='open']:active {
+  background: color-mix(in srgb, var(--color-skip) 70%, transparent);
+}
+
+.half:active .hint {
+  opacity: 0.9;
+}
+
+/* The pile of completed cards, bottom left (WL 8.5). */
+.pile {
+  position: fixed;
+  left: max(var(--space-3), env(safe-area-inset-left));
+  bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  pointer-events: none;
+  transition: bottom var(--duration-base) ease;
+}
+
+/* Clear of the toast at the bottom of the screen. */
+.pile[data-raised] {
+  bottom: calc(max(var(--space-3), env(safe-area-inset-bottom)) + 104px);
+}
+
+.pileStack {
+  position: relative;
+  width: calc(64px + 5 * 6px);
+  height: calc(64px / var(--card-aspect) + 5 * 4px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pileItem {
+  position: absolute;
+  left: calc(var(--pile-index) * 6px);
+  bottom: calc(var(--pile-index) * 4px);
+  rotate: calc((var(--pile-index) - 2) * 2deg);
+}
+
+/* In catch-up, each day keeps its own pile, at the end of its section (D-086). */
+.pile[data-inline] {
+  position: static;
+  margin-top: var(--space-3);
+}
+
+.pileCount {
+  margin: 0;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  box-shadow: var(--shadow-card);
+}
+
+/* A card that can be picked up: holding it on a touch screen must not select text. */
+.draggable {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.draggable[data-dragging] {
+  opacity: 0.35;
+}
+
+/* The folders sliding out from the right (D-083). */
+.menuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  background: rgb(46 42 48 / 0.3);
+}
+
+.menu {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  width: min(15rem, 62vw);
+  padding-right: env(safe-area-inset-right);
+  background: var(--color-surface);
+  border-left: 1px solid var(--color-line);
+  box-shadow: var(--shadow-card);
+}
+
+.menuBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-3)
+    max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+.menuBody:focus {
+  outline: none;
+}
+
+.menuTitle {
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.menuHint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+/* As many folders as fit (FolderMenu measures this); if even the minimum doesn't, it scrolls. */
+.menuList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.menuFooter {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dragOverlay {
+  cursor: grabbing;
+  transform: rotate(-3deg);
+  filter: drop-shadow(0 8px 14px rgb(60 45 30 / 0.25));
+}
+
+.dateRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.dateField {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+}
+
+.dateField input {
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .half,
+  .hint,
+  .pile {
+    transition: none;
+  }
+}
+
+/* Catch-up banner (part 3.5): unmarked past days, above the cards. */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-mini);
+}
+
+.bannerText {
+  font-size: var(--text-sm);
+}
+
+.bannerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.banner .bannerLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (pointer: coarse) {
+  .banner .bannerLink {
+    min-height: 44px;
+  }
+}
+
+/* "Due Tue, Dec 1" / "Also on Today" on a card (D-084, D-086). */
+.tag {
+  display: inline-block;
+  padding: 0.1em 0.5em;
+  border: 1px dashed currentcolor;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  margin-bottom: 1.5cqw;
+  font-size: max(10px, 3.6cqw);
+  opacity: 0.8;
+}

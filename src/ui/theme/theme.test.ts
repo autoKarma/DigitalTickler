@@ -74,6 +74,7 @@ describe('CSS variables', () => {
     const vars = themeCssVars(createTheme());
     expect(vars['--space-4']).toBe('16px');
     expect(vars['--color-table']).toBe(neutrals.table);
+    expect(vars['--color-table-past']).toBe(neutrals.tablePast);
     expect(vars['--color-ink-muted']).toBe(neutrals.inkMuted);
     expect(vars['--cat-one-time-paper']).toBe(defaultCategoryColors.oneTime);
     expect(vars['--cat-daily-metric']).toMatch(/^#[0-9a-f]{6}$/);

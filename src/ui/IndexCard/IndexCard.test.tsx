@@ -28,6 +28,30 @@ describe('IndexCard', () => {
     expect(within(card).getByText('12/14')).toBeVisible();
   });
 
+  it('can hold an editable title field, named by the title or "New card"', () => {
+    const { rerender } = render(
+      <IndexCard
+        categoryId="oneTime"
+        categoryLabel="One-time"
+        title=""
+        titleField={<input aria-label="Title" />}
+        scrollNotes
+      />,
+    );
+    expect(screen.getByRole('article', { name: 'New card' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Title' })).toBeVisible();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    rerender(
+      <IndexCard
+        categoryId="oneTime"
+        categoryLabel="One-time"
+        title=" Call mom "
+        titleField={<input aria-label="Title" />}
+      />,
+    );
+    expect(screen.getByRole('article', { name: 'Call mom' })).toBeVisible();
+  });
+
   it('leaves out the zone line when there is no zone', () => {
     render(<IndexCard categoryId="idea" categoryLabel="Idea" title="Learn pottery" zone="" />);
     const card = screen.getByRole('article', { name: 'Learn pottery' });

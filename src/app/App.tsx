@@ -1,28 +1,97 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react';
+import { FirstRunPage } from '@features/firstRun/FirstRunPage';
+import TodayPage from '@features/today/TodayPage';
+import { StoreProvider, themeSettings, useAppStore, type AppStore } from '@state/index';
 import { ThemeProvider } from '@ui/theme/ThemeProvider';
-import { hrefFor, useRoute } from './router';
+import { createDefaultStore } from './defaultStore';
+import { useRoute, type Route } from './router';
+import { useDayRefresh } from './useDayRefresh';
+import { StoreToast } from './shell/StoreToast';
+import { TopBar } from './shell/TopBar';
 import styles from './App.module.css';
 
-// Loaded on demand so the style guide (and its demo-only code) never slows app start-up.
+// Screens other than Today load on demand, so they never slow app start-up.
 const StyleguidePage = lazy(() => import('@features/styleguide/StyleguidePage'));
+const PAGES: Record<Exclude<Route, 'styleguide'>, ComponentType> = {
+  today: TodayPage,
+  new: lazy(() => import('@features/cardEditor/CardEditorPage')),
+  card: lazy(() => import('@features/cardEditor/EditCardPage')),
+  cards: lazy(() => import('@features/cards/CardsPage')),
+  box: lazy(() => import('@features/cardBox/CardBoxPage')),
+  settings: lazy(() => import('@features/settings/SettingsPage')),
+  'catch-up': lazy(() => import('@features/catchUp/CatchUpPage')),
+};
 
-export function App() {
-  const route = useRoute();
+export interface AppProps {
+  /** Tests pass a store backed by an in-memory database. */
+  store?: AppStore;
+}
+
+export function App({ store }: AppProps) {
+  const [appStore] = useState(() => store ?? createDefaultStore());
+  useEffect(() => {
+    void appStore.getState().load();
+  }, [appStore]);
+  useDayRefresh(appStore);
   return (
-    <ThemeProvider>
-      {route === 'styleguide' ? (
-        <Suspense fallback={null}>
-          <StyleguidePage />
-        </Suspense>
-      ) : (
-        <main className={styles.home}>
-          <h1>Digital Tickler</h1>
-          <p>Your index-card tickler is on its way.</p>
-          <p>
-            <a href={hrefFor('styleguide')}>Style guide</a>
-          </p>
-        </main>
-      )}
+    <StoreProvider store={appStore}>
+      <Themed />
+    </StoreProvider>
+  );
+}
+
+function Themed() {
+  const settings = useAppStore((s) => s.settings);
+  const categories = useAppStore((s) => s.categories);
+  const theme = useMemo(() => themeSettings(settings, categories), [settings, categories]);
+  return (
+    <ThemeProvider settings={theme}>
+      <Screens />
     </ThemeProvider>
+  );
+}
+
+function Screens() {
+  const route = useRoute();
+  const status = useAppStore((s) => s.status);
+  const error = useAppStore((s) => s.error);
+  const firstRunDone = useAppStore((s) => s.settings.firstRunDone);
+  const finishFirstRun = useAppStore((s) => s.finishFirstRun);
+
+  if (route === 'styleguide') {
+    return (
+      <Suspense fallback={null}>
+        <StyleguidePage />
+      </Suspense>
+    );
+  }
+  if (status === 'error') {
+    return (
+      <main className={styles.message}>
+        <h1>Digital Tickler</h1>
+        <p role="alert">Your cards couldn’t be opened. Please reload the app.</p>
+        {error !== null && <p className={styles.detail}>{error}</p>}
+      </main>
+    );
+  }
+  if (status !== 'ready') {
+    return (
+      <main className={styles.message} aria-busy="true">
+        <h1>Digital Tickler</h1>
+        <p role="status">Opening your card box…</p>
+      </main>
+    );
+  }
+  if (!firstRunDone) return <FirstRunPage onChoose={finishFirstRun} />;
+
+  const Current = PAGES[route];
+  return (
+    <div className={styles.shell}>
+      <TopBar route={route} />
+      <Suspense fallback={null}>
+        <Current />
+      </Suspense>
+      <StoreToast />
+    </div>
   );
 }

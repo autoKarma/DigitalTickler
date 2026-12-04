@@ -32,6 +32,12 @@
   }
 }
 
+.grid.fitted {
+  grid-template-columns: repeat(var(--fit-cols), var(--fit-width));
+  grid-auto-rows: calc(var(--fit-width) / var(--card-aspect));
+  justify-content: center;
+}
+
 .slot {
   min-width: 0;
   display: flex;

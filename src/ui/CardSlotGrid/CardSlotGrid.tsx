@@ -1,20 +1,37 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import type { Fit } from './fit';
 import styles from './CardSlotGrid.module.css';
 
 export interface CardSlotGridProps {
   /** Accessible name for the list of cards. */
   label: string;
   children: ReactNode;
+  /**
+   * Fixed columns and card width (from `fitCards`), so a chosen number of cards fits on
+   * one screen. Without it, the columns follow the width.
+   */
+  fit?: Fit | undefined;
 }
 
 /**
  * Lays cards out "on the table" in a grid of 3×5 slots (WL 8.1–8.2).
  * 2 columns on phones, 3 on tablets, 4 on wide screens.
  */
-export function CardSlotGrid({ label, children }: CardSlotGridProps) {
+export function CardSlotGrid({ label, children, fit }: CardSlotGridProps) {
+  const style =
+    fit &&
+    ({
+      '--fit-cols': String(fit.columns),
+      '--fit-width': `${String(fit.cardWidth)}px`,
+    } as CSSProperties);
   return (
     <div className={styles.outer}>
-      <ul className={styles.grid} aria-label={label}>
+      <ul
+        className={fit ? [styles.grid, styles.fitted].join(' ') : styles.grid}
+        aria-label={label}
+        style={style}
+        data-columns={fit?.columns}
+      >
         {children}
       </ul>
     </div>

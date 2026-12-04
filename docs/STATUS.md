@@ -3,20 +3,20 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 2 — Domain core
-- **Branch:** `phase-02-domain-core`
-- **State:** Phase 2 complete (2.1–2.5). Phase 2 PR open, **awaiting human review and merge**.
+- **Phase:** 3 — MVP: cards and the Today view
+- **Branch:** `phase-03-mvp-today-view` (from `main` after the Phase 2 PR merged)
+- **State:** Phase 3 complete (3.1–3.5). Phase 3 PR open, **awaiting human review and merge**.
 
 ## Next up
-**Phase 3, Part 3.1 — App shell and first run**, on a new branch `phase-03-mvp-today-view` from `main`, after the Phase 2 PR is merged. 3.1 starts with the This-week icon question (see below).
+**Phase 4, Part 4.1 — Metrics domain**, on a new branch `phase-04-metrics` from `main`, after the Phase 3 PR is merged.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
-- ⏸ **This-week icon:** it must clearly differ when empty and when it holds a few cards. Ask with mock-ups before building it in 3.1. Since D-052 there is no This week tab: first ask whether the icon should summarize the rest of this week's day tabs, or be dropped.
+- ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
-- **3.1:** the This-week icon (see Deferred design decisions).
+- **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
 - **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
 
 ## Part checklist
@@ -38,11 +38,11 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 2.5 Persistence — 2026-12-03
 
 ### Phase 3 — MVP: cards and the Today view
-- [ ] 3.1 App shell and first run
-- [ ] 3.2 Card editor
-- [ ] 3.3 Filing
-- [ ] 3.4 Today view
-- [ ] 3.5 Skips, rollover and catch-up UX 🎯
+- [x] 3.1 App shell and first run — 2026-12-03
+- [x] 3.2 Card editor — 2026-12-03
+- [x] 3.3 Filing — 2026-12-03
+- [x] 3.4 Today view — 2026-12-03
+- [x] 3.5 Skips, rollover and catch-up UX 🎯 — 2026-12-03
 
 ### Phase 4 — Metrics
 - [ ] 4.1 Metrics domain
@@ -88,6 +88,85 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-03 — Part 3.5
+- **Where:**
+  - `src/domain/advance/catchUp.ts`: `catchUpItems` (unanswered past days for daily, recurring and overdue one-time cards, from `from`), `catchUpOutcome` (answer a past day; a one-time card can only be marked done, which finishes it), `reopenCard`. `CATCH_UP_DAYS` and `CatchUpItem` moved here; `rollover` takes `catchUpFrom` and uses `catchUpItems`. `answerCatchUp` (2.4) was replaced by `catchUpOutcome`.
+  - `src/data`: `completions.between(from, to)`, `meta.catchUpFrom()` / `setCatchUpFrom()`. No schema change (meta is a key/value table).
+  - `src/state/appStore.ts`: the rollover runs in `load()` (`startDay`). New state: `pastRecords`, `catchUpFrom`. New actions: `refreshDay`, `answerCatchUp`, `finishCatchUp` (returns the previous day for Undo), `undoFinishCatchUp`. Selector: `pendingCatchUp`.
+  - `src/app/useDayRefresh.ts`: calls `refreshDay` every minute and on focus/visibility.
+  - `src/features/catchUp/CatchUpPage.tsx` at `#/catch-up` (lazy-loaded). It reuses `TodayCard`, `CompletedPile inline`, `FolderMenu` (with `pastDay`), `Draggable` and `useDragClickGuard` (D-086, D-087). `src/features/today/CatchUpBanner.tsx`. `TodayCard` gains `onSkipTwice` (double tap, `DOUBLE_TAP_MS` = 300) and `tag`.
+  - `@ui/theme/useTableTone`, plus `neutrals.tablePast`: the catch-up screen's table color.
+  - Store, after review (D-086, D-087): `answerCatchUp` and `moveFromCatchUp` return a `CatchUpChange`, and `undoCatchUp` reverses it. Domain: `catchUpMove` (a drop or a picked date, by type, with the skip dated on the past day).
+- **User decisions (D-084, D-086):** a banner on Today; after review, catch-up works **exactly like Today** (Today-style cards per day, tap halves, a pile per day, Undo, the folder menu for a missed one-time card, "Also on Today", hold-to-drag to folders and the recurring double tap) on a cooler table color; unmarked daily and recurring days go blank once dismissed; missed one-time cards stay on Today and appear in catch-up with linked labels ("Due Thu, Dec 3" / "Same card as on Today"); a double tap on a recurring card's Skip half opens the folder menu. Implementation: D-085.
+- **For Phase 4 (metrics):** past outcomes are `CompletionRecord`s dated the day they were for. A blank square is the *absence* of a record. Catch-up never writes `blank` records.
+- **Known limit:** a recurring occurrence moved to a one-off date that then passes unanswered isn't offered in catch-up (D-085).
+- **Tests:** 40 new unit/component tests (729 in total): catch-up items and outcomes, the store across days (first open, rollover saved, answers changed and cleared, a one-time card done in catch-up or on Today, Finish/Undo, unfinished catch-up offered again, a refresh past midnight, season skips saved), the catch-up screen (tap halves, piles, Undo, folders, the table color, closing when all marked), the banner, the due tag, the double tap, and the refresh hook. After the D-086/D-087 rework: 744 unit/component tests, line coverage 98.1%. New `e2e/catchUp.spec.ts`, 8 tests on phone and desktop (stable over 5 repeats): the 🎯 journey (create → file → complete/skip → two days later → banner → catch-up by tapping halves → Finish → next day → mark all, which closes catch-up), refiling a missed one-time card from catch-up, dragging one-time, daily and recurring cards to folders in catch-up, the double tap in catch-up, Leave blank with Undo surviving a reload, a new day while the app is open, the recurring double tap to a date (and the card coming back on its usual day), and a single tap still skipping. The full E2E suite (86) passes. `carryTo` moved to `e2e/drag.ts` and now waits for the card to settle. Screenshots: `today-catch-up-banner`, `catch-up`, `catch-up-marked`, `catch-up-drag`, `today-recurring-double-tap`.
+
+### 2026-12-03 — Part 3.4
+- **Where:**
+  - `src/domain/advance/today.ts`: `todayCards` (what's on the table, in order), `tableSlots` (cards plus gaps), the `TodayTable` helpers (`emptyTable`, `tableFor`, `tableAfterComplete`, `tableAfterUndo`, `condenseTable`), and `rescheduleSkipped` (skip a one-time card and file it in one step).
+  - `src/data`: `meta.todayTable()` / `setTodayTable()`. No schema change.
+  - `src/state/appStore.ts`: `todayRecords`, `table`, `completeOnTable`, `skipOnTable`, `rescheduleOnTable`, `undoOnTable` (all return or take a `TableOutcome`), `condense`, `updateSettings`. `todayView` selector in `selectors.ts`.
+  - `src/ui`: `CardSlotGrid fit` with `fitCards` (`fit.ts`), `IndexCard overlay`. `ToastRegion` now swaps toasts in place and respects reduced motion.
+  - `src/features/today/`: `TodayPage` (with the drag context), `TodayCard` (the halves, also drag handles), `CompletedPile`, `FolderMenu` (the slide-out folders, D-083), `useTableFit`, `Today.module.css`.
+  - `@domain/advance`: `moveFromToday` (a drop on a folder, by type) and `menuTabs` (the folders, in order). Store: `moveOnTable`.
+  - `@ui/Page`: `actions` slot (Condense). `@ui/Toast/useToastLift`: toasts stay above the editor's File bar.
+  - `src/features/cardEditor/dragToTab.ts`: drag sensors and the overlay modifier, now shared. `TabRail wrap`.
+  - `src/features/settings/SettingsPage.tsx`: the "Leave a gap where completed cards were" toggle.
+- **User decisions:** D-081, and D-083 (Condense in the heading row; hold a card to drag it to a slide-out folder menu; a drop is a skip by type). Skipping a one-time card files it at once (changes WL 8.7 and D-061 for skips; no "Later" pile). Ideas and projects open from their right half. Only completed cards leave a gap, and that is a setting. Implementation: D-082.
+- **For 3.5:**
+  - `needsReschedule` is no longer set by a skip from Today. Overdue one-time cards still stay on Today (D-061), so `placeCard` keeps handling it.
+  - Run `rollover` in `load()` (or right after it) before computing the table. Save with `cards.saveMany` / `completions.saveMany`, then `meta.setLastOpened(today)`. `today` is read once at load; if the app stays open past midnight, 3.5 should refresh it (and the table resets by date).
+  - Catch-up answers dated in the past shouldn't go on today's pile; the pile only lists cards completed from the table.
+  - The recurring double-tap (one-off date) can reuse `FolderMenu` in tap mode with "Pick a date…"; `moveOnTable` already moves one occurrence.
+- **Known limits:**
+  - Cards created at the same moment (only in tests with a fixed clock) are ordered by id.
+  - Cards are never narrower than 150 px, so on phones shorter than an iPhone 14 fewer than 8 fit and the rest scroll.
+- **Tests:** 53 new unit/component tests (666 in total): domain table rules and `rescheduleSkipped`, the fit calculation, store actions against the database (including reopening the app and a new day), the Today page (halves, Undo, gaps, Condense, gaps off, skip panel by tab/date/cancel/Escape/Undo, ideas/projects, pencil, double taps), and the settings toggle. Line coverage: `domain/advance` 100%, `features/today` 96.6%, overall 98.8%. New `e2e/today.spec.ts`, 18 tests on phone and desktop: complete with gaps, the pile and Condense (surviving a reload), Undo, skipping a one-time card by tapping a tab, by dragging and by date, Keep it for today, skipping a daily card, gaps turned off in Settings, project right half and pencil, and 8 cards fitting on screen with no sideways scrolling. The full E2E suite (66) passes. Screenshots: `today`, `today-gaps`, `today-skip`, `today-drag`, `today-eight`.
+- **After review (D-083, CI fixes):** dragging to the slide-out menu, Condense in the heading, toasts kept above the editor's File bar (a 3.3 bug CI caught), cards at least 150 px wide so the pencil never covers the Skip half. Totals now: 689 unit/component tests, 70 E2E tests, line coverage 98.5%.
+
+### 2026-12-03 — Part 3.3
+- **Where:**
+  - `src/domain/recurrence/editing.ts`: `recurrencePresets`, `matchingPreset`, `monthlyChoices`, `customRule`, `withFrequency`, `restartFrom`.
+  - `src/domain/advance/fileNew.ts`: `fileNewCard` (now dates recurring cards and clears leftovers from other types), `fileNewCardIn` (drop on a tab), `filingPreview`, `saveCardEdits` (the pencil).
+  - `src/state/appStore.ts`: `fileDraftIn`, `saveEdits`, `deleteCard` → `DeletedCard`, `restoreCard`, and the toast (`toast`, `showToast`, `dismissToast`), shown by `src/app/shell/StoreToast.tsx`.
+  - `src/app/router.ts`: route `card` (`#/card/<id>`), `cardIdFromHash`, `hrefForCard`, `goBack`.
+  - `src/features/cardEditor/`: `TabRail` (droppable tab buttons), `DatePicker`, `RecurrencePicker`, `EditCardPage`, `formatShortDate`, `Filing.module.css`. `CardEditor` gained `mode`, `today`, `settings`, `onFileIn`, `onDelete`, plus the dnd-kit drag (custom mouse/touch sensors, `pointerWithin`, overlay modifier).
+  - `@ui/icons`: `TrashIcon`, `GripIcon`. New dependency `@dnd-kit/core` (D-080).
+- **User decisions:** D-078 (a drop files at once; day tabs fill in the date, range tabs file undated), D-079 (rail placement, date field, Google-style repeat picker, Delete + Undo, Discard on New card).
+- **For 3.4:** show the pencil on Today's cards (`onEdit={() => (window.location.hash = hrefForCard(card.id))}`). Use `showToast` for the complete/skip Undo toasts, so they outlive the screen. Recurring cards now always have a `dueDate` (their next occurrence) once filed.
+- **Known limits:** undoing a delete doesn't restore routine or zone-task links (none exist before Phases 5 and 8; handle there). Leaving the edit screen without Save drops the changes, with no warning.
+- **Tests:** 52 new unit/component tests (613 in total). Line coverage: `domain/advance` 100%, `domain/recurrence` 99.2%, overall 98.9%. New `e2e/filing.spec.ts`, 12 tests across phone and desktop: drag onto a tab and edit with the pencil, then drag onto a day tab; a date plus File; tap and keyboard filing; a recurring card with a custom schedule; Discard + Undo surviving a reload; Delete + Undo; no sideways scrolling. The filing and card editor specs passed five repeats in a row. `captureScreen` gained a `fullPage` flag, because a full-page shot resizes the window, which cancels a drag. Screenshots: `card-editor-date`, `card-editor-dragging`, `card-editor-recurring`, `card-edit`.
+
+### 2026-12-03 — Part 3.2
+- **Where:**
+  - `src/domain/model/details.ts`: line editing (`editableDetails`, `setText` with the `[] `/`- ` shortcut, `splitBlock`, `mergeBackward`, `toggleChecklist`, `setChecked`).
+  - `src/domain/advance/fileNew.ts`: `fileNewCard(card, kind, today, settings, ctx)`, what File does (D-076).
+  - `src/state/appStore.ts`: `newId`, `newDraft(categoryId?)`, `saveDraft(card)`, `fileDraft(card)`; `latestDraft(cards)` in selectors. `createAppStore` now also takes `newId`.
+  - `src/features/cardEditor/`: `CardEditorPage` (route `#/new`; draft saving, toast, auto-new card), `CardEditor` (card, problems list, File/Checklist bar, type picker), `DetailsEditor`, `TypePicker`, `messages.ts` (wording for the File problems).
+  - `src/ui/keyboard/`: `useKeyboardInset`, `autosize`. `IndexCard` has `titleField` and `scrollNotes`. New `ChecklistIcon`.
+  - Top bar: "+ New card" link.
+- **User decisions:** D-073 (no Enter-to-finish; Tab order), D-074 (File, Checklist button off the card), D-075 (New card in the top bar, type buttons below/beside).
+- **For 3.3:**
+  - Add the date/tab pickers and the recurrence picker to `CardEditor` (between the card and the bar is free). `fileNewCard` already files on `card.dueDate` or `card.tabId`, so the pickers only need to set those (recurring: `recurrence` plus `dueDate` from `defaultStart`).
+  - The pencil/edit flow can reuse `CardEditor` with an active card (`fileDraft` currently expects a draft; editing an active card needs a "save changes" path that doesn't re-file it).
+  - Projects with no tab or date go to Someday; no subtasks needed (D-077).
+- **Checked by the user on a phone (2026-12-03):** the File and Checklist bar stays above the keyboard, and filing works as expected. To try branch work on a phone: Settings → Environments → github-pages allows the phase branch; run Actions → Deploy to GitHub Pages on that branch.
+- **Tests:** 51 new unit/component tests (561 in total; domain details and `fileNewCard` 100%), new `e2e/cardEditor.spec.ts` (Daily card with notes and checklist via the keyboard, missing-item messages, draft kept across navigation and reload, File bar on screen). Screenshots: `card-editor-new`, `card-editor-daily`, `card-editor-missing`.
+
+### 2026-12-03 — Part 3.1
+- **Where:**
+  - `src/state/`: `appStore.ts` (`createAppStore({ connect, clock })`, actions `load` and `finishFirstRun`), `selectors.ts` (`boxSections`, `themeSettings`), `StoreProvider` and `useAppStore(selector)`. Zustand 5 (D-068).
+  - `src/app/`: `App.tsx` (loading/error/first-run/shell switch; accepts a `store` prop for tests), `defaultStore.ts` (IndexedDB + system clock), `router.ts` (routes `today`, `cards`, `box`, `settings`, `styleguide`; `navigate()`), `shell/TopBar.tsx`.
+  - `src/features/`: `firstRun/` (chooser; options in `modeOptions.ts`), `today/` (placeholder plus `formatLongDate`), `cardBox/`, `cards/`, `settings/` (placeholders; Settings links to the style guide).
+  - `src/ui/Page/`: screen heading and layout.
+  - Test helpers: `src/test/store.ts` (`testStore(settings)` gives a store on a fresh in-memory database).
+- **First-run chooser revised (D-071):** layouts run simplest → balanced → most detailed, each with a sample box (3 / 15 / 43 dividers). Sample data is in `features/firstRun/modeOptions.ts`; when Phase 10 adds the Classic and Daily/Weekly/Monthly modes, build these samples from the real tab engine.
+- **User decision (D-069):** no This-week icon. The mini card box shows the user's mode's tabs, tab colors and real cards (via `placeCard`).
+- **For 3.2+:** add actions to `createAppStore` that save through `repos` and then update the store (see `finishFirstRun`). Today is `state.today`; it's set at load. The rollover isn't run yet (3.5): when it is, run it inside `load()` before `status: 'ready'`.
+- **E2E:** every fresh Playwright context starts on the first-run screen. Use `finishFirstRun(page)` from `e2e/firstRun.ts`. New: `e2e/shell.spec.ts`. Screenshots: `first-run`, `today`, `card-box`.
+- **Tests:** 25 new unit/component tests (505 in total), 26 E2E. Overall line coverage 99.4%.
 
 ### 2026-12-03 — Part 2.5
 - **Where:** `src/data/`, re-exported from `@data/index`.

@@ -1,0 +1,503 @@
+/**
+ * The app store (Zustand, D-068): the loaded settings, categories and cards, and the
+ * actions that change them. Every write goes through the repositories first; the store
+ * only changes once the write has succeeded.
+ */
+import { createStore, type StoreApi } from 'zustand/vanilla';
+import type { Clock } from '@domain/clock';
+import {
+  CATCH_UP_DAYS,
+  catchUpOutcome,
+  catchUpMove,
+  completeCard,
+  condenseTable,
+  emptyTable,
+  fileNewCard,
+  fileNewCardIn,
+  moveFromToday,
+  reopenCard,
+  rollover,
+  saveCardEdits,
+  skipCard,
+  tableAfterComplete,
+  tableAfterUndo,
+  tableFor,
+  type ActionResult,
+  type CatchUpItem,
+  type FileNewResult,
+  type FileTarget,
+  type TodayTable,
+} from '@domain/advance';
+import {
+  createCard,
+  defaultSettings,
+  kindOf,
+  toLocalDate,
+  type Card,
+  type CardKind,
+  type CategoryId,
+  type IdGenerator,
+  type Category,
+  type CompletionRecord,
+  type LocalDate,
+  type ModeId,
+  type Settings,
+  type TabId,
+} from '@domain/model';
+import { addDays } from '@domain/tabs';
+import type { Repositories } from '@data/repositories';
+
+export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+export interface AppState {
+  status: LoadStatus;
+  /** Why loading failed, for the error screen. */
+  error: string | null;
+  settings: Settings;
+  categories: Category[];
+  cards: Card[];
+  /** The local calendar day the app is showing. */
+  today: LocalDate;
+  /** Completion records dated today (a daily card with one is finished for the day). */
+  todayRecords: CompletionRecord[];
+  /** Completion records of the past week, before today (for catch-up, WL 8.8). */
+  pastRecords: CompletionRecord[];
+  /** The day catch-up was last finished; earlier days aren't offered again (D-084). */
+  catchUpFrom: LocalDate | null;
+  /** The Today table: the completed pile and the gaps left behind (WL 8.5). */
+  table: TodayTable;
+  /** Opens the database and loads everything. Safe to call more than once. */
+  load: () => Promise<void>;
+  /**
+   * Starts the new day if the date has changed since the app loaded (it was left open past
+   * midnight): runs the rollover again and starts a clean table.
+   */
+  refreshDay: () => Promise<void>;
+  /**
+   * Marks a past day of a card on the catch-up screen (WL 8.8), replacing any earlier
+   * answer for that day; null clears it. A one-time card marked done is finished (D-084).
+   */
+  answerCatchUp: (
+    item: CatchUpItem,
+    outcome: 'completed' | 'skipped' | null,
+  ) => Promise<CatchUpChange | null>;
+  /**
+   * Moves a card from catch-up to a later folder or date, as on Today, with the skip
+   * recorded on that past day (D-086, D-087; `catchUpMove`).
+   */
+  moveFromCatchUp: (item: CatchUpItem, target: FileTarget) => Promise<CatchUpChange | null>;
+  /** Undo for a catch-up answer or refile. */
+  undoCatchUp: (change: CatchUpChange) => Promise<void>;
+  /**
+   * Closes catch-up: what is still unmarked stays blank and isn't offered again. Returns
+   * the day it was offered from before, for Undo.
+   */
+  finishCatchUp: () => Promise<LocalDate | null>;
+  /** Undo for `finishCatchUp`: offers those days again. */
+  undoFinishCatchUp: (previous: LocalDate | null) => Promise<void>;
+  /** Saves the first-run mode choice (WL 4). */
+  finishFirstRun: (mode: ModeId) => Promise<void>;
+  /** Makes ids for new records (cards, detail lines). */
+  newId: IdGenerator;
+  /** A new, unsaved draft card (WL 7.3: white One-time by default). */
+  newDraft: (categoryId?: CategoryId) => Card;
+  /** Saves a card being written, so leaving the editor loses nothing. */
+  saveDraft: (card: Card) => Promise<void>;
+  /** Presses File on a card being written; saves it when nothing is missing. */
+  fileDraft: (card: Card) => Promise<FileNewResult>;
+  /** Drops a card being written on a tab: files it there at once (D-078). */
+  fileDraftIn: (card: Card, tabId: TabId) => Promise<FileNewResult>;
+  /** Saves changes to a finished card (the pencil); re-files it if its place changed. */
+  saveEdits: (card: Card) => Promise<FileNewResult>;
+  /** Deletes a card (or discards a draft); returns what is needed to undo it. */
+  deleteCard: (id: string) => Promise<DeletedCard | null>;
+  /** Puts a deleted card back, with its completion records (Undo). */
+  restoreCard: (deleted: DeletedCard) => Promise<void>;
+  /** Completes a card on the Today table (left half, WL 8.4). */
+  completeOnTable: (id: string) => Promise<TableOutcome | null>;
+  /** Skips a daily or recurring card on the Today table (right half, WL 8.7). */
+  skipOnTable: (id: string) => Promise<TableOutcome | null>;
+  /**
+   * Moves a card off the Today table to a later folder or date: a skip for today, by type
+   * (D-081, D-083; `moveFromToday`).
+   */
+  moveOnTable: (id: string, target: FileTarget) => Promise<TableOutcome | null>;
+  /** Undoes a complete, skip or reschedule from the Today table. */
+  undoOnTable: (outcome: TableOutcome) => Promise<void>;
+  /** Closes the gaps left by completed cards (WL 8.5). */
+  condense: () => Promise<void>;
+  /** Changes some settings and saves them. */
+  updateSettings: (changes: Partial<Settings>) => Promise<void>;
+  /** The message shown at the bottom of the screen; it outlives the screen that set it. */
+  toast: ToastMessage | null;
+  showToast: (toast: Omit<ToastMessage, 'id'>) => void;
+  /** Closes the toast; with an id, only if that toast is still the one showing. */
+  dismissToast: (id?: number) => void;
+}
+
+export interface ToastMessage {
+  id: number;
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+/** What a tap on the Today table did, with what is needed to undo it. */
+export interface TableOutcome {
+  before: Card;
+  after: Card;
+  records: CompletionRecord[];
+  completed: boolean;
+}
+
+/** What a catch-up answer changed, with what is needed to undo it. */
+export interface CatchUpChange {
+  before: Card;
+  after: Card;
+  /** Records it added. */
+  records: CompletionRecord[];
+  /** Earlier records for that day that it replaced. */
+  removed: CompletionRecord[];
+}
+
+export interface DeletedCard {
+  card: Card;
+  records: CompletionRecord[];
+}
+
+export type AppStore = StoreApi<AppState>;
+
+export interface AppStoreDeps {
+  /** Opens the database; called once, by the first `load()`. */
+  connect: () => Promise<Repositories>;
+  clock: Clock;
+  newId: IdGenerator;
+}
+
+export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStore {
+  let repos: Promise<Repositories> | null = null;
+  let toastSeq = 0;
+  let refreshing = false;
+  const repositories = () => (repos ??= connect());
+
+  return createStore<AppState>()((set, get) => {
+    /** Runs a filing rule for the card's type and saves the result when it succeeds. */
+    async function store(
+      rule: (kind: CardKind, today: LocalDate, settings: Settings) => FileNewResult,
+      card: Card,
+    ): Promise<FileNewResult> {
+      const { categories, settings } = get();
+      const kind = kindOf(card.categoryId, categories) ?? 'oneTime';
+      const today = toLocalDate(clock.now());
+      const result = rule(kind, today, settings);
+      if (!result.ok) return result;
+      await (await repositories()).cards.save(result.card);
+      set({ cards: upsert(get().cards, result.card), today });
+      return result;
+    }
+
+    /** Runs a Today-table action on a card and saves the card, its records and the table. */
+    async function act(
+      id: string,
+      completed: boolean,
+      action: (card: Card, kind: CardKind, today: LocalDate) => ActionResult,
+    ): Promise<TableOutcome | null> {
+      const { cards, categories, settings } = get();
+      const before = cards.find((c) => c.id === id);
+      const kind = before && kindOf(before.categoryId, categories);
+      if (!before || kind === undefined) return null;
+      const today = get().today;
+      const { card: after, records } = action(before, kind, today);
+      const r = await repositories();
+      await r.cards.save(after);
+      await r.completions.saveMany(records);
+      const table = completed
+        ? tableAfterComplete(get().table, id, !settings.autoCondense)
+        : get().table;
+      if (table !== get().table) await r.meta.setTodayTable(table);
+      set({
+        cards: upsert(get().cards, after),
+        todayRecords: [...get().todayRecords, ...records.filter((rec) => rec.date === today)],
+        table,
+      });
+      return { before, after, records, completed };
+    }
+
+    /**
+     * Changes a card's answer for a past day (catch-up): replaces that day's records with
+     * the ones `change` returns, and saves the card if it changed.
+     */
+    async function changeCatchUp(
+      item: CatchUpItem,
+      change: (card: Card, kind: CardKind) => ActionResult,
+    ): Promise<CatchUpChange | null> {
+      const { cards, categories, pastRecords } = get();
+      const before = cards.find((c) => c.id === item.cardId);
+      const kind = before && kindOf(before.categoryId, categories);
+      if (!before || kind === undefined) return null;
+      const { card: after, records } = change(before, kind);
+      const r = await repositories();
+      const removed = pastRecords.filter(
+        (rec) => rec.cardId === item.cardId && rec.date === item.date,
+      );
+      await Promise.all(removed.map((rec) => r.completions.delete(rec.id)));
+      if (after !== before) await r.cards.save(after);
+      await r.completions.saveMany(records);
+      const gone = new Set(removed.map((rec) => rec.id));
+      set({
+        cards: upsert(get().cards, after),
+        pastRecords: [...get().pastRecords.filter((rec) => !gone.has(rec.id)), ...records],
+      });
+      return { before, after, records, removed };
+    }
+
+    /**
+     * Loads everything for today. On the first open of a new day it first moves the box
+     * forward (the rollover, WL 8.8; D-061–D-063) and saves the result.
+     */
+    async function startDay(): Promise<void> {
+      const r = await repositories();
+      const today = toLocalDate(clock.now());
+      const [settings, categories, stored, lastOpened, catchUpFrom, loaded] = await Promise.all([
+        r.settings.get(),
+        r.categories.list(),
+        r.meta.todayTable(),
+        r.meta.lastOpened(),
+        r.meta.catchUpFrom(),
+        r.cards.list(),
+      ]);
+      let cards = loaded;
+      const pastFrom = addDays(today, -CATCH_UP_DAYS);
+      const yesterday = addDays(today, -1);
+      if (lastOpened !== null && lastOpened < today) {
+        const result = rollover(
+          {
+            cards,
+            categories,
+            records: await r.completions.between(pastFrom, yesterday),
+            lastOpened,
+            today,
+            catchUpFrom: catchUpFrom ?? undefined,
+          },
+          { clock, newId },
+        );
+        await r.cards.saveMany(result.cards);
+        await r.completions.saveMany(result.records);
+        for (const card of result.cards) cards = upsert(cards, card);
+      }
+      if (lastOpened !== today) await r.meta.setLastOpened(today);
+      // On the very first open there is nothing to catch up on before today.
+      if (lastOpened === null && catchUpFrom === null) await r.meta.setCatchUpFrom(today);
+      const [todayRecords, pastRecords] = await Promise.all([
+        r.completions.onDate(today),
+        r.completions.between(pastFrom, yesterday),
+      ]);
+      set({
+        status: 'ready',
+        settings,
+        categories,
+        cards,
+        today,
+        todayRecords,
+        pastRecords,
+        catchUpFrom: catchUpFrom ?? (lastOpened === null ? today : null),
+        table: tableFor(stored, today),
+      });
+    }
+
+    return {
+      status: 'idle',
+      error: null,
+      settings: defaultSettings(),
+      categories: [],
+      cards: [],
+      today: toLocalDate(clock.now()),
+      todayRecords: [],
+      pastRecords: [],
+      catchUpFrom: null,
+      table: emptyTable(toLocalDate(clock.now())),
+      newId,
+
+      toast: null,
+      showToast(toast) {
+        toastSeq += 1;
+        set({ toast: { ...toast, id: toastSeq } });
+      },
+      dismissToast(id) {
+        if (id === undefined || get().toast?.id === id) set({ toast: null });
+      },
+
+      async load() {
+        if (get().status === 'loading' || get().status === 'ready') return;
+        set({ status: 'loading', error: null });
+        try {
+          await startDay();
+        } catch (error) {
+          repos = null;
+          set({ status: 'error', error: error instanceof Error ? error.message : String(error) });
+        }
+      },
+
+      async refreshDay() {
+        if (get().status !== 'ready' || refreshing) return;
+        if (toLocalDate(clock.now()) === get().today) return;
+        refreshing = true;
+        try {
+          await startDay();
+        } finally {
+          refreshing = false;
+        }
+      },
+
+      answerCatchUp(item, outcome) {
+        return changeCatchUp(item, (before, kind) => {
+          let card =
+            kind === 'oneTime' && before.status === 'done' && outcome !== 'completed'
+              ? reopenCard(before, { clock })
+              : before;
+          let records: CompletionRecord[] = [];
+          if (outcome !== null) {
+            ({ card, records } = catchUpOutcome(card, kind, item.date, outcome, { clock, newId }));
+          }
+          return { card, records };
+        });
+      },
+
+      moveFromCatchUp(item, target) {
+        return changeCatchUp(item, (before, kind) =>
+          catchUpMove(before, kind, item.date, target, get().today, get().settings, {
+            clock,
+            newId,
+          }),
+        );
+      },
+
+      async undoCatchUp({ before, records, removed }) {
+        const r = await repositories();
+        await r.cards.save(before);
+        await Promise.all(records.map((rec) => r.completions.delete(rec.id)));
+        await r.completions.saveMany(removed);
+        const gone = new Set(records.map((rec) => rec.id));
+        set({
+          cards: upsert(get().cards, before),
+          pastRecords: [...get().pastRecords.filter((rec) => !gone.has(rec.id)), ...removed],
+        });
+      },
+
+      async finishCatchUp() {
+        const { today, catchUpFrom: previous } = get();
+        await (await repositories()).meta.setCatchUpFrom(today);
+        set({ catchUpFrom: today });
+        return previous;
+      },
+
+      async undoFinishCatchUp(previous) {
+        const from = previous ?? addDays(get().today, -CATCH_UP_DAYS);
+        await (await repositories()).meta.setCatchUpFrom(from);
+        set({ catchUpFrom: from });
+      },
+
+      async finishFirstRun(mode) {
+        const settings: Settings = { ...get().settings, mode, firstRunDone: true };
+        await (await repositories()).settings.save(settings);
+        set({ settings });
+      },
+
+      newDraft(categoryId = 'oneTime') {
+        return createCard({ categoryId }, { clock, newId });
+      },
+
+      async saveDraft(card) {
+        await (await repositories()).cards.save(card);
+        set({ cards: upsert(get().cards, card) });
+      },
+
+      async fileDraft(card) {
+        return store(
+          (kind, today, settings) => fileNewCard(card, kind, today, settings, { clock }),
+          card,
+        );
+      },
+
+      async fileDraftIn(card, tabId) {
+        return store(
+          (kind, today, settings) => fileNewCardIn(card, kind, tabId, today, settings, { clock }),
+          card,
+        );
+      },
+
+      async saveEdits(card) {
+        const before = get().cards.find((c) => c.id === card.id) ?? card;
+        return store(
+          (kind, today, settings) => saveCardEdits(before, card, kind, today, settings, { clock }),
+          card,
+        );
+      },
+
+      async deleteCard(id) {
+        // Read from the database, not the store: a save may have landed there just now.
+        const r = await repositories();
+        const card = (await r.cards.get(id)) ?? get().cards.find((c) => c.id === id);
+        if (!card) return null;
+        const records = await r.completions.forCard(id);
+        await r.cards.delete(id);
+        set({ cards: get().cards.filter((c) => c.id !== id) });
+        return { card, records };
+      },
+
+      completeOnTable(id) {
+        return act(id, true, (card, kind, today) =>
+          completeCard(card, kind, today, { clock, newId }),
+        );
+      },
+
+      skipOnTable(id) {
+        return act(id, false, (card, kind, today) => skipCard(card, kind, today, { clock, newId }));
+      },
+
+      moveOnTable(id, target) {
+        return act(id, false, (card, kind, today) =>
+          moveFromToday(card, kind, target, today, get().settings, { clock, newId }),
+        );
+      },
+
+      async undoOnTable({ before, records, completed }) {
+        const r = await repositories();
+        await r.cards.save(before);
+        await Promise.all(records.map((rec) => r.completions.delete(rec.id)));
+        const ids = new Set(records.map((rec) => rec.id));
+        const table = completed ? tableAfterUndo(get().table, before.id) : get().table;
+        if (table !== get().table) await r.meta.setTodayTable(table);
+        set({
+          cards: upsert(get().cards, before),
+          todayRecords: get().todayRecords.filter((rec) => !ids.has(rec.id)),
+          table,
+        });
+      },
+
+      async condense() {
+        const table = condenseTable(get().table);
+        await (await repositories()).meta.setTodayTable(table);
+        set({ table });
+      },
+
+      async updateSettings(changes) {
+        const settings: Settings = { ...get().settings, ...changes };
+        await (await repositories()).settings.save(settings);
+        set({ settings });
+      },
+
+      async restoreCard({ card, records }) {
+        const r = await repositories();
+        await r.cards.save(card);
+        if (records.length > 0) await r.completions.saveMany(records);
+        set({ cards: upsert(get().cards, card) });
+      },
+    };
+  });
+}
+
+function upsert(cards: readonly Card[], card: Card): Card[] {
+  const index = cards.findIndex((c) => c.id === card.id);
+  return index < 0 ? [...cards, card] : cards.map((c, i) => (i === index ? card : c));
+}

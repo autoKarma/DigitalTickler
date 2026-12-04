@@ -1,0 +1,116 @@
+/** Derived views of the app state. Pure functions, so components can memoize them. */
+import {
+  catchUpItems,
+  placeCard,
+  type CatchUpItem,
+  tableSlots,
+  todayCards,
+  type TableSlot,
+  type TodayTable,
+} from '@domain/advance';
+import {
+  kindOf,
+  type Card,
+  type Category,
+  type CompletionRecord,
+  type LocalDate,
+  type Settings,
+} from '@domain/model';
+import { tabLayout } from '@domain/tabs';
+import type { CardBoxSection } from '@ui/MiniCardBox/MiniCardBox';
+import type { ThemeSettings } from '@ui/theme/theme';
+
+/**
+ * The user's card box: one section per tab of their mode, front to back, holding the
+ * cards that are behind that tab today (WL 3). Drafts, done and unfiled cards are not in
+ * the box.
+ */
+export function boxSections(
+  settings: Settings,
+  categories: readonly Category[],
+  cards: readonly Card[],
+  today: LocalDate,
+): CardBoxSection[] {
+  const layout = tabLayout(today, settings);
+  const byTab = new Map<string, { categoryId: string }[]>();
+  for (const card of cards) {
+    const kind = kindOf(card.categoryId, categories);
+    if (kind === undefined) continue;
+    const tabId = placeCard(card, kind, today, layout);
+    if (tabId === null) continue;
+    const list = byTab.get(tabId) ?? [];
+    list.push({ categoryId: card.categoryId });
+    byTab.set(tabId, list);
+  }
+  return [...layout.tabs]
+    .sort((a, b) => a.order - b.order)
+    .map((tab) => ({
+      id: tab.id,
+      label: tab.label,
+      abbr: tab.abbreviation,
+      colorId: tab.colorId,
+      cards: byTab.get(tab.id) ?? [],
+    }));
+}
+
+/** The colors and font the user chose, for the theme. */
+export function themeSettings(settings: Settings, categories: readonly Category[]): ThemeSettings {
+  const categoryColors: Record<string, string> = {};
+  for (const category of categories) {
+    if (category.color !== null) categoryColors[category.id] = category.color;
+  }
+  return { categoryColors, tabColors: settings.tabColors, handwriting: settings.handwriting };
+}
+
+/** The card the user was last writing, to pick up where they left off. */
+export function latestDraft(cards: readonly Card[]): Card | undefined {
+  return cards
+    .filter((c) => c.status === 'draft')
+    .reduce<Card | undefined>(
+      (latest, c) => (!latest || c.updatedAt > latest.updatedAt ? c : latest),
+      undefined,
+    );
+}
+
+export interface TodayView {
+  /** The cards to do and the gaps completed cards left, in table order (WL 8.1, 8.5). */
+  slots: TableSlot[];
+  /** Cards completed from the table today, oldest first: the pile at the bottom left. */
+  pile: Card[];
+  /** At least one gap, so the Condense button shows. */
+  hasGaps: boolean;
+}
+
+/** What the Today screen shows. */
+export function todayView(
+  settings: Settings,
+  categories: readonly Category[],
+  cards: readonly Card[],
+  todayRecords: readonly CompletionRecord[],
+  table: TodayTable,
+  today: LocalDate,
+): TodayView {
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  const known = (ids: readonly string[]) =>
+    ids.map((id) => byId.get(id)).filter((c): c is Card => c !== undefined);
+  const onTable = todayCards({ cards, categories, records: todayRecords, today, settings });
+  const slots = tableSlots(onTable, known(table.gaps), categories);
+  return { slots, pile: known(table.done), hasGaps: slots.some((s) => s.gap) };
+}
+
+/** The past days still to mark on the catch-up screen (WL 8.8; D-084), oldest first. */
+export function pendingCatchUp(state: {
+  cards: readonly Card[];
+  categories: readonly Category[];
+  pastRecords: readonly CompletionRecord[];
+  today: LocalDate;
+  catchUpFrom: LocalDate | null;
+}): CatchUpItem[] {
+  return catchUpItems({
+    cards: state.cards,
+    categories: state.categories,
+    records: state.pastRecords,
+    today: state.today,
+    from: state.catchUpFrom ?? undefined,
+  });
+}

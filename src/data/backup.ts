@@ -82,7 +82,7 @@ export async function exportBackup(db: TicklerDb, clock: Clock): Promise<Backup>
     completions: await db.completions.toArray(),
     routines: await db.routines.toArray(),
     zones: await db.zones.toArray(),
-    meta: { lastOpened: (await db.meta.get('lastOpened')) ?? null },
+    meta: { lastOpened: ((await db.meta.get('lastOpened')) as LocalDate | undefined) ?? null },
   }));
   return { app: BACKUP_APP, schemaVersion: db.verno, exportedAt: timestamp(clock), data };
 }

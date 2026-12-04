@@ -1,0 +1,98 @@
+/* Phone: one sideways-scrolling row of dividers. */
+.rail {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding: var(--space-2) var(--space-1) var(--space-1);
+  scroll-snap-type: x proximity;
+}
+
+/* Wide screens: a column down the side, like the edge of the card box. */
+@media (min-width: 52rem) {
+  .rail {
+    flex-direction: column;
+    overflow: visible;
+    padding: 0;
+  }
+}
+
+/* The Today view's slide-out menu: a column on every screen size. */
+.rail[data-column] {
+  flex-direction: column;
+  overflow: visible;
+  padding: 0;
+}
+
+.rail[data-column] .tab {
+  min-height: 44px;
+  text-align: start;
+  border-bottom-width: 1px;
+  border-left-width: 4px;
+  border-radius: 2px var(--radius-control) var(--radius-control) 2px;
+}
+
+.rail[data-column] .tab[data-over] {
+  transform: translateX(-8px);
+}
+
+.tab {
+  flex: none;
+  min-height: 44px;
+  min-width: 3.5rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--swatch-edge);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-control) var(--radius-control) 2px 2px;
+  background: var(--swatch-paper);
+  color: var(--swatch-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition:
+    transform var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+@media (min-width: 52rem) {
+  .rail:not([data-column]) .tab {
+    min-height: 36px;
+    text-align: start;
+    border-bottom-width: 1px;
+    border-left-width: 3px;
+    border-radius: 2px var(--radius-control) var(--radius-control) 2px;
+  }
+}
+
+/* Where the card's date would file it. */
+.tab[aria-current='true'] {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 1px;
+}
+
+/* A card is being dragged over this tab. */
+.tab[data-over] {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 52rem) {
+  .rail:not([data-column]) .tab[data-over] {
+    transform: translateX(-6px);
+  }
+}
+
+.tab:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+}

@@ -1,0 +1,82 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { menuTabs } from '@domain/advance';
+import { createCard, defaultSettings, localDate as d, type CardKind } from '@domain/model';
+import { testCtx } from '../../test/db';
+import { FolderMenu } from './FolderMenu';
+
+const today = d('2026-12-03');
+const settings = defaultSettings();
+
+function renderMenu(kind: CardKind, mode: 'drag' | 'tap' = 'tap', pastDay?: string) {
+  const onFile = vi.fn();
+  const onClose = vi.fn();
+  const card = createCard({ categoryId: kind, title: 'Call mom', status: 'active' }, testCtx());
+  render(
+    <FolderMenu
+      card={card}
+      kind={kind}
+      tabs={menuTabs(kind, today, settings)}
+      mode={mode}
+      today={today}
+      onFile={onFile}
+      onClose={onClose}
+      pastDay={pastDay}
+    />,
+  );
+  return { onFile, onClose, dialog: screen.getByRole('dialog') };
+}
+
+describe('FolderMenu (D-083)', () => {
+  it('names what a drop does for each type', () => {
+    renderMenu('daily', 'drag');
+    expect(screen.getByRole('heading', { name: 'Skip “Call mom” for today' })).toBeVisible();
+    expect(screen.getByText('Drop it on any folder. It’s back tomorrow.')).toBeVisible();
+  });
+
+  it('in catch-up, names the past day a daily card is skipped on (D-087)', () => {
+    renderMenu('daily', 'drag', 'Fri, Dec 4');
+    expect(screen.getByRole('heading', { name: 'Skip “Call mom” on Fri, Dec 4' })).toBeVisible();
+    expect(screen.getByText('Drop it on any folder. It carries on as usual.')).toBeVisible();
+  });
+
+  it('moves ideas and projects rather than skipping them', () => {
+    renderMenu('project', 'drag');
+    expect(screen.getByRole('heading', { name: 'Move “Call mom” to…' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'File in Someday' })).toBeVisible();
+  });
+
+  it('while dragging, shows only the folders', () => {
+    renderMenu('oneTime', 'drag');
+    expect(screen.getByText('Drop it on a folder.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Pick a date…' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Keep it for today' })).not.toBeInTheDocument();
+  });
+
+  it('files in a tapped folder', async () => {
+    const { onFile, dialog } = renderMenu('oneTime');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'File in Saturday' }));
+    expect(onFile).toHaveBeenCalledWith({ tabId: 'sat' });
+  });
+
+  it('files on a picked date, but not on today', async () => {
+    const { onFile, dialog } = renderMenu('oneTime');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Pick a date…' }));
+    const date = within(dialog).getByLabelText('Date');
+    const file = within(dialog).getByRole('button', { name: 'File' });
+    await userEvent.type(date, '2026-12-03');
+    expect(file).toBeDisabled();
+    await userEvent.clear(date);
+    await userEvent.type(date, '2026-12-24');
+    await userEvent.click(file);
+    expect(onFile).toHaveBeenCalledWith({ date: '2026-12-24' });
+  });
+
+  it('closes with Keep it for today or Escape', async () => {
+    const { onClose } = renderMenu('oneTime');
+    await userEvent.click(screen.getByRole('button', { name: 'Keep it for today' }));
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});

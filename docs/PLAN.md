@@ -84,33 +84,34 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 3.1 App shell and first run
 - Routing (Today, Cards, Card box, Settings, Style guide). First-run mode chooser (Days+Seasons active, the other two shown as "coming soon").
-- Top bar: mini card box (top-left, reflects real counts and colors), This-week icon (empty vs filled).
-- ⏸ **Ask the user first (D-052):** with no This week tab, should the icon summarize the rest of this week's day tabs, or be dropped?
-- ⏸ **Pending design decision (D-045):** the This-week icon must look clearly different when empty and when it holds a few cards. Ask the user with concrete options (2–4 mock-ups) before building it.
+- Top bar: mini card box (top-left, reflects the user's own tab dividers, real counts and colors). ~~This-week icon~~ dropped (D-069).
 - Zustand stores wired to repositories.
 - **WL:** 4, 8.1. **Tests:** component and E2E for first run.
 
 ### 3.2 Card editor
-- New card (white by default); title (required); details area with free text and checklist items (no visible lines/boxes); off-card type selector as large tap targets; card color animates to the type's color; category label and zone line; Enter finishes when `canFinish`.
+- New card (white by default); title (required); details area with free text and checklist items (no visible lines/boxes); off-card type selector as large tap targets; card color animates to the type's color; category label and zone line. ~~Enter finishes~~ → Tab order title → details → File, File above the phone keyboard (D-073). File button and Checklist button (D-074); auto-new blank card after File (D-076).
 - **WL:** 7.3, 7.4, 7.6, 7.7 (basic parts). **Tests:** RTL for validation and type switching; E2E create flow.
 
 ### 3.3 Filing
-- The "File" action (final name decided with the user), date picker that auto-files to the right tab, drag a card onto a tab in a tab rail, validation messages (no title / no date), pencil icon to edit with Delete inside, auto-new blank card of the same type after finishing.
-- Recurring cards: recurrence picker from 2.3 and a "start on" default.
+- Date picker that auto-files to the right tab, drag a card onto a tab in a tab rail, pencil icon to edit with Delete inside. (Done in 3.2: the File button and its name (D-074), validation messages, auto-new blank card (D-076).) Dropping on a tab files at once; day tabs fill in their date, range tabs file undated (D-078). Discard on the New card screen, Delete with Undo (D-079).
+- Recurring cards: recurrence picker from 2.3 and a "start on" default (Google-style quick choices plus Custom…, D-079).
 - **WL:** 7.7.2–3, 7.8, 7.9. **Tests:** RTL plus E2E drag and keyboard/tap alternative.
 
 ### 3.4 Today view
-- Cards due today laid out like index cards on a table; visible count configurable (default 8) with scrolling.
-- Tap the left half to complete, the right half to skip (clear visual affordance and an undo toast).
-- Completed cards miniaturize into a pile at the bottom-left, and their slot stays empty. Condense button appears after the first gap; auto-condense setting.
-- **WL:** 8.1, 8.4, 8.5. **Tests:** RTL plus E2E on phone and desktop.
+- Cards due today laid out like index cards on a table; visible count configurable (default 8): cards are sized so that many fit on one screen, the rest scroll (D-081).
+- Tap the left half to complete, the right half to skip (faint ✓ / ↷ corner marks, tint on press, Undo toast). Ideas and projects: the right half opens the edit screen (D-081).
+- Each card shows the pencil (`IndexCard onEdit`) leading to `#/card/<id>` (3.3, D-080).
+- Completed cards miniaturize into a pile at the bottom-left, and their slot stays empty. Condense button appears in the heading row after the first gap (D-083); a Settings toggle turns gaps off. Skipped cards leave no gap (D-081).
+- Hold a card to drag it: a folder menu slides out from the right (next six days, Next week, This month, then as many as fit); a drop is a skip for today, by type (D-083). Tapping a one-time card's Skip half opens the same menu with "Pick a date…".
+- **Moved here from 3.5 (D-081):** skipping a one-time card takes it off the table and files it at once: drop it on a folder, tap a folder, or pick a date. No "Later" pile.
+- **WL:** 8.1, 8.4, 8.5, 8.7 (one-time skips). **Tests:** RTL plus E2E on phone and desktop.
 
 ### 3.5 Skips, rollover and catch-up UX
-- Immediate reschedule on skip (per the 2.4 rules; double-tap a recurring card's skip area for a one-off date). One-time cards can be dragged or dated. "Later" parks the card bottom-right.
-- First open of a new day: "reschedule yesterday's skips" prompt. Ones not rescheduled stay on Today (D-061). Catch-up list for the last 7 days from `rollover` (2.4).
-- Catch-up screen for unmarked days up to 1 week back.
+- Recurring cards: double-tap the skip half for a one-off date (WL 8.7). It opens the folder menu with "Pick a date…"; a single tap still skips (D-084). ~~"Later" parks the card bottom-right~~ and ~~immediate reschedule of one-time skips~~ (done in 3.4, D-081).
+- First open of a new day: run `rollover` (2.4), and again if the app is left open past midnight (D-085). ~~"Reschedule yesterday's skips" prompt~~: no longer needed, since skips are always filed at once (D-081). Overdue one-time cards stay on Today, tagged "Due …" (D-061, D-084).
+- Catch-up for unmarked days up to 1 week back: a banner on Today, and a screen laid out like Today, one section per day, on its own table color, with the same tap halves, pile, Undo, drag to folders and double tap (D-086, D-087). Missed one-time cards show "Also on Today". Unmarked days go blank once dismissed (D-084).
 - **WL:** 8.7, 8.8. **Tests:** E2E with a mocked clock across days.
-- **🎯 Milestone:** E2E journey create → file → complete/skip → next day → catch-up passes. The app is usable daily.
+- **🎯 Milestone:** ✅ E2E journey create → file → complete/skip → next day → catch-up passes. The app is usable daily.
 
 ---
 
@@ -224,6 +225,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **WL:** 4.2.
 
 ### 10.2 Daily / Weekly / Monthly mode
+- ⏸ Tabs are Daily pink, Weekly warm white, Monthly blue (D-072): add a configurable warm white tab color; confirm with the user.
 - **WL:** 4.3.
 
 ### 10.3 Switching modes

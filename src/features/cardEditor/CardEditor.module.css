@@ -1,0 +1,233 @@
+.editor {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'card'
+    'filing'
+    'types'
+    'rail'
+    'bar';
+  max-width: 34rem;
+}
+
+/* Wide screens: the type buttons in a column beside the card, the tab rail at the edge. */
+@media (min-width: 52rem) {
+  .editor {
+    grid-template-columns: minmax(0, 34rem) 11rem 9rem;
+    grid-template-areas:
+      'card types rail'
+      'filing types rail'
+      'bar types rail';
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    max-width: none;
+  }
+}
+
+.filing {
+  grid-area: filing;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.filing:empty {
+  display: none;
+}
+
+.rail {
+  grid-area: rail;
+  min-width: 0;
+}
+
+/* The card can be picked up (from anywhere but its text) and dropped on a tab. */
+.draggable {
+  display: grid;
+  gap: var(--space-1);
+  touch-action: manipulation;
+}
+
+.draggable[data-dragging] > article {
+  opacity: 0.35;
+}
+
+.grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.overlay {
+  cursor: grabbing;
+  transform: rotate(-3deg);
+  filter: drop-shadow(0 8px 14px rgb(60 45 30 / 0.25));
+}
+
+.cardArea {
+  grid-area: card;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: center;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
+
+.title::placeholder,
+.lineText::placeholder {
+  color: inherit;
+  opacity: 0.45;
+}
+
+.title:focus,
+.lineText:focus {
+  outline: none;
+}
+
+.details {
+  display: grid;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4em;
+}
+
+.check {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  margin: 0.17em 0 0;
+  accent-color: var(--swatch-edge);
+  cursor: pointer;
+}
+
+.lineText {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
+
+.line[data-type='checklist'] .lineText {
+  min-height: 1.3em;
+}
+
+.problems {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+/* File and Checklist stay in view above an on-screen keyboard. */
+.bar {
+  grid-area: bar;
+  position: sticky;
+  bottom: calc(var(--keyboard-inset, 0px) + var(--space-2));
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-table) 88%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+/* File comes first for Tab (title → details → File) but sits on the right. */
+.file {
+  order: 3;
+  min-width: 7rem;
+}
+
+.checklist {
+  order: 1;
+}
+
+.delete {
+  order: 2;
+  margin-inline-start: auto;
+}
+
+.types {
+  grid-area: types;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (min-width: 52rem) {
+  .types {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+}
+
+.type {
+  flex: 1 1 8rem;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--swatch-edge);
+  border-radius: var(--radius-control);
+  background: var(--swatch-paper);
+  color: var(--swatch-ink);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.type[aria-checked='true'] {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  transform: translateX(-50%);
+  width: min(28rem, calc(100% - 2 * var(--space-4)));
+  z-index: 2;
+}
+
+@media (min-width: 52rem) {
+  .type {
+    flex: none;
+  }
+}
+
+.missing {
+  margin: 0;
+}

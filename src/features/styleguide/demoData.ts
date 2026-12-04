@@ -78,10 +78,3 @@ export const SAMPLE_BOX: CardBoxSection[] = SAMPLE_TABS.map((tab) => ({
   colorId: tab.colorId,
   cards: (CARDS_PER_TAB[tab.label] ?? []).map((categoryId) => ({ categoryId })),
 }));
-
-export const THIS_WEEK: CardBoxSection = {
-  id: 'this-week',
-  label: 'This week',
-  colorId: 'future',
-  cards: [{ categoryId: 'oneTime' }, { categoryId: 'recurring' }, { categoryId: 'oneTime' }],
-};

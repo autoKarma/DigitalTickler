@@ -14,7 +14,7 @@ export interface MotionCardProps {
    */
   layoutId?: string;
   onAnimationComplete?: () => void;
-  className?: string;
+  className?: string | undefined;
   children: ReactNode;
 }
 

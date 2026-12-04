@@ -5,6 +5,8 @@
 export const neutrals = {
   /** The "table" the cards lie on. */
   table: '#efebe3',
+  /** The table on the catch-up screen: a cooler tone, so past days feel different (D-086). */
+  tablePast: '#e4e9ef',
   /** Raised surfaces that are not cards (sheets, toasts). */
   surface: '#fffdf8',
   ink: '#2e2a30',

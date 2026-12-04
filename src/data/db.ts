@@ -1,5 +1,6 @@
 /** The Dexie database (D-066). Open it with `openDatabase` (`seed.ts`), which also seeds it. */
 import Dexie, { type DexieOptions, type Table } from 'dexie';
+import type { TodayTable } from '@domain/advance';
 import type {
   Card,
   Category,
@@ -20,6 +21,16 @@ export const SETTINGS_KEY = 'app';
 export interface Meta {
   /** The last day the app was opened; the rollover runs from here (2.4 notes). */
   lastOpened: LocalDate;
+  /**
+   * Today's table: the completed pile and the gaps (part 3.4). Not in backups; a new day
+   * starts a clean table anyway.
+   */
+  todayTable: TodayTable;
+  /**
+   * The day catch-up was last finished (part 3.5, D-084): earlier days aren't offered
+   * again. Not in backups; without it, the whole last week is offered.
+   */
+  catchUpFrom: LocalDate;
 }
 export type MetaKey = keyof Meta;
 

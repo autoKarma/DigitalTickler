@@ -5,6 +5,7 @@
  * zone task cards) never point at something that isn't there.
  */
 import Dexie from 'dexie';
+import type { TodayTable } from '@domain/advance';
 import {
   defaultSettings,
   type Card,
@@ -160,6 +161,9 @@ function completionsRepo(db: TicklerDb) {
     forCardOn: (cardId: string, date: LocalDate) =>
       db.completions.where('[cardId+date]').equals([cardId, date]).toArray(),
     onDate: (date: LocalDate) => db.completions.where('date').equals(date).toArray(),
+    /** All records dated `from`..`to` (inclusive). */
+    between: (from: LocalDate, to: LocalDate) =>
+      db.completions.where('date').between(from, to, true, true).toArray(),
     async save(record: CompletionRecord): Promise<void> {
       await this.saveMany([record]);
     },
@@ -224,10 +228,24 @@ function metaRepo(db: TicklerDb) {
   return {
     /** The last day the app was opened, or null on the very first open. */
     async lastOpened(): Promise<LocalDate | null> {
-      return (await db.meta.get('lastOpened')) ?? null;
+      return ((await db.meta.get('lastOpened')) as LocalDate | undefined) ?? null;
     },
     async setLastOpened(date: LocalDate): Promise<void> {
       await db.meta.put(date, 'lastOpened');
+    },
+    /** What happened on the Today table (pile and gaps), or null if nothing is stored. */
+    async todayTable(): Promise<TodayTable | null> {
+      return ((await db.meta.get('todayTable')) as TodayTable | undefined) ?? null;
+    },
+    async setTodayTable(table: TodayTable): Promise<void> {
+      await db.meta.put(table, 'todayTable');
+    },
+    /** The day catch-up was last finished, or null if it never was (D-084). */
+    async catchUpFrom(): Promise<LocalDate | null> {
+      return ((await db.meta.get('catchUpFrom')) as LocalDate | undefined) ?? null;
+    },
+    async setCatchUpFrom(date: LocalDate): Promise<void> {
+      await db.meta.put(date, 'catchUpFrom');
     },
   };
 }

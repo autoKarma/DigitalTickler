@@ -1,0 +1,46 @@
+/* The catch-up screen (part 3.5, D-086): past days laid out like Today, one per section. */
+
+.day {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.dayHeading {
+  font-size: var(--text-lg);
+}
+
+.slotCard {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.allMarked {
+  font-size: var(--text-sm);
+}
+
+.footer {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  /* Room for the Undo toast at the bottom of the screen, so Finish stays tappable. */
+  padding-bottom: calc(var(--space-6) + 112px);
+}
+
+.hint {
+  font-size: var(--text-sm);
+}
+
+.nothing {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) 0;
+}
+
+.dragOverlay {
+  cursor: grabbing;
+  transform: rotate(-3deg);
+  filter: drop-shadow(0 8px 14px rgb(60 45 30 / 0.25));
+}
