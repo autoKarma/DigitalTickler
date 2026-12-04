@@ -182,7 +182,8 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ## Phase 6 — Ideas and projects · `phase-06-ideas-projects`
 
 ### 6.1 Idea cards
-- Yellow, no metrics, free text and checklist, filed to Someday by default (drag to any tab or File).
+- Yellow, no metrics, free text and checklist, filed to Someday by default (drag to any tab or File). Mostly built in Phases 3–4 (D-113); 6.1 pins it down with tests.
+- **Added by the user (D-112):** on Today, the right half of an idea or project card moves it to a folder (no skip), like a one-time card's Skip half; the corner pencil is the only way to edit.
 - **WL:** 7.7.4.
 
 ### 6.2 Project cards and live subtask cards
