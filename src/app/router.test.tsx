@@ -9,6 +9,7 @@ import {
   navigate,
   ROUTES,
   routeFromHash,
+  useHash,
   useRoute,
 } from './router';
 
@@ -75,5 +76,18 @@ describe('useRoute', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(result.current).toBe('settings');
+  });
+});
+
+describe('useHash', () => {
+  it('follows the whole address, also from one card to another', () => {
+    window.location.hash = hrefForCard('a');
+    const { result } = renderHook(() => useHash());
+    expect(result.current).toBe('#/card/a');
+    act(() => {
+      window.location.hash = hrefForCard('b');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(result.current).toBe('#/card/b');
   });
 });

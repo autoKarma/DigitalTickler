@@ -11,6 +11,11 @@ export interface IndexCardProps {
   categoryLabel: string;
   /** Optional zone or other grouping, shown under the category. */
   zone?: string | undefined;
+  /**
+   * Something small under the category, above any overlay: e.g. the tag naming a subtask
+   * card's project (D-117). Kept in the corner, clear of the Today view's tap halves.
+   */
+  badge?: ReactNode;
   title: string;
   /**
    * Replaces the title heading with an editable field (the card editor). The card is then
@@ -40,6 +45,7 @@ export function IndexCard({
   categoryId,
   categoryLabel,
   zone,
+  badge,
   title,
   titleField,
   children,
@@ -69,6 +75,7 @@ export function IndexCard({
           <div className={styles.corner}>
             <span className={styles.category}>{categoryLabel}</span>
             {zone !== undefined && zone !== '' && <span className={styles.zone}>{zone}</span>}
+            {badge}
           </div>
           {onEdit !== undefined && (
             <button

@@ -228,6 +228,18 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
     expect(cardTitles()).toEqual(['Learn pottery']);
   });
 
+  it('tags a project’s subtask card with the project, and the tag opens it (D-117)', async () => {
+    await setup([
+      { title: 'Kitchen remodel', categoryId: 'project', dueDate: null, tabId: 'someday' },
+      { title: 'Kitchen remodel: Pick tiles', projectId: 'c0' },
+    ]);
+    expect(cardTitles()).toEqual(['Kitchen remodel: Pick tiles']);
+    const tag = screen.getByRole('button', { name: 'Open the project “Kitchen remodel”' });
+    expect(tag).toHaveTextContent('Kitchen remodel');
+    await userEvent.click(tag);
+    expect(window.location.hash).toBe('#/card/c0');
+  });
+
   it('edits an idea with the pencil', async () => {
     await setup([{ title: 'Learn pottery', categoryId: 'idea' }]);
     await userEvent.click(screen.getByRole('button', { name: 'Edit Learn pottery' }));

@@ -79,3 +79,21 @@ export function useRoute(): Route {
   }, []);
   return route;
 }
+
+/**
+ * The whole address (e.g. "#/card/abc"). Pages for one card or routine are keyed by it, so
+ * going from one card to another (a project and its subtask, D-117) opens a fresh page.
+ */
+export function useHash(): string {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const onChange = () => {
+      setHash(window.location.hash);
+    };
+    window.addEventListener('hashchange', onChange);
+    return () => {
+      window.removeEventListener('hashchange', onChange);
+    };
+  }, []);
+  return hash;
+}

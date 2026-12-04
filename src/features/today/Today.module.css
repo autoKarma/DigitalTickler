@@ -410,3 +410,31 @@
   font-size: max(10px, 3.6cqw);
   opacity: 0.8;
 }
+
+/* A subtask card's project, in the project's color; tap to open it (D-117). */
+.projectTag {
+  position: relative;
+  /* Above the tap halves, like the pencil. */
+  z-index: 2;
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0.3em 0 0;
+  padding: 0.1em 0.6em;
+  overflow: hidden;
+  border: 1px solid var(--swatch-edge);
+  border-radius: var(--radius-pill);
+  background: var(--swatch-paper);
+  color: var(--swatch-ink);
+  font-family: var(--font-sans);
+  font-size: max(10px, 3.2cqw);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.projectTag::after {
+  /* Invisible extension: a bigger tap target, short of the title below. */
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}

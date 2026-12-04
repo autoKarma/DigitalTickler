@@ -1,0 +1,100 @@
+import { expect, test, type Page } from '@playwright/test';
+import { finishFirstRun } from './firstRun';
+import { captureScreen } from './screenshot';
+
+// Thursday 3 December 2026, so the tabs and dates are the same on every run.
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-03T10:00:00'));
+});
+
+const TODAY = '2026-12-03';
+const boxButton = (page: Page, count: number) =>
+  page
+    .getByRole('banner')
+    .getByRole('button', { name: `Card box, ${String(count)} card${count === 1 ? '' : 's'}` });
+
+/** Writes "Kitchen remodel" with two subtasks, dated today so it can be opened from Today. */
+async function fileProject(page: Page) {
+  await page.goto('/');
+  await finishFirstRun(page);
+  await page.getByRole('link', { name: 'New card' }).click();
+  await page.getByRole('radio', { name: 'Project' }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Kitchen remodel');
+  await page.getByRole('textbox', { name: 'Details' }).click();
+  await page.keyboard.type('[] Pick tiles');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Call plumber');
+  await page.getByLabel('Date').fill(TODAY);
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.getByText('Filed “Kitchen remodel”')).toBeVisible();
+  // The subtasks travel with the project: still one card in the box.
+  await expect(boxButton(page, 1)).toBeVisible();
+  await page.getByRole('link', { name: 'Today' }).click();
+}
+
+test('a project’s subtasks are one-time cards that wait until scheduled (D-117)', async ({
+  page,
+}, testInfo) => {
+  await fileProject(page);
+  // Only the project is on Today; its subtasks are not scheduled yet.
+  await expect(page.getByRole('button', { name: /^Done: / })).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Edit Kitchen remodel' }).click();
+  await expect(page.getByRole('button', { name: 'Open “Call plumber”' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open “Pick tiles”' }).click();
+
+  // The subtask's own card: dated like any one-time card.
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(
+    'Kitchen remodel: Pick tiles',
+  );
+  await expect(page.getByText('Part of Kitchen remodel')).toBeVisible();
+  await page.getByLabel('Date').fill(TODAY);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+  // Back on the project: the line shows where its card is.
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Kitchen remodel');
+  await expect(page.getByLabel('In Thursday', { exact: true })).toHaveText('Thu');
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureScreen(page, testInfo, 'project-editor-subtasks');
+
+  await page.getByRole('link', { name: 'Today' }).click();
+  const tag = page.getByRole('button', { name: 'Open the project “Kitchen remodel”' });
+  await expect(tag).toBeVisible();
+  await captureScreen(page, testInfo, 'today-subtask-card');
+
+  // Done on Today ticks the line on the project.
+  await page.getByRole('button', { name: 'Done: Kitchen remodel: Pick tiles' }).click();
+  await expect(page.getByText('Done: “Kitchen remodel: Pick tiles”')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit Kitchen remodel' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Done: Pick tiles' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Done: Call plumber' })).not.toBeChecked();
+});
+
+test('the tag on a subtask card opens its project; deleting the project takes its subtasks', async ({
+  page,
+}) => {
+  await fileProject(page);
+  await page.getByRole('button', { name: 'Edit Kitchen remodel' }).click();
+  await page.getByRole('button', { name: 'Open “Call plumber”' }).click();
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(
+    'Kitchen remodel: Call plumber',
+  );
+  await page.getByLabel('Date').fill(TODAY);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  // Save goes back to the project.
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Kitchen remodel');
+  await page.getByRole('link', { name: 'Today' }).click();
+
+  await page.getByRole('button', { name: 'Open the project “Kitchen remodel”' }).click();
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Kitchen remodel');
+  await page.getByRole('button', { name: 'Delete card' }).click();
+  await expect(page.getByText('Deleted “Kitchen remodel”')).toBeVisible();
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(page.getByText('Nothing on today’s tab.')).toBeVisible();
+  await expect(
+    page.getByRole('banner').getByRole('button', { name: 'Card box, empty' }),
+  ).toBeVisible();
+});

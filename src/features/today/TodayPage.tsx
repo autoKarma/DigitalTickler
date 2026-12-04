@@ -32,6 +32,7 @@ import { TodayRoutineCard } from './TodayRoutineCard';
 import { useRoutineCapacity } from './useRoutineCapacity';
 import { TodayCard } from './TodayCard';
 import { useTableFit } from './useTableFit';
+import { projectTag } from './projectTag';
 import styles from './Today.module.css';
 
 const edit = (card: Card) => {
@@ -361,6 +362,7 @@ export default function TodayPage() {
                                 : undefined
                             }
                             tag={dueLabel(card)}
+                            project={projectTag(card, cards)}
                             metrics={<CardMetricsStrip card={card} />}
                           />
                         </Draggable>

@@ -4,7 +4,7 @@ import TodayPage from '@features/today/TodayPage';
 import { StoreProvider, themeSettings, useAppStore, type AppStore } from '@state/index';
 import { ThemeProvider } from '@ui/theme/ThemeProvider';
 import { createDefaultStore } from './defaultStore';
-import { useRoute, type Route } from './router';
+import { useHash, useRoute, type Route } from './router';
 import { useDayRefresh } from './useDayRefresh';
 import { StoreToast } from './shell/StoreToast';
 import { TopBar } from './shell/TopBar';
@@ -54,6 +54,7 @@ function Themed() {
 
 function Screens() {
   const route = useRoute();
+  const hash = useHash();
   const status = useAppStore((s) => s.status);
   const error = useAppStore((s) => s.error);
   const firstRunDone = useAppStore((s) => s.settings.firstRunDone);
@@ -90,7 +91,7 @@ function Screens() {
     <div className={styles.shell}>
       <TopBar route={route} />
       <Suspense fallback={null}>
-        <Current />
+        <Current key={route === 'card' || route === 'routine' ? hash : route} />
       </Suspense>
       <StoreToast />
     </div>

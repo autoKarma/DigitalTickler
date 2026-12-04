@@ -36,7 +36,7 @@ import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { autosize } from '@ui/keyboard/autosize';
 import { useKeyboardInset } from '@ui/keyboard/useKeyboardInset';
 import { useToastLift } from '@ui/Toast/useToastLift';
-import { DetailsEditor, type FocusRequest } from './DetailsEditor';
+import { DetailsEditor, type DetailsEditorProps, type FocusRequest } from './DetailsEditor';
 import { DatePicker } from './DatePicker';
 import { CARD_DRAG_ID, centreUnderPointer, useCardSensors } from './dragToTab';
 import { FILE_PROBLEM_TEXT } from './messages';
@@ -76,6 +76,8 @@ export interface CardEditorProps {
   metrics?: ReactNode;
   /** The card's metrics settings, under the card when open (D-096). */
   metricsPanel?: ReactNode;
+  /** The end of each checklist line: a project subtask's place and Open (D-117). */
+  lineEnd?: DetailsEditorProps['lineEnd'];
 }
 
 /** The card, as something to pick up and drop on a tab. */
@@ -129,6 +131,7 @@ export function CardEditor({
   onDelete,
   metrics,
   metricsPanel,
+  lineEnd,
 }: CardEditorProps) {
   const keyboard = useKeyboardInset();
   // Toasts ("Filed …") sit above the File bar, so they never cover File (D-082).
@@ -304,6 +307,7 @@ export function CardEditor({
                 onEdit={edit}
                 onChecked={setDetails}
                 onCurrentLine={setCurrentLine}
+                lineEnd={lineEnd}
               />
             </IndexCard>
           </DraggableCard>

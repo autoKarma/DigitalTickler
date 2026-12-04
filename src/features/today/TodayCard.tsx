@@ -2,6 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { Card, CardKind } from '@domain/model';
 import { CheckIcon, SkipIcon } from '@ui/icons/icons';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
+import { categorySwatch, swatchVars } from '@ui/theme/theme';
+import { useTheme } from '@ui/theme/useTheme';
 import styles from './Today.module.css';
 
 export interface TodayCardProps {
@@ -24,6 +26,11 @@ export interface TodayCardProps {
    * on Today" for the same card in catch-up (D-084, D-086).
    */
   tag?: string | undefined;
+  /**
+   * A project's subtask card: a small tag in the project's color, naming the project, that
+   * opens it (D-117).
+   */
+  project?: { title: string; categoryId: string; onOpen: () => void } | undefined;
   /** The metrics strip, for the card's bottom fifth (WL 7.5). */
   metrics?: ReactNode;
   disabled?: boolean;
@@ -51,9 +58,11 @@ export function TodayCard({
   onEdit,
   onSkipTwice,
   tag,
+  project,
   metrics,
   disabled = false,
 }: TodayCardProps) {
+  const theme = useTheme();
   const moves = movesInstead(kind);
   const pending = useRef<number | null>(null);
   useEffect(
@@ -84,6 +93,20 @@ export function TodayCard({
       categoryLabel={categoryLabel}
       title={card.title}
       onEdit={onEdit}
+      badge={
+        project && (
+          <button
+            type="button"
+            className={styles.projectTag}
+            style={swatchVars(categorySwatch(theme, project.categoryId))}
+            aria-label={`Open the project “${project.title}”`}
+            disabled={disabled}
+            onClick={project.onOpen}
+          >
+            {project.title}
+          </button>
+        )
+      }
       metrics={metrics}
       overlay={
         <>

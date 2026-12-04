@@ -19,6 +19,9 @@ import {
   moveItem,
   renameRoutine,
   moveToRoutine,
+  followSubtask,
+  syncSubtasks,
+  withoutSubtask,
   moveFromToday,
   putBackCard,
   reopenCard,
@@ -266,6 +269,10 @@ export interface DeletedCard {
   records: CompletionRecord[];
   /** The routine it was in, as it was, so Undo puts it back in its place. */
   routine?: Routine;
+  /** A deleted project's subtask cards, deleted with it (D-117). */
+  subtasks?: { card: Card; records: CompletionRecord[] }[];
+  /** A deleted subtask card's project, as it was (with the card's line). */
+  project?: Card;
 }
 
 export type AppStore = StoreApi<AppState>;
@@ -288,6 +295,42 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
   const repositories = () => (repos ??= connect());
 
   return createStore<AppState>()((set, get) => {
+    /** The cards with some saved (added or replaced) and some removed. */
+    function withCards(save: readonly Card[], remove: readonly string[] = []): Card[] {
+      const gone = new Set(remove);
+      let next = get().cards.filter((c) => !gone.has(c.id));
+      for (const card of save) next = upsert(next, card);
+      return next;
+    }
+
+    /**
+     * Brings a project's subtask cards in step with it (D-117), as `syncSubtasks` says. Any
+     * card may have been a project before, so this runs for every card that is saved.
+     */
+    function subtaskSync(card: Card, kind: CardKind, today: LocalDate) {
+      const subtasks = get().cards.filter((c) => c.projectId === card.id);
+      return syncSubtasks(card, kind, subtasks, today, { clock, newId });
+    }
+
+    /** Saves a card with its subtask cards in one transaction; returns the card as saved. */
+    async function saveWithSubtasks(card: Card, kind: CardKind, today: LocalDate): Promise<Card> {
+      const sync = subtaskSync(card, kind, today);
+      await (await repositories()).cards.change([sync.project, ...sync.save], sync.remove);
+      set({ cards: withCards([sync.project, ...sync.save], sync.remove) });
+      return sync.project;
+    }
+
+    /** A subtask card was finished, re-opened or renamed: its line on the project follows. */
+    async function followProject(subtask: Card): Promise<void> {
+      if (subtask.projectId === null) return;
+      const project = get().cards.find((c) => c.id === subtask.projectId);
+      if (!project) return;
+      const next = followSubtask(project, subtask, { clock });
+      if (next === project) return;
+      await (await repositories()).cards.save(next);
+      set({ cards: upsert(get().cards, next) });
+    }
+
     /** Runs a filing rule for the card's type and saves the result when it succeeds. */
     async function store(
       rule: (kind: CardKind, today: LocalDate, settings: Settings) => FileNewResult,
@@ -298,9 +341,9 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       const today = toLocalDate(clock.now());
       const result = rule(kind, today, settings);
       if (!result.ok) return result;
-      await (await repositories()).cards.save(result.card);
-      set({ cards: upsert(get().cards, result.card), today });
-      return result;
+      const saved = await saveWithSubtasks(result.card, kind, today);
+      set({ today });
+      return { ...result, card: saved };
     }
 
     /** Runs a routine filing rule and saves the card with the routines it changed. */
@@ -313,13 +356,19 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       const today = toLocalDate(clock.now());
       const result = rule(kind, today, settings);
       if (!result.ok) return result;
-      await (await repositories()).routines.saveCardIn(result.card, result.move);
+      const sync = subtaskSync(result.card, kind, today);
+      const r = await repositories();
+      await r.routines.saveCardIn(sync.project, result.move);
+      // Projects are never in routines, so their subtask cards need a write of their own.
+      if (sync.save.length > 0 || sync.remove.length > 0)
+        await r.cards.change(sync.save, sync.remove);
       set({
-        cards: upsert(get().cards, result.card),
+        cards: withCards([sync.project, ...sync.save], sync.remove),
         routines: withRoutines(get().routines, result.move.save, result.move.remove),
         today,
       });
-      return result;
+      await followProject(sync.project);
+      return { ...result, card: sync.project };
     }
 
     /** Runs a Today-table action on a card and saves the card, its records and the table. */
@@ -353,6 +402,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         : tableAfterSkip(get().table, id, finished);
       await r.meta.setTodayTable(table);
       set({ cards: upsert(get().cards, after), ...loadedRecords(records, removed), table });
+      await followProject(after);
       return { before, after, records, removed, completed };
     }
 
@@ -448,6 +498,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       if (after !== before) await r.cards.save(after);
       await r.completions.saveMany(records);
       set({ cards: upsert(get().cards, after), ...loadedRecords(records, removed) });
+      await followProject(after);
       return { before, after, records, removed };
     }
 
@@ -595,6 +646,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         await Promise.all(records.map((rec) => r.completions.delete(rec.id)));
         await r.completions.saveMany(removed);
         set({ cards: upsert(get().cards, before), ...loadedRecords(removed, records) });
+        await followProject(before);
       },
 
       async answerAllCatchUp(items, outcome) {
@@ -634,8 +686,8 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       },
 
       async saveDraft(card) {
-        await (await repositories()).cards.save(card);
-        set({ cards: upsert(get().cards, card) });
+        const kind = kindOf(card.categoryId, get().categories) ?? 'oneTime';
+        await saveWithSubtasks(card, kind, toLocalDate(clock.now()));
       },
 
       async fileDraft(card) {
@@ -758,14 +810,25 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const routine = get().routines.find((x) => x.cardIds.includes(id));
         // The routine without the card; one left with no cards goes too (as in moveToRoutine).
         const move = moveToRoutine(card, null, routine ? [routine] : [], { clock, newId });
-        await r.cards.delete(id);
-        for (const gone of move.remove) await r.routines.delete(gone.id);
+        // A project's subtask cards go with it; a subtask card's line leaves its project (D-117).
+        const subtasks = await Promise.all(
+          (await r.cards.inProject(id)).map(async (c) => ({
+            card: c,
+            records: await r.completions.forCard(c.id),
+          })),
+        );
+        const project = get().cards.find((c) => c.id === card.projectId);
+        const projectAfter = project && withoutSubtask(project, card, { clock });
+        const changed = projectAfter && projectAfter !== project ? [projectAfter] : [];
+        const gone = [id, ...subtasks.map((x) => x.card.id)];
+        await r.cards.change(changed, gone);
+        for (const removed of move.remove) await r.routines.delete(removed.id);
         recordsVersion += 1;
         const metricsRecords = Object.fromEntries(
-          Object.entries(get().metricsRecords).filter(([cardId]) => cardId !== id),
+          Object.entries(get().metricsRecords).filter(([cardId]) => !gone.includes(cardId)),
         );
         set({
-          cards: get().cards.filter((c) => c.id !== id),
+          cards: withCards(changed, gone),
           routines: withRoutines(
             get().routines,
             // As the database has it: only the cards changed.
@@ -774,7 +837,13 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
           ),
           metricsRecords,
         });
-        return routine ? { card, records, routine } : { card, records };
+        return {
+          card,
+          records,
+          ...(routine && { routine }),
+          ...(subtasks.length > 0 && { subtasks }),
+          ...(changed.length > 0 && project && { project }),
+        };
       },
 
       completeOnTable(id) {
@@ -801,6 +870,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const table = tableAfterUndo(get().table, before.id);
         await r.meta.setTodayTable(table);
         set({ cards: upsert(get().cards, before), ...loadedRecords(removed, records), table });
+        await followProject(before);
       },
 
       async completeAllOnTable(ids) {
@@ -853,6 +923,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const table = tableAfterPutBack(get().table, id);
         await r.meta.setTodayTable(table);
         set({ cards: upsert(get().cards, after), ...loadedRecords(restored, deleted), table });
+        await followProject(after);
         return { before, after, deleted, restored, table: previous };
       },
 
@@ -864,6 +935,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const table = tableAfterUndoPutBack(get().table, previous, before.id);
         await r.meta.setTodayTable(table);
         set({ cards: upsert(get().cards, before), ...loadedRecords(deleted, restored), table });
+        await followProject(before);
       },
 
       async condense() {
@@ -879,7 +951,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         await (await repositories()).settings.save(settings);
       },
 
-      async restoreCard({ card, records, routine }) {
+      async restoreCard({ card, records, routine, subtasks = [], project }) {
         const r = await repositories();
         // Back in its routine, in its old place (the routine comes back if it was removed).
         const current = routine && get().routines.find((x) => x.id === routine.id);
@@ -890,11 +962,15 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         };
         if (back) await r.routines.saveCardIn(card, { save: [back], remove: [] });
         else await r.cards.save({ ...card, routineId: null });
-        if (records.length > 0) await r.completions.saveMany(records);
+        // A project's subtask cards, and a subtask card's line on its project (D-117).
+        const others = [...subtasks.map((x) => x.card), ...(project ? [project] : [])];
+        if (others.length > 0) await r.cards.saveMany(others);
+        const allRecords = [...records, ...subtasks.flatMap((x) => x.records)];
+        if (allRecords.length > 0) await r.completions.saveMany(allRecords);
         set({
-          cards: upsert(get().cards, back ? card : { ...card, routineId: null }),
+          cards: withCards([back ? card : { ...card, routineId: null }, ...others]),
           routines: back ? withRoutines(get().routines, [back], []) : get().routines,
-          ...loadedRecords(records, []),
+          ...loadedRecords(allRecords, []),
         });
       },
     };

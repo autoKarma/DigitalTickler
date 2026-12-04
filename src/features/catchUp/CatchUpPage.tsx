@@ -36,6 +36,7 @@ import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { MotionCard } from '@ui/motion/MotionCard';
 import { Page } from '@ui/Page/Page';
 import { useTableTone } from '@ui/theme/useTableTone';
+import { projectTag } from '@features/today/projectTag';
 import styles from './CatchUp.module.css';
 
 /** The past days to mark, newest first, each with its items. */
@@ -401,6 +402,7 @@ export default function CatchUpPage() {
                                       : undefined
                                   }
                                   tag={kindFor(card) === 'oneTime' ? 'Also on Today' : undefined}
+                                  project={projectTag(card, cards)}
                                   metrics={<CardMetricsStrip card={card} />}
                                 />
                               </Draggable>
