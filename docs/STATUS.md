@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 4 — Metrics
 - **Branch:** `phase-04-metrics` (from `main` after the Phase 3 PR merged)
-- **State:** 4.1 done. 4.2 next.
+- **State:** 4.1 and 4.2 done. 4.3 next.
 
 ## Next up
-**Part 4.2 — Metrics strip UI**, on `phase-04-metrics`.
+**Part 4.3 — Metrics settings**, on `phase-04-metrics` (the phase's last part: open the Phase 4 PR after it).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -46,7 +46,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 
 ### Phase 4 — Metrics
 - [x] 4.1 Metrics domain — 2026-12-04
-- [ ] 4.2 Metrics strip UI
+- [x] 4.2 Metrics strip UI ✋ — 2026-12-04
 - [ ] 4.3 Metrics settings
 
 ### Phase 5 — Daily cards and routines
@@ -88,6 +88,20 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-04 — Part 4.2
+- **Where:**
+  - `@domain/metrics`: `metricsWindow({ card, kind, settings, today })` → `{ from }` (null = all records) or null (no metrics), and `covers(loadedFrom, window)`.
+  - `src/state/appStore.ts`: `metricsRecords` (card id → `{ from, records }`) and `loadMetrics(ids)` (D-092). `loadedRecords` now also updates `metricsRecords`, and catch-up, its Undo and `restoreCard` go through it. `deleteCard` drops the card's entry; `startDay` clears them all.
+  - `src/ui/MetricsStrip/`: `MetricsStrip` (presentational; takes a grid or a skip count, plus `periodLabel` and colors) and `fit.ts` (`stripCapacity`, `latest`). CSS variables `--strip-complete` / `--strip-skip` override the defaults.
+  - `src/features/metrics/`: `CardMetricsStrip` (reads the store, asks for the records, applies the card's color override) and `periodLabel`.
+  - Wired in: `TodayCard metrics` (Today and catch-up), `CardEditor metrics` (from `EditCardPage`, so only finished cards). The style guide's `SampleMetrics` now renders `MetricsStrip`; its old stand-in CSS is gone.
+  - `Today.module.css`: the hints sit halfway down the edges (D-094).
+- **User decisions (D-093, D-094):** two rows at most, oldest dropped; "12/15", "–" until marked; only days so far; one-time cards blank until skipped, then "Skipped 2×"; hints mid-height at the edges.
+- **For 4.3:** tapping the strip to configure a card needs a button around it. On Today the halves overlay the whole card (`IndexCard overlay`, z-index 1), so the strip needs its own tap target above them (or to be configured from the editor). A "reset now" sets `metricsResetOn`: that only moves the start later, which the loaded records already cover, so the strip updates without a read. A longer interval (e.g. month → year) makes `covers` false, and the strip reads further back by itself. `MetricsStrip` already takes `completeColor`/`skipColor`; the ratio-vs-percentage setting needs a new prop.
+- **Watch:** the main JS chunk is now 502 kB (497 kB before this part), just over Vite's 500 kB warning. It doesn't fail the build. Left for 11.2 (Performance); worth a look before then if it keeps growing.
+- **Known limit:** a long title on a one-line Today card can come close to the mid-height hints on small phones.
+- **Tests:** 33 new (855 unit/component in total): `metricsWindow` and `covers` (every interval, resets, overrides, the no-metrics cases); the store (`metricsRecords.test.ts`: one batched read per period, no re-read, reading further back when the period grows, kept current on Today, in catch-up, on Undo and on delete/restore, re-read after an overlapping write); `MetricsStrip` (squares, ratio, dash, colors, two-row fit, skip counts); `CardMetricsStrip` (a month from records, card colors over global, nothing for ideas or metrics off, recurring and one-time cards on Today) and `periodLabel`. Line coverage 98.2%. New `e2e/metrics.spec.ts` (2 tests on phone and desktop, stable over 3 repeats): the strip filling in day by day on Today and in the editor, and a new month starting the counts afresh. The full E2E suite (90) passes. Screenshots: `today-metrics`, `card-editor-metrics`.
 
 ### 2026-12-04 — Part 4.1
 - **Where:** `src/domain/metrics/` (import as `@domain/metrics`):

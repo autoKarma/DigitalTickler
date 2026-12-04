@@ -14,6 +14,7 @@ import { kindOf, type Card, type CardKind } from '@domain/model';
 import { findTab } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
+import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
 import { todayView, useAppStore, type TableOutcome } from '@state/index';
 import { Button } from '@ui/Button/Button';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
@@ -223,6 +224,7 @@ export default function TodayPage() {
                                 : undefined
                             }
                             tag={dueLabel(card)}
+                            metrics={<CardMetricsStrip card={card} />}
                           />
                         </Draggable>
                       </MotionCard>

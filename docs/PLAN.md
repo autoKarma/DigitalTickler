@@ -125,6 +125,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ### 4.2 Metrics strip UI
 - Small grid of gently colored squares plus a ratio/percentage, in the card's bottom fifth. Darker pink/blue for completed, light gray for skipped. Unobtrusive, no guilt.
 - **WL:** 7.5.
+- ✅ Done 2026-12-04: up to two rows of squares (latest last) and "12/15"; one-time cards show "Skipped 2×" once skipped (D-093). Records load per card (D-092). The Today hints moved to mid-height (D-094).
 
 ### 4.3 Metrics settings
 - Global: show/hide, colors, reset interval, ratio vs percentage. Per-card override by tapping the strip. Manual reset.

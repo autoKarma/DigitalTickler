@@ -162,43 +162,6 @@
   accent-color: var(--swatch-metric);
 }
 
-.metrics {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  gap: var(--space-2);
-}
-
-.squares {
-  display: flex;
-  gap: 2px;
-  flex-wrap: wrap;
-}
-
-.square {
-  width: clamp(6px, 2.6cqw, 11px);
-  height: clamp(6px, 2.6cqw, 11px);
-  border-radius: 2px;
-  border: 1px solid color-mix(in srgb, var(--swatch-edge) 80%, transparent);
-}
-
-.square[data-mark='done'] {
-  background: var(--swatch-metric);
-  border-color: var(--swatch-metric);
-}
-
-.square[data-mark='skip'] {
-  background: var(--color-skip);
-  border-color: var(--color-skip);
-}
-
-.ratio {
-  font-size: clamp(0.625rem, 3cqw, 0.8125rem);
-  opacity: 0.75;
-  white-space: nowrap;
-}
-
 /* Tabs */
 .tabs {
   display: grid;

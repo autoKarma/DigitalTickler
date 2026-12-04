@@ -158,7 +158,7 @@ export default function StyleguidePage() {
             zone="Kitchen"
             title="Empty the dishwasher"
             onEdit={noop}
-            metrics={<SampleMetrics days={sampleDays('DDSDDD.DDSDDDD')} />}
+            metrics={<SampleMetrics days={sampleDays('DDSDDD.DDSDDDDDDSDDDDD.DDDDDDDST')} />}
           />
           <IndexCard
             categoryId="recurring"
@@ -224,7 +224,7 @@ export default function StyleguidePage() {
               zone="Morning routine"
               title="Up and dressed"
               onEdit={noop}
-              metrics={<SampleMetrics days={sampleDays('DDDDSDD')} />}
+              metrics={<SampleMetrics days={sampleDays('DDDDSDT')} />}
             >
               <Checklist
                 items={[

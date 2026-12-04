@@ -20,8 +20,9 @@
 .half {
   flex: 1;
   display: flex;
-  align-items: flex-end;
-  padding: 3cqw 3.5cqw;
+  /* The hints sit halfway down the edges, clear of the metrics strip (D-094). */
+  align-items: center;
+  padding: 3cqw 1.5cqw;
   border: 0;
   margin: 0;
   background: transparent;

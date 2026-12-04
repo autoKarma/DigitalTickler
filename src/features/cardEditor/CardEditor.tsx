@@ -57,6 +57,8 @@ export interface CardEditorProps {
   onFileIn: (tabId: TabId) => Promise<Missing>;
   /** Discards the card being written, or deletes a finished card. */
   onDelete: () => void;
+  /** The metrics strip of a finished card, for the bottom fifth (WL 7.5). */
+  metrics?: ReactNode;
 }
 
 /** The card, as something to pick up and drop on a tab. */
@@ -98,6 +100,7 @@ export function CardEditor({
   onFile,
   onFileIn,
   onDelete,
+  metrics,
 }: CardEditorProps) {
   const keyboard = useKeyboardInset();
   // Toasts ("Filed …") sit above the File bar, so they never cover File (D-082).
@@ -188,6 +191,7 @@ export function CardEditor({
               title={card.title}
               headingLevel={2}
               scrollNotes
+              metrics={metrics}
               titleField={
                 <textarea
                   ref={(element) => {

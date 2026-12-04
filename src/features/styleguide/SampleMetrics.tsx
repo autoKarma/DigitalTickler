@@ -1,28 +1,23 @@
+import { MetricsStrip } from '@ui/MetricsStrip/MetricsStrip';
 import type { DayMark } from './demoData';
-import styles from './StyleguidePage.module.css';
 
-/** Style-guide stand-in for the metrics strip (the real one arrives in Phase 4). */
+/** The metrics strip with made-up days, for the style guide. */
 export function SampleMetrics({ days }: { days: DayMark[] }) {
-  const done = days.filter((d) => d === 'done').length;
-  const tracked = days.filter((d) => d !== 'blank').length;
+  const completed = days.filter((d) => d === 'completed').length;
+  const skipped = days.filter((d) => d === 'skipped').length;
   return (
-    <div className={styles.metrics}>
-      <span className={styles.squares} aria-hidden="true">
-        {days.map((day, i) => (
-          <span key={i} className={styles.square} data-mark={day} />
-        ))}
-      </span>
-      <span className={styles.ratio}>
-        {done}/{tracked}
-      </span>
-    </div>
+    <MetricsStrip
+      metrics={{
+        type: 'grid',
+        cells: days.map((state) => ({ state })),
+        completed,
+        skipped,
+        tracked: completed + skipped,
+      }}
+    />
   );
 }
 
 export function SampleSkipCount({ skips }: { skips: number }) {
-  return (
-    <div className={styles.metrics}>
-      <span className={styles.ratio}>Skipped {skips}×</span>
-    </div>
-  );
+  return <MetricsStrip metrics={{ type: 'skips', skipped: skips }} />;
 }

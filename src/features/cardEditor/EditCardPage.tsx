@@ -4,6 +4,7 @@ import type { FileNewResult } from '@domain/advance';
 import type { Card, TabId } from '@domain/model';
 import { useAppStore } from '@state/index';
 import { Page } from '@ui/Page/Page';
+import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
 import { CardEditor } from './CardEditor';
 import styles from './CardEditor.module.css';
 
@@ -72,6 +73,7 @@ export default function EditCardPage() {
         onFile={async () => saved(await saveEdits(card))}
         onFileIn={async (tabId: TabId) => saved(await saveEdits({ ...card, tabId, dueDate: null }))}
         onDelete={() => void remove()}
+        metrics={<CardMetricsStrip card={card} />}
       />
     </Page>
   );
