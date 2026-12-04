@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 4 — Metrics
 - **Branch:** `phase-04-metrics` (from `main` after the Phase 3 PR merged)
-- **State:** Phase 4 complete (4.1–4.3). Phase 4 PR open, **awaiting human review and merge**.
+- **State:** 4.1–4.3 done; Phase 4 PR open. Part **4.4** (review and put back today's finished cards) was added by the user on 2026-12-04 (D-100) and goes into the same PR.
 
 ## Next up
-**Phase 5, Part 5.1 — Building routines**, on a new branch `phase-05-routines` from `main`, after the Phase 4 PR is merged.
+**Part 4.4 — Review and put back today's finished cards**, on `phase-04-metrics` (the open Phase 4 PR). Then Phase 5, Part 5.1 — Building routines, on a new branch `phase-05-routines` from `main`, after the Phase 4 PR is merged.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -48,6 +48,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 4.1 Metrics domain — 2026-12-04
 - [x] 4.2 Metrics strip UI ✋ — 2026-12-04
 - [x] 4.3 Metrics settings — 2026-12-04
+- [ ] 4.4 Review and put back today's finished cards (added 2026-12-04, D-100)
 
 ### Phase 5 — Daily cards and routines
 - [ ] 5.1 Building routines

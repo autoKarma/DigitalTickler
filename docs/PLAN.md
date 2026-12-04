@@ -130,6 +130,15 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ### 4.3 Metrics settings
 - Global: show/hide, colors, reset interval, ratio vs percentage. Per-card override by tapping the strip **in the editor**, reached with the card's pencil (D-096). Manual reset.
 - **Tests:** RTL for overrides; E2E for tap-to-configure.
+
+### 4.4 Review and put back today's finished cards
+- **Added by the user on 2026-12-04 (D-100)**, after using the app: a way back from an accidental Done or Skip once the Undo toast has gone. Not in the wish list. It sits in Phase 4 because the Phase 4 PR was still open and putting a card back removes its metrics record.
+- Skipped cards get a small gray pile of their own at the bottom right ("N skipped"), next to the "N done" pile at the bottom left.
+- Tapping either pile opens a **Finished today** sheet with two sections, Done and Skipped, newest first. Each card has a **Put back on Today** button.
+- Putting a card back removes today's done or skip record, so its metrics are as if it was never marked, puts the card back on the table (in its old slot if the gap is still there, otherwise at the end), and shows an Undo toast. A completed one-time card is re-opened. A skipped one-time card that was filed to another day or folder comes back to Today. A recurring card skipped to a one-off date gets its occurrence back.
+- Only today's table. Past days are handled by catch-up.
+- Keyboard and screen reader: both piles are buttons, and the sheet is a dialog that closes with Escape.
+- **Tests:** test-first domain/store tests for putting back each kind (daily, recurring, recurring moved to a one-off date, one-time done, one-time skipped and refiled), the record removed and metrics updated, the slot restored or appended, Undo, and the state kept after reopening the app; RTL for the piles and the sheet; E2E on phone and desktop: complete and skip by mistake, then put back from the sheet. Screenshots: `today-piles`, `finished-today-sheet`.
 - ✅ Done 2026-12-04: a "Metrics" section in Settings, and an inline panel under the card in the editor, opened by tapping the strip, with every change saved by Save (D-098). Presets plus a custom color. Ratio or percentage (schema v3, D-099).
 
 ---
