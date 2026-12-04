@@ -6,7 +6,7 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { filingPreview } from '@domain/advance';
+import { filingPreview, quickFileChips } from '@domain/advance';
 import {
   editableDetails,
   kindOf,
@@ -25,7 +25,7 @@ import {
 } from '@domain/model';
 import { tabsForMode } from '@domain/tabs';
 import { Button } from '@ui/Button/Button';
-import { ChecklistIcon, GripIcon, TrashIcon } from '@ui/icons/icons';
+import { ChecklistIcon, GripIcon, RepeatIcon, TrashIcon } from '@ui/icons/icons';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { autosize } from '@ui/keyboard/autosize';
@@ -35,6 +35,7 @@ import { DetailsEditor, type FocusRequest } from './DetailsEditor';
 import { DatePicker } from './DatePicker';
 import { CARD_DRAG_ID, centreUnderPointer, useCardSensors } from './dragToTab';
 import { FILE_PROBLEM_TEXT } from './messages';
+import { QuickDates } from './QuickDates';
 import { RecurrencePicker } from './RecurrencePicker';
 import { TabRail } from './TabRail';
 import { TypePicker } from './TypePicker';
@@ -133,6 +134,9 @@ export function CardEditor({
   const previewId = filingPreview(card, kind, today, settings);
   const preview = tabs.find((t) => t.id === previewId);
   const [dragging, setDragging] = useState(false);
+  const chips = useMemo(() => quickFileChips(today, settings), [today, settings]);
+  /** The Date and Repeats controls, for More… and Repeats (D-103). */
+  const filingArea = useRef<HTMLDivElement>(null);
   const sensors = useCardSensors();
 
   const blocks = useMemo(() => editableDetails(card.details, { newId }), [card.details, newId]);
@@ -165,6 +169,25 @@ export function CardEditor({
       }
     } finally {
       setFiling(false);
+    }
+  };
+
+  /**
+   * More… and Repeats (D-103): closes the phone keyboard and brings the Date or Repeats
+   * controls into view, with focus on the first one (the date picker opens where it can).
+   */
+  const goToFiling = (selector: string) => {
+    const field = filingArea.current?.querySelector<HTMLInputElement | HTMLSelectElement>(selector);
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (!field) return;
+    field.focus({ preventScroll: true });
+    if ('scrollIntoView' in field) field.scrollIntoView({ block: 'center' });
+    if (field instanceof HTMLInputElement && 'showPicker' in field) {
+      try {
+        field.showPicker();
+      } catch {
+        // Not allowed here (e.g. no user gesture): the field is focused, that will do.
+      }
     }
   };
 
@@ -267,6 +290,34 @@ export function CardEditor({
             onClick={onDelete}
             disabled={filing}
           />
+          {filable && (
+            <QuickDates
+              chips={chips}
+              current={previewId}
+              disabled={filing}
+              onFile={(tabId) => void file(tabId)}
+              onMore={() => {
+                goToFiling('[data-picker="date"] input[type="date"]');
+              }}
+            />
+          )}
+          {kind === 'recurring' && (
+            <div className={styles.chips}>
+              <button
+                type="button"
+                className={styles.chip}
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                }}
+                onClick={() => {
+                  goToFiling('[data-picker="repeats"] select');
+                }}
+              >
+                <RepeatIcon size={18} />
+                Repeats
+              </button>
+            </div>
+          )}
           <Button
             className={styles.checklist}
             icon={<ChecklistIcon />}
@@ -281,7 +332,7 @@ export function CardEditor({
           </Button>
         </div>
 
-        <div className={styles.filing}>
+        <div ref={filingArea} className={styles.filing}>
           {metricsPanel}
           {filable && (
             <DatePicker

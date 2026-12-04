@@ -66,6 +66,14 @@ describe('EditCardPage (the pencil, WL 7.8)', () => {
     });
   });
 
+  it('a quick date chip saves the card in that tab (D-103)', async () => {
+    const { repos, card } = await setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Today' }));
+    await waitFor(async () => {
+      expect(await repos.cards.get(card.id)).toMatchObject({ dueDate: '2026-12-03', tabId: null });
+    });
+  });
+
   it('deletes the card, with Undo', async () => {
     const { repos, store, card } = await setup();
     await userEvent.click(screen.getByRole('button', { name: 'Delete card' }));

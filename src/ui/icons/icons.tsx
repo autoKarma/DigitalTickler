@@ -91,3 +91,23 @@ export function GripIcon(props: IconProps) {
     </Icon>
   );
 }
+
+export function RepeatIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M17 3l3 3-3 3" />
+      <path d="M4 12V10a4 4 0 0 1 4-4h12" />
+      <path d="M7 21l-3-3 3-3" />
+      <path d="M20 12v2a4 4 0 0 1-4 4H4" />
+    </Icon>
+  );
+}
+
+export function CalendarIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="4" y="5.5" width="16" height="14.5" rx="2" />
+      <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+    </Icon>
+  );
+}
