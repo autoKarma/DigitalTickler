@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 4 — Metrics
 - **Branch:** `phase-04-metrics` (from `main` after the Phase 3 PR merged)
-- **State:** 4.1–4.3 done; Phase 4 PR open. Part **4.4** (review and put back today's finished cards) was added by the user on 2026-12-04 (D-100) and goes into the same PR.
+- **State:** Phase 4 complete (4.1–4.4). Part 4.4 was added by the user on 2026-12-04 (D-100) and is in the same open Phase 4 PR, **awaiting human review and merge**.
 
 ## Next up
-**Part 4.4 — Review and put back today's finished cards**, on `phase-04-metrics` (the open Phase 4 PR). Then Phase 5, Part 5.1 — Building routines, on a new branch `phase-05-routines` from `main`, after the Phase 4 PR is merged.
+**Phase 5, Part 5.1 — Building routines**, on a new branch `phase-05-routines` from `main`, after the Phase 4 PR is merged.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -48,7 +48,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 4.1 Metrics domain — 2026-12-04
 - [x] 4.2 Metrics strip UI ✋ — 2026-12-04
 - [x] 4.3 Metrics settings — 2026-12-04
-- [ ] 4.4 Review and put back today's finished cards (added 2026-12-04, D-100)
+- [x] 4.4 Review and put back today's finished cards — 2026-12-04 (added by the user, D-100)
 
 ### Phase 5 — Daily cards and routines
 - [ ] 5.1 Building routines
@@ -89,6 +89,18 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-04 — Part 4.4
+- **What:** a gray "N skipped" pile at the bottom right beside the "N done" pile. Tapping either opens the **Finished today** sheet (Done and Skipped, newest first), where **Put back on Today** undoes a completion, skip or move after its toast has gone, with its own Undo (D-100, D-101).
+- **Where:**
+  - `@domain/advance/today.ts`: `TodayTable` gains `skipped` and `finished` (`FinishedCard`); `tableAfterSkip`; `tableAfterComplete` takes the `FinishedCard`; `tableAfterUndo` clears both piles; `tableFor` upgrades a table stored before this part.
+  - `@domain/advance/putBack.ts`: `putBackCard`, `tableAfterPutBack`, `tableAfterUndoPutBack`.
+  - Store: `act()` records a `FinishedCard` for every complete, skip and move; `putBackOnTable` / `undoPutBack` (`PutBack`). `todayView` adds `skippedPile` and `canPutBack`.
+  - UI: `CompletedPile` takes `variant`, `onOpen`, `buttonRef`; new `FinishedSheet` (`src/features/today/`); `TodayPage` wires them.
+- **No schema change:** the table lives in the `meta` key/value table.
+- **Tests:** 9 domain (`putBack.test.ts`: every kind incl. a moved recurring card and later edits; Undo back to the same pile place), 2 new table tests in `today.test.ts`, 11 store tests (`todayTable.test.ts`: each kind, metrics records updated, condensed slot, D-091 skip restored, after reopening, Undo, deleted cards), 5 component tests (`TodayPage.test.tsx`), and `e2e/finishedToday.spec.ts` on phone and desktop (stable over 4 repeats). 924 unit/component tests, line coverage 98.3%; all 96 E2E pass. Screenshots: `today-piles`, `finished-today-sheet`.
+- **Watch:** `e2e/filing.spec.ts` "drag a card onto a tab … the pencil edits it later" failed once on phone in about 40 runs (a rail tab's `aria-current` after editing). It doesn't touch this part's code and passed 30/30 on repeat; worth a look if it shows up in CI.
+- **Watch:** the E2E test sets a fixed clock, so cards made in one test share `createdAt` and same-kind cards are ordered by random id. Compare such titles without order.
 
 ### 2026-12-04 — Part 4.3
 - **Where:**
