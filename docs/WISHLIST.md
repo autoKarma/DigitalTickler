@@ -136,3 +136,9 @@ Make family groups, assign roles to group members. Yams are assigned to a differ
 5. Can make daily, weekly, monthly cards for my kids...  
 6. Make a basic week plan \-- when are you going to do housekeeping, grocery shopping, free day, etc. Can have a morning plan and an evening plan. Or, could make a basic week plan like you want to clean on which days, etc. Include what kinds of meals you want to cook those days (simple, elaborate, crockpot, etc)
 
+# Added later (logged by Claude at the user's request)
+
+1. **Follow-up tasks** (2026-12-04, D-116). A way to deal with completing a one-time task that also needs a follow-up. For example: I want to make a doctor appointment. I did my part and called, but had to leave a message. I need a new task to follow up on that, which is:
+   1. easy to create,
+   2. easy to schedule, and
+   3. easy to see is linked to, or spawned from, the original task.

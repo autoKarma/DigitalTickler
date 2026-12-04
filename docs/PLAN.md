@@ -186,15 +186,27 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **Added by the user (D-112):** on Today, the right half of an idea or project card moves it to a folder (no skip), like a one-time card's Skip half; the corner pencil is the only way to edit. The folder menu always offers Someday for ideas and projects, pinned below the list so it never needs scrolling (D-114, D-115).
 - **WL:** 7.7.4.
 
-### 6.2 Project cards and live subtask cards
-- Green; each checklist subtask creates a mini one-time card in real time, titled "[Project]: [subtask]", shown under the project card. Renaming or removing a subtask updates its card. When a subtask card is filed, the tab abbreviation shows beside the subtask.
+### 6.2a Project subtasks behind the scenes
+- Reshaped by the user on 2026-12-04 (D-117): **no mini cards under the project** (this changes WL 7.7.5.4). The green project card's checklist *is* its subtask list. Each subtask line is backed by a one-time card titled "[Project]: [subtask]" that stays with the project and shows up nowhere else until the user schedules it (gives it a tab or a date).
+- Typing, renaming or removing a line creates, renames or removes its card; renaming the project renames them all. Ticking a line marks its card done and unticking re-opens it; finishing or re-opening the card ticks or unticks the line (both ways). Deleting a project deletes its subtask cards (one Undo brings all back); deleting a subtask card removes its line.
+- In the editor, each line of a filed project shows where its card is filed (tab abbreviation) and a button to open the card, where it can be dated like any one-time card (with its own metrics).
+- A scheduled subtask card shows it belongs to a project: a small tag with the project's name (tap to open the project) on Today, and "Part of [Project]" in its editor.
 - **WL:** 7.7.5.4.
 
-### 6.3 Subtask management
-- Tap the subtask area to zoom in (project card shrinks to the top); file each subtask by drag or date. Unfiled subtasks travel with the project. Over N subtasks, show a stack under the green card. File for the project suggests the first subtask's tab.
+### 6.2b Project card face
+- The project card shows its subtasks as a checkbox list, like a routine card: tap a box to tick the subtask, tap its text to open its card. The title's left half completes the whole project; the right half moves it (D-112); the pencil edits. A project can be filed in any folder (Someday by default); it is usually not in a day folder, but may be.
+- **WL:** 7.7.5.4.
+
+### 6.3 Scheduling subtasks
+- Drag a subtask line onto a tab (with a tap alternative) to schedule it; its abbreviation then shows beside the line. File for a project suggests the first scheduled subtask's tab (D-077: only when there is one).
+- ~~Tap the subtask area to zoom in; over N subtasks, show a stack under the green card~~ (replaced by D-117: there are no mini cards).
 - **WL:** 7.7.5.4–5.
 
-### 6.4 Project completion
+### 6.4 Opening folders from the card box
+- Moved here from 7.1 by the user (D-117): tap a divider in the card box to see that folder's cards, so projects and ideas (most often in Someday) can be opened. 7.1 keeps the full card-box visual.
+- **WL:** 3.
+
+### 6.5 Project completion
 - When the last subtask is completed: confetti and congratulations overlay, then reschedule or archive (Archive tab).
 - **WL:** 8.6.
 
@@ -291,6 +303,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ---
 
 ## Phase 12+ — Future (outline; detail when reached)
+- **Follow-up tasks (added by the user on 2026-12-04, D-116; WISHLIST "Added later" 1):** finishing a one-time task that needs a follow-up (e.g. "called the doctor, left a message") makes a new follow-up card that is easy to create, easy to schedule, and clearly linked to the card it came from. Not scheduled yet; the user may move it earlier. Design questions for then: where it starts (e.g. a "Done, needs a follow-up" choice when completing), how the link shows on both cards, and whether follow-ups chain.
 - Cloud sync and accounts (data already has `ownerId`).
 - Family groups and roles; Delegate tab.
 - Assigning cards: auto-accepted for kids, accept/reject for adults, rejection returns ownership to the originator.
