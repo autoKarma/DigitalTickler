@@ -140,6 +140,42 @@ describe('the Today table in the store', () => {
     expect(await repos.completions.forCard('c0')).toEqual([]);
   });
 
+  it('a recurring card moved before its next day and done there replaces the skip (D-091)', async () => {
+    const thursdays = {
+      freq: 'weekly' as const,
+      interval: 1,
+      byWeekday: [4 as const],
+      start: d('2026-11-05'),
+      end: { type: 'never' as const },
+    };
+    const { store: thursday, repos } = await setup([
+      { categoryId: 'recurring', recurrence: thursdays },
+    ]);
+    await thursday.getState().moveOnTable('c0', { date: d('2026-12-05') });
+    const answers = async () =>
+      (await repos.completions.forCard('c0')).map((r) => `${r.date} ${r.outcome}`);
+    expect(await answers()).toEqual(['2026-12-03 skipped']);
+
+    const saturday = await reopen(repos, '2026-12-05T12:00:00Z');
+    const outcome = await saturday.getState().completeOnTable('c0');
+    expect(await answers()).toEqual(['2026-12-03 completed']);
+    expect(outcome?.removed.map((r) => r.outcome)).toEqual(['skipped']);
+    expect(saturday.getState().pastRecords.map((r) => `${r.date} ${r.outcome}`)).toEqual([
+      '2026-12-03 completed',
+    ]);
+    expect(saturday.getState().cards[0]).toMatchObject({ dueDate: '2026-12-10', movedFrom: null });
+
+    if (outcome) await saturday.getState().undoOnTable(outcome);
+    expect(await answers()).toEqual(['2026-12-03 skipped']);
+    expect(saturday.getState().pastRecords.map((r) => `${r.date} ${r.outcome}`)).toEqual([
+      '2026-12-03 skipped',
+    ]);
+    expect(saturday.getState().cards[0]).toMatchObject({
+      dueDate: '2026-12-05',
+      movedFrom: '2026-12-03',
+    });
+  });
+
   it('ignores a card it does not know', async () => {
     const { store } = await setup([]);
     expect(await store.getState().completeOnTable('nope')).toBeNull();

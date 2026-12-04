@@ -51,13 +51,14 @@ const V1: Migration = {
 };
 
 /**
- * Version 2 (part 4.1): cards gain `metricsResetOn`, the day their metrics were last reset
- * by hand (D-090). Existing cards were never reset. No index changes.
+ * Version 2 (part 4.1), no index changes. Cards gain:
+ * - `metricsResetOn`, the day their metrics were last reset by hand (D-090): never;
+ * - `movedFrom`, the occurrence a moved recurring card stands in for (D-091): none.
  */
 const V2: Migration = {
   version: 2,
   stores: {},
-  upgrade: { cards: (card) => ({ metricsResetOn: null, ...card }) },
+  upgrade: { cards: (card) => ({ metricsResetOn: null, movedFrom: null, ...card }) },
 };
 
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */

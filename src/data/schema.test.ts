@@ -122,18 +122,21 @@ describe('migrations', () => {
     expect((await db.settings.get(SETTINGS_KEY))?.schemaVersion).toBe(SCHEMA_VERSION);
   });
 
-  it('v2 gives existing cards an empty metrics reset date (D-090)', async () => {
+  it('v2 gives existing cards empty metrics reset and moved-from dates (D-090, D-091)', async () => {
     const dexie = memoryIdb();
     const v1 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 1) });
     const card = createCard({ categoryId: 'daily' }, testCtx());
     const oldCard: Record<string, unknown> = { ...card };
     delete oldCard.metricsResetOn;
+    delete oldCard.movedFrom;
     await v1.cards.add(oldCard as never);
     v1.close();
 
     const v2 = await freshDb({ dexie });
     expect(v2.verno).toBe(2);
-    expect((await v2.cards.get(card.id))?.metricsResetOn).toBeNull();
+    const upgraded = await v2.cards.get(card.id);
+    expect(upgraded?.metricsResetOn).toBeNull();
+    expect(upgraded?.movedFrom).toBeNull();
   });
 
   it('v2 keeps a reset date that is already there', () => {
@@ -141,6 +144,7 @@ describe('migrations', () => {
     expect(upgrade({ id: 'c', metricsResetOn: '2026-12-01' })).toEqual({
       id: 'c',
       metricsResetOn: '2026-12-01',
+      movedFrom: null,
     });
   });
 });

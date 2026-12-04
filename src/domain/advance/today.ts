@@ -8,8 +8,9 @@ import type { CompletionRecord } from '../model/completion';
 import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
 import type { Tab } from '../model/tab';
+import { nextOccurrence } from '../recurrence/occurrences';
 import { tabLayout, type TabSettings } from '../tabs/engine';
-import { fileCard, skipCard, type ActionResult, type FileTarget } from './actions';
+import { fileCard, pendingMove, skipCard, type ActionResult, type FileTarget } from './actions';
 import { placeCard } from './placement';
 
 /** Cards on the table go daily first, then recurring, one-time, project and idea cards. */
@@ -174,7 +175,8 @@ export function menuTabs(kind: CardKind, today: LocalDate, settings: TabSettings
  * today, by type:
  * - daily: skipped today only; it is back tomorrow wherever it was dropped;
  * - recurring: the occurrence is skipped and moves to the folder's first day (or the date);
- *   the schedule carries on from there;
+ *   the schedule carries on from there. Moved to before its next regular occurrence, the
+ *   skip is only for now: done on the new day, it becomes a completion (D-091);
  * - one-time: skipped and filed there (`rescheduleSkipped`);
  * - ideas and projects: moved there, with no skip (they have no metrics).
  * A card can't be moved to today or earlier.
@@ -197,12 +199,29 @@ export function moveFromToday(
     const date = 'date' in target ? target.date : layout.ranges.get(target.tabId)?.start;
     if (date === undefined)
       throw new RangeError(`Tab ${'tabId' in target ? target.tabId : ''} has no dates`);
-    const occurrence = card.dueDate ?? today;
-    const skipped = skipCard({ ...card, dueDate: occurrence }, kind, today, ctx);
+    // Moved again before its next regular day: still the same skipped occurrence (D-091).
+    const occurrence = pendingMove(card, today) ?? card.dueDate ?? today;
+    const skipped = skipCard({ ...card, dueDate: occurrence, movedFrom: null }, kind, today, ctx);
     return {
-      card: { ...card, dueDate: date, tabId: null, updatedAt: timestamp(ctx.clock) },
+      card: {
+        ...card,
+        dueDate: date,
+        tabId: null,
+        movedFrom: movedFromFor(card, occurrence, date),
+        updatedAt: timestamp(ctx.clock),
+      },
       records: skipped.records,
     };
   }
   return { card: fileCard(card, target, today, settings, ctx), records: [] };
+}
+
+/**
+ * What a recurring card moved from `occurrence` to `date` remembers (D-091): the occurrence,
+ * if `date` comes before the next regular one; otherwise nothing, and the skip stands.
+ */
+export function movedFromFor(card: Card, occurrence: LocalDate, date: LocalDate): LocalDate | null {
+  if (!card.recurrence) return null;
+  const next = nextOccurrence(card.recurrence, occurrence);
+  return next === null || date < next ? occurrence : null;
 }

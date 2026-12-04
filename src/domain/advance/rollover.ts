@@ -54,8 +54,8 @@ export function rollover(input: RolloverInput, ctx: ModelContext): RolloverResul
       const now = timestamp(ctx.clock);
       card =
         next === null
-          ? { ...card, status: 'done', doneAt: now, updatedAt: now }
-          : { ...card, dueDate: next, updatedAt: now };
+          ? { ...card, status: 'done', doneAt: now, movedFrom: null, updatedAt: now }
+          : { ...card, dueDate: next, movedFrom: null, updatedAt: now };
     }
 
     if (card.dueDate === null && card.tabId !== null) {

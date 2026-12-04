@@ -198,13 +198,14 @@ describe('recurring cards', () => {
     expect(states(grid(later, '2026-12-14'))).toEqual(['12-14 today']);
   });
 
-  it('shows a moved occurrence: skipped on its day and done on the new day', () => {
+  it('shows an occurrence moved past the next one: skipped on its day, done on the new day', () => {
+    // Moved before the next one and done, the skip is replaced instead (D-091).
     const card = active({ categoryId: 'recurring', recurrence: weekly([1]) });
-    const m = grid(card, '2026-12-10', [
+    const m = grid(card, '2026-12-16', [
       rec(card, '2026-12-07', 'skipped'),
-      rec(card, '2026-12-09', 'completed'),
+      rec(card, '2026-12-15', 'completed'),
     ]);
-    expect(states(m)).toEqual(['12-07 skipped', '12-09 completed']);
+    expect(states(m)).toEqual(['12-07 skipped', '12-14 blank', '12-15 completed']);
     expect(m).toMatchObject({ completed: 1, skipped: 1, percent: 50 });
   });
 

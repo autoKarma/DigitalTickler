@@ -183,11 +183,12 @@ describe('importing an older backup', () => {
     expect((await createRepositories(target).settings.get()).schemaVersion).toBe(NEXT);
   });
 
-  it('imports a v1 backup, whose cards have no metrics reset date (D-090)', async () => {
+  it('imports a v1 backup, whose cards have no metrics reset or moved-from date (D-090, D-091)', async () => {
     const current = await exportBackup(await populated(), ctx.clock);
     const cards = current.data.cards.map((card) => {
       const old: Record<string, unknown> = { ...card };
       delete old.metricsResetOn;
+      delete old.movedFrom;
       return old;
     });
     const v1 = { ...current, schemaVersion: 1, data: { ...current.data, cards } };
@@ -198,7 +199,7 @@ describe('importing an older backup', () => {
     });
     const restored = await target.cards.toArray();
     expect(restored).toHaveLength(4);
-    expect(restored.every((c) => c.metricsResetOn === null)).toBe(true);
+    expect(restored.every((c) => c.metricsResetOn === null && c.movedFrom === null)).toBe(true);
   });
 
   it('reports a malformed record when an upgrade throws on it', () => {

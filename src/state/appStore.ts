@@ -146,7 +146,10 @@ export interface ToastMessage {
 export interface TableOutcome {
   before: Card;
   after: Card;
+  /** Records it added. */
   records: CompletionRecord[];
+  /** Earlier records for the same card and day that it replaced (D-091). */
+  removed: CompletionRecord[];
   completed: boolean;
 }
 
@@ -209,18 +212,41 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       const today = get().today;
       const { card: after, records } = action(before, kind, today);
       const r = await repositories();
+      // One answer per card and day: a new record replaces an earlier one (D-091).
+      const removed = (
+        await Promise.all(
+          [...new Set(records.map((rec) => rec.date))].map((date) =>
+            r.completions.forCardOn(id, date),
+          ),
+        )
+      ).flat();
+      await Promise.all(removed.map((rec) => r.completions.delete(rec.id)));
       await r.cards.save(after);
       await r.completions.saveMany(records);
       const table = completed
         ? tableAfterComplete(get().table, id, !settings.autoCondense)
         : get().table;
       if (table !== get().table) await r.meta.setTodayTable(table);
-      set({
-        cards: upsert(get().cards, after),
-        todayRecords: [...get().todayRecords, ...records.filter((rec) => rec.date === today)],
-        table,
-      });
-      return { before, after, records, completed };
+      set({ cards: upsert(get().cards, after), ...loadedRecords(records, removed), table });
+      return { before, after, records, removed, completed };
+    }
+
+    /** The day's and the past week's records in the store, with some added and some removed. */
+    function loadedRecords(
+      added: readonly CompletionRecord[],
+      removed: readonly CompletionRecord[],
+    ): Pick<AppState, 'todayRecords' | 'pastRecords'> {
+      const { today, todayRecords, pastRecords } = get();
+      const pastFrom = addDays(today, -CATCH_UP_DAYS);
+      const gone = new Set(removed.map((rec) => rec.id));
+      const kept = (list: readonly CompletionRecord[]) => list.filter((rec) => !gone.has(rec.id));
+      return {
+        todayRecords: [...kept(todayRecords), ...added.filter((rec) => rec.date === today)],
+        pastRecords: [
+          ...kept(pastRecords),
+          ...added.filter((rec) => rec.date >= pastFrom && rec.date < today),
+        ],
+      };
     }
 
     /**
@@ -461,18 +487,14 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         );
       },
 
-      async undoOnTable({ before, records, completed }) {
+      async undoOnTable({ before, records, removed, completed }) {
         const r = await repositories();
         await r.cards.save(before);
         await Promise.all(records.map((rec) => r.completions.delete(rec.id)));
-        const ids = new Set(records.map((rec) => rec.id));
+        await r.completions.saveMany(removed);
         const table = completed ? tableAfterUndo(get().table, before.id) : get().table;
         if (table !== get().table) await r.meta.setTodayTable(table);
-        set({
-          cards: upsert(get().cards, before),
-          todayRecords: get().todayRecords.filter((rec) => !ids.has(rec.id)),
-          table,
-        });
+        set({ cards: upsert(get().cards, before), ...loadedRecords(removed, records), table });
       },
 
       async condense() {
