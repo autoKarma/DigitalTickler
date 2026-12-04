@@ -23,3 +23,15 @@ export function stripCapacity({ width, square, gap, rows = STRIP_ROWS }: StripFi
 export function latest<T>(items: readonly T[], capacity: number): readonly T[] {
   return items.length > capacity ? items.slice(items.length - capacity) : items;
 }
+
+/** "12/15" or "80%" (D-093, D-099); "–" while nothing is tracked. */
+export function metricsNumber(
+  completed: number,
+  tracked: number,
+  display: 'ratio' | 'percent',
+): string {
+  if (tracked === 0) return '–';
+  return display === 'percent'
+    ? `${String(Math.round((completed * 100) / tracked))}%`
+    : `${String(completed)}/${String(tracked)}`;
+}

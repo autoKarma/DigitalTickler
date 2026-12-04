@@ -42,6 +42,22 @@
   border-color: var(--strip-skip, var(--swatch-skip, var(--color-skip)));
 }
 
+/* A routine's day (D-110): from the skipped gray (none done) to the done shade (all done). */
+.square[data-state='partial'] {
+  --strip-shade: color-mix(
+    in srgb,
+    var(--strip-complete, var(--swatch-metric)) var(--fill),
+    var(--strip-skip, var(--swatch-skip, var(--color-skip)))
+  );
+  background: var(--strip-shade);
+  border-color: var(--strip-shade);
+}
+
+.square[data-open] {
+  border-style: dashed;
+  border-color: var(--strip-complete, var(--swatch-metric));
+}
+
 /* Today, not yet marked: a soft dashed outline (D-088). */
 .square[data-state='today'] {
   border-style: dashed;

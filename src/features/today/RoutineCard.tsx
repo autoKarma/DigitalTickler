@@ -6,6 +6,12 @@ import { categorySwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import styles from './RoutineCard.module.css';
 
+/** An item's numbers: "12/15" (or "80%"), and how screen readers hear them. */
+export interface ItemMetricsText {
+  text: string;
+  label: string;
+}
+
 export interface RoutineCardProps {
   routine: Routine;
   /** The items still to do today, in order. */
@@ -23,8 +29,10 @@ export interface RoutineCardProps {
   onSkipAll: () => void;
   /** The pencil: opens the routine screen (part 5.2b, D-107). */
   onEdit?: () => void;
-  /** The metrics strip (part 5.3). */
+  /** The routine-wide metrics strip (part 5.3). */
   metrics?: ReactNode;
+  /** Each item's numbers at the end of its line, by card id (part 5.3, D-110). */
+  itemMetrics?: ReadonlyMap<string, ItemMetricsText> | undefined;
   disabled?: boolean;
 }
 
@@ -46,6 +54,7 @@ export function RoutineCard({
   onSkipAll,
   onEdit,
   metrics,
+  itemMetrics,
   disabled = false,
 }: RoutineCardProps) {
   const theme = useTheme();
@@ -108,33 +117,48 @@ export function RoutineCard({
         aria-label={`${routine.name} items`}
         data-overflowing={overflowing || undefined}
       >
-        {items.map((item) => (
-          <li key={item.id} className={styles.item}>
-            <button
-              type="button"
-              className={styles.check}
-              aria-label={`Done: ${item.title}`}
-              disabled={disabled}
-              onClick={() => {
-                onCompleteItem(item);
-              }}
-            >
-              <span className={styles.box} aria-hidden="true" />
-              <span className={styles.label}>{item.title}</span>
-            </button>
-            <button
-              type="button"
-              className={styles.skip}
-              aria-label={`Skip: ${item.title}`}
-              disabled={disabled}
-              onClick={() => {
-                onSkipItem(item);
-              }}
-            >
-              <SkipIcon size="0.9em" className={styles.hint} />
-            </button>
-          </li>
-        ))}
+        {items.map((item) => {
+          const numbers = itemMetrics?.get(item.id);
+          const numbersId = `${titleId}-${item.id}`;
+          return (
+            <li key={item.id} className={styles.item}>
+              <button
+                type="button"
+                className={styles.check}
+                aria-label={`Done: ${item.title}`}
+                aria-describedby={numbers ? numbersId : undefined}
+                disabled={disabled}
+                onClick={() => {
+                  onCompleteItem(item);
+                }}
+              >
+                <span className={styles.box} aria-hidden="true" />
+                <span className={styles.label}>{item.title}</span>
+                {numbers && (
+                  <>
+                    <span className={styles.count} aria-hidden="true">
+                      {numbers.text}
+                    </span>
+                    <span id={numbersId} hidden>
+                      {numbers.label}
+                    </span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                className={styles.skip}
+                aria-label={`Skip: ${item.title}`}
+                disabled={disabled}
+                onClick={() => {
+                  onSkipItem(item);
+                }}
+              >
+                <SkipIcon size="0.9em" className={styles.hint} />
+              </button>
+            </li>
+          );
+        })}
       </ul>
       <div className={styles.metrics}>{metrics}</div>
     </article>

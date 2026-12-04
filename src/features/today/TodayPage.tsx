@@ -35,7 +35,7 @@ import { useDragClickGuard } from './useDragClickGuard';
 import { FinishedSheet } from './FinishedSheet';
 import { FolderMenu } from './FolderMenu';
 import { formatLongDate } from './formatDate';
-import { RoutineCard } from './RoutineCard';
+import { TodayRoutineCard } from './TodayRoutineCard';
 import { ROUTINE_HEAD_HEIGHT, ROUTINE_LINE_HEIGHT } from './routineCardSize';
 import { TodayCard } from './TodayCard';
 import { useTableFit } from './useTableFit';
@@ -328,7 +328,7 @@ export default function TodayPage() {
                           className={styles.slotCard}
                         >
                           <Draggable id={`${ROUTINE_DRAG}${routine.id}`}>
-                            <RoutineCard
+                            <TodayRoutineCard
                               routine={routine}
                               items={items}
                               categoryId={items[0]?.categoryId ?? 'daily'}
@@ -390,6 +390,7 @@ export default function TodayPage() {
             )}
             <CompletedPile
               cards={view.pile}
+              routines={routines}
               buttonRef={donePile}
               onOpen={() => {
                 dismissToast();
@@ -398,6 +399,7 @@ export default function TodayPage() {
             />
             <CompletedPile
               cards={view.skippedPile}
+              routines={routines}
               label="Skipped today"
               variant="skipped"
               buttonRef={skippedPile}

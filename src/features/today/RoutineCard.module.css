@@ -218,6 +218,18 @@
   text-overflow: ellipsis;
 }
 
+/* An item's numbers, at the end of its line (D-110): small and quiet, like the strip's. */
+.count {
+  flex: none;
+  margin-left: auto;
+  padding-left: 0.25em;
+  font-family: var(--font-sans);
+  font-size: 0.75em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
 .skip {
   flex: none;
   display: grid;
@@ -237,7 +249,7 @@
   background: color-mix(in srgb, var(--swatch-skip) 70%, transparent);
 }
 
-/* Kept free for the routine's metrics (part 5.3): the bottom fifth of one card. */
+/* The routine-wide metrics (part 5.3): the bottom fifth of one card. */
 .metrics {
   display: flex;
   align-items: center;

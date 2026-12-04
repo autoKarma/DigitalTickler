@@ -11,3 +11,4 @@ export * from './fileNew';
 export * from './today';
 export * from './routines';
 export * from './routineTable';
+export * from './routinePile';

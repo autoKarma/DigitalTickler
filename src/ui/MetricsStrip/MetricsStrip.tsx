@@ -1,14 +1,22 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { latest, stripCapacity } from './fit';
+import { latest, metricsNumber, stripCapacity } from './fit';
 import styles from './MetricsStrip.module.css';
 
-export type StripCellState = 'completed' | 'skipped' | 'blank' | 'today';
+export type StripCellState = 'completed' | 'skipped' | 'blank' | 'today' | 'partial';
+
+export interface StripCell {
+  state: StripCellState;
+  /** Partial: the share done, 0–1, shading from the skipped gray to the done shade. */
+  fraction?: number | undefined;
+  /** Today, not finished yet: a dashed outline. */
+  open?: boolean | undefined;
+}
 
 /** A daily or recurring card: a square per due day, and completed over tracked. */
 export interface StripGrid {
   type: 'grid';
   /** Oldest first. */
-  cells: readonly { state: StripCellState }[];
+  cells: readonly StripCell[];
   completed: number;
   skipped: number;
   /** Completed + skipped. */
@@ -84,10 +92,7 @@ export function MetricsStrip({
 }
 
 function numbers({ completed, tracked }: StripGrid, display: 'ratio' | 'percent'): string {
-  if (tracked === 0) return '–';
-  return display === 'percent'
-    ? `${String(Math.round((completed * 100) / tracked))}%`
-    : `${String(completed)}/${String(tracked)}`;
+  return metricsNumber(completed, tracked, display);
 }
 
 /** The squares that fit in two rows; re-measured when the card changes size. */
@@ -123,6 +128,14 @@ function Squares({ cells }: { cells: StripGrid['cells'] }) {
           key={cells.length - shown.length + i}
           className={styles.square}
           data-state={cell.state}
+          data-open={cell.open === true ? true : undefined}
+          style={
+            cell.state === 'partial'
+              ? ({
+                  '--fill': `${String(Math.round((cell.fraction ?? 0) * 100))}%`,
+                } as CSSProperties)
+              : undefined
+          }
         />
       ))}
     </span>

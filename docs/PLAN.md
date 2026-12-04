@@ -171,7 +171,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 5.3 Routine metrics
 - Per-item metrics beside each item, routine-wide metrics colored by fraction completed. A completed routine miniaturizes as a pink card with a white stack under it.
-- **WL:** 7.7.1.7, 8.5.
+- **WL:** 7.7.1.7, 8.5. **Done** (D-110): numbers per item, a square per day shaded by the share done, and a pink stack with white cards in each pile.
 
 ---
 

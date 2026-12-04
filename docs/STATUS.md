@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 5 — Daily cards and routines
 - **Branch:** `phase-05-routines` (from `main` after the Phase 4 PR merged)
-- **State:** 5.1, 5.2a and 5.2b done and pushed. No PR yet (opens after 5.3, the phase's last part).
+- **State:** Phase 5 complete (5.1, 5.2a, 5.2b, 5.3). PR to `main` opened; waiting for review and merge by a person.
 
 ## Next up
-**Phase 5, Part 5.3 — Routine metrics** (WL 7.7.1.7, 8.5), on the existing `phase-05-routines` branch: metrics beside each item, routine-wide metrics colored by the fraction completed, and a finished routine shown as a pink card with a white stack under it. It's the phase's last part, so the Phase 5 PR opens after it.
+**Phase 6, Part 6.1 — Idea cards**, on a new `phase-06-ideas-and-projects` branch from `main`, once the Phase 5 PR is merged (CLAUDE.md §4).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -57,7 +57,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 5.1 Building routines — 2026-12-04
 - [x] 5.2a Routine cards on Today — 2026-12-04
 - [x] 5.2b Managing routines — 2026-12-04 (split from 5.2; D-107, D-109)
-- [ ] 5.3 Routine metrics
+- [x] 5.3 Routine metrics — 2026-12-04 (D-110)
 
 ### Phase 6 — Ideas and projects
 - [ ] 6.1 Idea cards
@@ -93,6 +93,20 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-04 — Part 5.3 (last part of Phase 5)
+- **What:** routine cards on Today show metrics (D-110):
+  - **Each item's numbers** at the end of its line ("1/2", or "50%"), counting that daily card's own records.
+  - **The routine-wide strip** at the bottom: a square per day, shaded from the skipped gray (nothing done) to the done shade (all done). Today's square fills in as items are ticked, dashed until nothing is left. The total reads items completed over tracked ("3/4").
+  - **The piles:** a routine's finished items stack under one pink routine card with white cards beneath ("Morning, with 2 more cards"). Done and skipped items stack in their own piles. The Finished today sheet still lists items one by one, for Put back.
+- **Where:**
+  - Domain: `@domain/metrics/routineMetrics.ts` (`routineMetrics`, `RoutineDay`, built from the items' `cardMetrics`), `@domain/advance/routinePile.ts` (`pileEntries`).
+  - UI: `src/features/metrics/useRoutineMetrics.ts` (loads every item's records), `RoutineMetricsStrip.tsx`, `routineMetricsText.ts` (`routineCell`, `itemMetricsText`); `src/features/today/TodayRoutineCard.tsx` (gathers all the routine's members, ticked ones included); `RoutineCard` takes `itemMetrics`; `CompletedPile` takes `routines`. `MetricsStrip` has a `partial` cell (`fraction`, `open`); `metricsNumber` in `@ui/MetricsStrip/fit`.
+- **Tests:** 8 domain (`routineMetrics.test.ts`), 5 domain (`routinePile.test.ts`), 5 `routineMetricsText.test.ts`, 1 `MetricsStrip`, 5 on Today (`RoutineCard.test.tsx`: numbers, filling in today, percentage, both piles), `e2e/routineMetrics.spec.ts` (over two days, phone and desktop). 1056 unit/component tests, line coverage 97.7%; all 116 E2E pass. Screenshots: `today-routine-metrics`, `today-routine-pile`.
+- **Watch:** on a phone (2 columns), the numbers take room from the item titles: "Vitamins" shows as "Vitam…" at Medium. Small text, or a wider screen, fits more. Worth a look on a real phone. Hiding the numbers on narrow cards would be a later tweak.
+- **Not covered:** catch-up still lists a routine's items one by one (as in 5.2a). A routine has no metrics settings of its own; it follows Settings and its items' card settings.
+- **Phase 5 is done.** The PR covers 5.1–5.3.
+
 
 ### 2026-12-04 — Part 5.2b
 - **What:** a **pencil** in the routine card's top-right corner opens the **Routine** screen (`#/routine/<id>`) (D-107, D-109):

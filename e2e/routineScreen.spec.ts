@@ -70,10 +70,11 @@ test('build a routine from inside it: add items, rename, reorder, take one out',
 
   // Today shows the routine as it is now; Stretch is a daily card of its own.
   await page.getByRole('link', { name: 'Today' }).click();
+  // Each line starts with the title; its numbers follow (part 5.3).
   await expect(itemsOnCard(page, 'Early start')).toHaveText([
-    'Drink water',
-    'Make bed',
-    'Vitamins',
+    /^Drink water/,
+    /^Make bed/,
+    /^Vitamins/,
   ]);
   await expect(
     page.getByRole('list', { name: 'Today’s cards' }).getByRole('heading', { name: 'Stretch' }),
@@ -94,5 +95,5 @@ test('delete a routine: its cards stay on Today; Undo brings it back', async ({ 
   await expect(table.getByRole('heading', { name: 'Stretch' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(itemsOnCard(page, 'Morning')).toHaveText(['Make bed', 'Stretch']);
+  await expect(itemsOnCard(page, 'Morning')).toHaveText([/^Make bed/, /^Stretch/]);
 });
