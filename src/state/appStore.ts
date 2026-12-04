@@ -14,11 +14,13 @@ import {
   emptyTable,
   fileNewCard,
   fileNewCardIn,
+  fileNewCardInRoutine,
+  moveToRoutine,
   moveFromToday,
   putBackCard,
   reopenCard,
   rollover,
-  saveCardEdits,
+  saveCardEditsInRoutine,
   skipCard,
   tableAfterComplete,
   tableAfterPutBack,
@@ -30,6 +32,8 @@ import {
   type CatchUpItem,
   type FileNewResult,
   type FileTarget,
+  type RoutineChoice,
+  type RoutineFileResult,
   type TodayTable,
 } from '@domain/advance';
 import {
@@ -45,6 +49,7 @@ import {
   type CompletionRecord,
   type LocalDate,
   type ModeId,
+  type Routine,
   type Settings,
   type TabId,
 } from '@domain/model';
@@ -61,6 +66,8 @@ export interface AppState {
   settings: Settings;
   categories: Category[];
   cards: Card[];
+  /** The routines: daily cards grouped onto one routine card (part 5.1). */
+  routines: Routine[];
   /** The local calendar day the app is showing. */
   today: LocalDate;
   /** Completion records dated today (a daily card with one is finished for the day). */
@@ -119,8 +126,20 @@ export interface AppState {
   fileDraft: (card: Card) => Promise<FileNewResult>;
   /** Drops a card being written on a tab: files it there at once (D-078). */
   fileDraftIn: (card: Card, tabId: TabId) => Promise<FileNewResult>;
-  /** Saves changes to a finished card (the pencil); re-files it if its place changed. */
-  saveEdits: (card: Card) => Promise<FileNewResult>;
+  /**
+   * Drops a daily card being written on a routine, or on "+ New routine" with a name: files
+   * it and adds it to the routine at once (part 5.1).
+   */
+  fileDraftInRoutine: (
+    card: Card,
+    choice: NonNullable<RoutineChoice>,
+  ) => Promise<RoutineFileResult>;
+  /**
+   * Saves changes to a finished card (the pencil); re-files it if its place changed. With a
+   * routine choice, the card also joins that routine or (null) leaves its routine; a card
+   * that is no longer daily leaves its routine.
+   */
+  saveEdits: (card: Card, routine?: RoutineChoice | 'keep') => Promise<RoutineFileResult>;
   /** Deletes a card (or discards a draft); returns what is needed to undo it. */
   deleteCard: (id: string) => Promise<DeletedCard | null>;
   /** Puts a deleted card back, with its completion records (Undo). */
@@ -204,6 +223,8 @@ export interface CatchUpChange {
 export interface DeletedCard {
   card: Card;
   records: CompletionRecord[];
+  /** The routine it was in, as it was, so Undo puts it back in its place. */
+  routine?: Routine;
 }
 
 export type AppStore = StoreApi<AppState>;
@@ -238,6 +259,25 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       if (!result.ok) return result;
       await (await repositories()).cards.save(result.card);
       set({ cards: upsert(get().cards, result.card), today });
+      return result;
+    }
+
+    /** Runs a routine filing rule and saves the card with the routines it changed. */
+    async function storeInRoutine(
+      rule: (kind: CardKind, today: LocalDate, settings: Settings) => RoutineFileResult,
+      card: Card,
+    ): Promise<RoutineFileResult> {
+      const { categories, settings } = get();
+      const kind = kindOf(card.categoryId, categories) ?? 'oneTime';
+      const today = toLocalDate(clock.now());
+      const result = rule(kind, today, settings);
+      if (!result.ok) return result;
+      await (await repositories()).routines.saveCardIn(result.card, result.move);
+      set({
+        cards: upsert(get().cards, result.card),
+        routines: withRoutines(get().routines, result.move.save, result.move.remove),
+        today,
+      });
       return result;
     }
 
@@ -377,14 +417,16 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
     async function startDay(): Promise<void> {
       const r = await repositories();
       const today = toLocalDate(clock.now());
-      const [settings, categories, stored, lastOpened, catchUpFrom, loaded] = await Promise.all([
-        r.settings.get(),
-        r.categories.list(),
-        r.meta.todayTable(),
-        r.meta.lastOpened(),
-        r.meta.catchUpFrom(),
-        r.cards.list(),
-      ]);
+      const [settings, categories, stored, lastOpened, catchUpFrom, loaded, routines] =
+        await Promise.all([
+          r.settings.get(),
+          r.categories.list(),
+          r.meta.todayTable(),
+          r.meta.lastOpened(),
+          r.meta.catchUpFrom(),
+          r.cards.list(),
+          r.routines.list(),
+        ]);
       let cards = loaded;
       const pastFrom = addDays(today, -CATCH_UP_DAYS);
       const yesterday = addDays(today, -1);
@@ -417,6 +459,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         settings,
         categories,
         cards,
+        routines,
         today,
         todayRecords,
         pastRecords,
@@ -432,6 +475,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       settings: defaultSettings(),
       categories: [],
       cards: [],
+      routines: [],
       today: toLocalDate(clock.now()),
       todayRecords: [],
       pastRecords: [],
@@ -554,10 +598,25 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         );
       },
 
-      async saveEdits(card) {
+      async fileDraftInRoutine(card, choice) {
+        return storeInRoutine(
+          (kind, today, settings) =>
+            fileNewCardInRoutine(card, kind, choice, get().routines, today, settings, {
+              clock,
+              newId,
+            }),
+          card,
+        );
+      },
+
+      async saveEdits(card, routine = 'keep') {
         const before = get().cards.find((c) => c.id === card.id) ?? card;
-        return store(
-          (kind, today, settings) => saveCardEdits(before, card, kind, today, settings, { clock }),
+        return storeInRoutine(
+          (kind, today, settings) =>
+            saveCardEditsInRoutine(before, card, kind, routine, get().routines, today, settings, {
+              clock,
+              newId,
+            }),
           card,
         );
       },
@@ -568,13 +627,26 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const card = (await r.cards.get(id)) ?? get().cards.find((c) => c.id === id);
         if (!card) return null;
         const records = await r.completions.forCard(id);
+        const routine = get().routines.find((x) => x.cardIds.includes(id));
+        // The routine without the card; one left with no cards goes too (as in moveToRoutine).
+        const move = moveToRoutine(card, null, routine ? [routine] : [], { clock, newId });
         await r.cards.delete(id);
+        for (const gone of move.remove) await r.routines.delete(gone.id);
         recordsVersion += 1;
         const metricsRecords = Object.fromEntries(
           Object.entries(get().metricsRecords).filter(([cardId]) => cardId !== id),
         );
-        set({ cards: get().cards.filter((c) => c.id !== id), metricsRecords });
-        return { card, records };
+        set({
+          cards: get().cards.filter((c) => c.id !== id),
+          routines: withRoutines(
+            get().routines,
+            // As the database has it: only the cards changed.
+            routine && move.left ? [{ ...routine, cardIds: move.left.cardIds }] : [],
+            move.remove,
+          ),
+          metricsRecords,
+        });
+        return routine ? { card, records, routine } : { card, records };
       },
 
       completeOnTable(id) {
@@ -657,14 +729,57 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         await (await repositories()).settings.save(settings);
       },
 
-      async restoreCard({ card, records }) {
+      async restoreCard({ card, records, routine }) {
         const r = await repositories();
-        await r.cards.save(card);
+        // Back in its routine, in its old place (the routine comes back if it was removed).
+        const current = routine && get().routines.find((x) => x.id === routine.id);
+        const back = routine && {
+          ...routine,
+          ...current,
+          cardIds: placeBack(routine.cardIds, current?.cardIds ?? [], card.id),
+        };
+        if (back) await r.routines.saveCardIn(card, { save: [back], remove: [] });
+        else await r.cards.save({ ...card, routineId: null });
         if (records.length > 0) await r.completions.saveMany(records);
-        set({ cards: upsert(get().cards, card), ...loadedRecords(records, []) });
+        set({
+          cards: upsert(get().cards, back ? card : { ...card, routineId: null }),
+          routines: back ? withRoutines(get().routines, [back], []) : get().routines,
+          ...loadedRecords(records, []),
+        });
       },
     };
   });
+}
+
+/** The routines with some saved (added or replaced) and some removed. */
+function withRoutines(
+  routines: readonly Routine[],
+  save: readonly Routine[],
+  remove: readonly Routine[],
+): Routine[] {
+  const gone = new Set(remove.map((r) => r.id));
+  let next = routines.filter((r) => !gone.has(r.id));
+  for (const routine of save) {
+    next = next.some((r) => r.id === routine.id)
+      ? next.map((r) => (r.id === routine.id ? routine : r))
+      : [...next, routine];
+  }
+  return next;
+}
+
+/**
+ * The card's id put back among `now` (a routine's cards) where it was in `before`: after
+ * the card that came before it there, or first.
+ */
+function placeBack(before: readonly string[], now: readonly string[], id: string): string[] {
+  const rest = now.filter((x) => x !== id);
+  const at = before.indexOf(id);
+  const after = before
+    .slice(0, Math.max(at, 0))
+    .reverse()
+    .find((x) => rest.includes(x));
+  const index = after === undefined ? 0 : rest.indexOf(after) + 1;
+  return [...rest.slice(0, index), id, ...rest.slice(index)];
 }
 
 function upsert(cards: readonly Card[], card: Card): Card[] {
