@@ -44,6 +44,7 @@ import {
   type Settings,
   type TabId,
 } from '@domain/model';
+import { covers, metricsWindow } from '@domain/metrics';
 import { addDays } from '@domain/tabs';
 import type { Repositories } from '@data/repositories';
 
@@ -66,6 +67,13 @@ export interface AppState {
   catchUpFrom: LocalDate | null;
   /** The Today table: the completed pile and the gaps left behind (WL 8.5). */
   table: TodayTable;
+  /**
+   * The records each card's metrics need, by card id, loaded on demand (`loadMetrics`) and
+   * kept up to date by every change (D-092). Cleared when the day changes.
+   */
+  metricsRecords: Record<string, LoadedRecords>;
+  /** Loads the records these cards' metrics need, unless they're loaded already. */
+  loadMetrics: (ids: readonly string[]) => Promise<void>;
   /** Opens the database and loads everything. Safe to call more than once. */
   load: () => Promise<void>;
   /**
@@ -135,6 +143,12 @@ export interface AppState {
   dismissToast: (id?: number) => void;
 }
 
+/** A card's records dated `from` onwards (null = all of them). */
+export interface LoadedRecords {
+  from: LocalDate | null;
+  records: CompletionRecord[];
+}
+
 export interface ToastMessage {
   id: number;
   message: string;
@@ -181,6 +195,10 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
   let repos: Promise<Repositories> | null = null;
   let toastSeq = 0;
   let refreshing = false;
+  /** Bumped by every write to the completions, so a metrics load can tell it went stale. */
+  let recordsVersion = 0;
+  let metricsQueue = new Set<string>();
+  let metricsFlush: Promise<void> | null = null;
   const repositories = () => (repos ??= connect());
 
   return createStore<AppState>()((set, get) => {
@@ -231,22 +249,75 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       return { before, after, records, removed, completed };
     }
 
-    /** The day's and the past week's records in the store, with some added and some removed. */
+    /**
+     * The records in the store (today's, the past week's and those loaded for metrics), with
+     * some added and some removed.
+     */
     function loadedRecords(
       added: readonly CompletionRecord[],
       removed: readonly CompletionRecord[],
-    ): Pick<AppState, 'todayRecords' | 'pastRecords'> {
-      const { today, todayRecords, pastRecords } = get();
+    ): Pick<AppState, 'todayRecords' | 'pastRecords' | 'metricsRecords'> {
+      recordsVersion += 1;
+      const { today, todayRecords, pastRecords, metricsRecords } = get();
       const pastFrom = addDays(today, -CATCH_UP_DAYS);
       const gone = new Set(removed.map((rec) => rec.id));
       const kept = (list: readonly CompletionRecord[]) => list.filter((rec) => !gone.has(rec.id));
+      const metrics = { ...metricsRecords };
+      for (const cardId of new Set([...added, ...removed].map((rec) => rec.cardId))) {
+        const loaded = metrics[cardId];
+        if (!loaded) continue;
+        metrics[cardId] = {
+          from: loaded.from,
+          records: [
+            ...kept(loaded.records),
+            ...added.filter(
+              (rec) => rec.cardId === cardId && (loaded.from === null || rec.date >= loaded.from),
+            ),
+          ],
+        };
+      }
       return {
         todayRecords: [...kept(todayRecords), ...added.filter((rec) => rec.date === today)],
         pastRecords: [
           ...kept(pastRecords),
           ...added.filter((rec) => rec.date >= pastFrom && rec.date < today),
         ],
+        metricsRecords: metrics,
       };
+    }
+
+    /** Loads the queued cards' metrics records in one go (D-092). */
+    async function flushMetrics(): Promise<void> {
+      const ids = [...metricsQueue];
+      metricsQueue = new Set();
+      metricsFlush = null;
+      const r = await repositories();
+      for (;;) {
+        const { cards, categories, settings, today, metricsRecords } = get();
+        const wanted = ids.flatMap((id) => {
+          const card = cards.find((c) => c.id === id);
+          if (!card) return [];
+          const kind = kindOf(card.categoryId, categories);
+          const window = metricsWindow({ card, kind, settings: settings.metrics, today });
+          const loaded = metricsRecords[id];
+          if (window === null || (loaded && covers(loaded.from, window))) return [];
+          return [{ id, from: window.from }];
+        });
+        if (wanted.length === 0) return;
+        const version = recordsVersion;
+        const day = today;
+        const lists = await Promise.all(
+          wanted.map(({ id, from }) => r.completions.forCard(id, from ?? undefined)),
+        );
+        // A change landed (or the day turned) while reading: read again.
+        if (version !== recordsVersion || day !== get().today) continue;
+        const next = { ...get().metricsRecords };
+        wanted.forEach(({ id, from }, i) => {
+          next[id] = { from, records: lists[i] ?? [] };
+        });
+        set({ metricsRecords: next });
+        return;
+      }
     }
 
     /**
@@ -269,11 +340,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       await Promise.all(removed.map((rec) => r.completions.delete(rec.id)));
       if (after !== before) await r.cards.save(after);
       await r.completions.saveMany(records);
-      const gone = new Set(removed.map((rec) => rec.id));
-      set({
-        cards: upsert(get().cards, after),
-        pastRecords: [...get().pastRecords.filter((rec) => !gone.has(rec.id)), ...records],
-      });
+      set({ cards: upsert(get().cards, after), ...loadedRecords(records, removed) });
       return { before, after, records, removed };
     }
 
@@ -296,6 +363,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       const pastFrom = addDays(today, -CATCH_UP_DAYS);
       const yesterday = addDays(today, -1);
       if (lastOpened !== null && lastOpened < today) {
+        recordsVersion += 1;
         const result = rollover(
           {
             cards,
@@ -326,6 +394,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         today,
         todayRecords,
         pastRecords,
+        metricsRecords: {},
         catchUpFrom: catchUpFrom ?? (lastOpened === null ? today : null),
         table: tableFor(stored, today),
       });
@@ -342,7 +411,18 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       pastRecords: [],
       catchUpFrom: null,
       table: emptyTable(toLocalDate(clock.now())),
+      metricsRecords: {},
       newId,
+
+      loadMetrics(ids) {
+        for (const id of ids) metricsQueue.add(id);
+        // Strips ask one by one as they mount; read them together.
+        // A failed read leaves the strips empty; they ask again next time.
+        metricsFlush ??= Promise.resolve()
+          .then(flushMetrics)
+          .catch(() => undefined);
+        return metricsFlush;
+      },
 
       toast: null,
       showToast(toast) {
@@ -403,11 +483,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         await r.cards.save(before);
         await Promise.all(records.map((rec) => r.completions.delete(rec.id)));
         await r.completions.saveMany(removed);
-        const gone = new Set(records.map((rec) => rec.id));
-        set({
-          cards: upsert(get().cards, before),
-          pastRecords: [...get().pastRecords.filter((rec) => !gone.has(rec.id)), ...removed],
-        });
+        set({ cards: upsert(get().cards, before), ...loadedRecords(removed, records) });
       },
 
       async finishCatchUp() {
@@ -467,7 +543,11 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         if (!card) return null;
         const records = await r.completions.forCard(id);
         await r.cards.delete(id);
-        set({ cards: get().cards.filter((c) => c.id !== id) });
+        recordsVersion += 1;
+        const metricsRecords = Object.fromEntries(
+          Object.entries(get().metricsRecords).filter(([cardId]) => cardId !== id),
+        );
+        set({ cards: get().cards.filter((c) => c.id !== id), metricsRecords });
         return { card, records };
       },
 
@@ -513,7 +593,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const r = await repositories();
         await r.cards.save(card);
         if (records.length > 0) await r.completions.saveMany(records);
-        set({ cards: upsert(get().cards, card) });
+        set({ cards: upsert(get().cards, card), ...loadedRecords(records, []) });
       },
     };
   });
