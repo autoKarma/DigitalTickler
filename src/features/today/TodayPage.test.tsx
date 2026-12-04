@@ -240,6 +240,76 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
     expect(window.location.hash).toBe('#/card/c0');
   });
 
+  describe('a project card lists its subtasks (6.2b, D-117)', () => {
+    const line = (id: string, text: string, subtaskCardId: string, checked = false) => ({
+      id,
+      type: 'checklist' as const,
+      text,
+      checked,
+      subtaskCardId,
+    });
+    const projectSetup = () =>
+      setup([
+        {
+          title: 'Kitchen remodel',
+          categoryId: 'project',
+          details: [
+            line('l1', 'Pick tiles', 'c1'),
+            line('l2', 'Call plumber', 'c2'),
+            line('l3', 'Buy grout', 'c3', true),
+          ],
+        },
+        { title: 'Kitchen remodel: Pick tiles', projectId: 'c0', dueDate: null },
+        { title: 'Kitchen remodel: Call plumber', projectId: 'c0', dueDate: d('2026-12-05') },
+        {
+          title: 'Kitchen remodel: Buy grout',
+          projectId: 'c0',
+          dueDate: null,
+          status: 'done',
+          doneAt: '2026-12-02T10:00:00.000Z',
+        },
+      ]);
+
+    it('shows each subtask with a box, ticked ones struck through, and where it is scheduled', async () => {
+      await projectSetup();
+      const list = screen.getByRole('list', { name: 'Subtasks' });
+      const rows = within(list).getAllByRole('listitem');
+      expect(rows.map((r) => r.textContent)).toEqual([
+        'Pick tiles',
+        'Call plumberSat',
+        'Buy grout',
+      ]);
+      expect(within(list).getByLabelText('In Saturday')).toBeVisible();
+      expect(within(list).getByRole('checkbox', { name: 'Done: Buy grout' })).toBeChecked();
+      expect(rows[2]).toHaveAttribute('data-done');
+      // The project's own halves are still there.
+      expect(screen.getByRole('button', { name: 'Done: Kitchen remodel' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Move: Kitchen remodel' })).toBeInTheDocument();
+    });
+
+    it('ticks a subtask from its box, and its card is done', async () => {
+      const { repos } = await projectSetup();
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Done: Pick tiles' }));
+      await waitFor(async () => {
+        expect((await repos.cards.get('c1'))?.status).toBe('done');
+      });
+      expect(screen.getByRole('checkbox', { name: 'Done: Pick tiles' })).toBeChecked();
+      // Unticking re-opens it.
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Done: Buy grout' }));
+      await waitFor(async () => {
+        expect((await repos.cards.get('c3'))?.status).toBe('active');
+      });
+      // The project stays on the table.
+      expect(cardTitles()).toContain('Kitchen remodel');
+    });
+
+    it('opens a subtask’s card from its text', async () => {
+      await projectSetup();
+      await userEvent.click(screen.getByRole('button', { name: 'Open “Call plumber”' }));
+      expect(window.location.hash).toBe('#/card/c2');
+    });
+  });
+
   it('edits an idea with the pencil', async () => {
     await setup([{ title: 'Learn pottery', categoryId: 'idea' }]);
     await userEvent.click(screen.getByRole('button', { name: 'Edit Learn pottery' }));

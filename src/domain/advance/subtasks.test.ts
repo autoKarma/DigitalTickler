@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checklistItem, createCard, textBlock, type Card, type ChecklistItem } from '../model';
 import {
+  projectLines,
   subtaskId,
   subtaskPlace,
   subtaskTitle,
@@ -245,5 +246,27 @@ describe('subtaskPlace (the abbreviation beside a scheduled line)', () => {
   it('is null for a done card, or a tab that no longer exists', () => {
     expect(subtaskPlace(card({ tabId: 'nextWeek', status: 'done' }), today, SETTINGS)).toBeNull();
     expect(subtaskPlace(card({ tabId: 'gone' }), today, SETTINGS)).toBeNull();
+  });
+});
+
+describe('projectLines (the subtask list on the project card, 6.2b)', () => {
+  it('lists the filled lines in order, with their card and where it is scheduled', () => {
+    const p = project(['Pick tiles', '', ['Call plumber', true], 'Buy grout']);
+    const { project: linked, save } = syncSubtasks(p, 'project', [], today, ctx);
+    const [tiles, plumber] = save;
+    const scheduled = { ...must(tiles), dueDate: d('2026-12-05') };
+    const rows = projectLines(linked, [scheduled, must(plumber)], today, SETTINGS);
+    expect(rows.map((r) => [r.line.text, r.line.checked, r.card?.id, r.place?.id ?? null])).toEqual(
+      [
+        ['Pick tiles', false, scheduled.id, 'sat'],
+        ['Call plumber', true, plumber?.id, null],
+        // Saved before its card was made: listed, with no card yet.
+        ['Buy grout', false, undefined, null],
+      ],
+    );
+  });
+
+  it('is empty for a project with no subtasks', () => {
+    expect(projectLines(project([]), [], today, SETTINGS)).toEqual([]);
   });
 });

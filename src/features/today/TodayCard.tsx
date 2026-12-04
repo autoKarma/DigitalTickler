@@ -31,6 +31,10 @@ export interface TodayCardProps {
    * opens it (D-117).
    */
   project?: { title: string; categoryId: string; onOpen: () => void } | undefined;
+  /** More on the card face, under the title: e.g. a project's subtasks (6.2b). */
+  body?: ReactNode;
+  /** Fill a slot 2 or 3 cards tall (a project with many subtasks, D-119). */
+  fill?: boolean;
   /** The metrics strip, for the card's bottom fifth (WL 7.5). */
   metrics?: ReactNode;
   disabled?: boolean;
@@ -59,6 +63,8 @@ export function TodayCard({
   onSkipTwice,
   tag,
   project,
+  body,
+  fill = false,
   metrics,
   disabled = false,
 }: TodayCardProps) {
@@ -107,7 +113,9 @@ export function TodayCard({
           </button>
         )
       }
-      metrics={metrics}
+      metrics={moves ? undefined : metrics}
+      noMetrics={moves}
+      fill={fill}
       overlay={
         <>
           <button
@@ -115,6 +123,7 @@ export function TodayCard({
             className={styles.half}
             data-half="done"
             data-drag-handle
+            data-hints={body ? 'title' : undefined}
             aria-label={`Done: ${card.title}`}
             disabled={disabled}
             onClick={onComplete}
@@ -126,6 +135,7 @@ export function TodayCard({
             className={styles.half}
             data-half={moves ? 'move' : 'skip'}
             data-drag-handle
+            data-hints={body ? 'title' : undefined}
             aria-label={`${moves ? 'Move' : 'Skip'}: ${card.title}`}
             disabled={disabled}
             onClick={moves ? onSkip : skipTap}
@@ -136,6 +146,7 @@ export function TodayCard({
       }
     >
       {tag !== undefined && <p className={styles.tag}>{tag}</p>}
+      {body}
     </IndexCard>
   );
 }

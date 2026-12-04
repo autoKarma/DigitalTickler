@@ -35,6 +35,12 @@
   transition: background-color var(--duration-fast) ease;
 }
 
+/* A project's subtasks fill the middle: its hints sit by the title instead (6.2b). */
+.half[data-hints='title'] {
+  align-items: flex-start;
+  padding-top: calc(100cqw / var(--card-aspect) / 3);
+}
+
 .half[data-half='done'] {
   justify-content: flex-start;
   border-radius: var(--radius-card) 0 0 var(--radius-card);
@@ -437,4 +443,81 @@
   content: '';
   position: absolute;
   inset: -8px -4px;
+}
+
+/* A project's subtasks on its card (6.2b, D-117). Over the tap halves only where the lines
+   are, so the rest of the card still completes (left) or moves (right) it. */
+.projectLines {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  pointer-events: none;
+  font-family: var(--font-sans);
+  font-size: max(12px, 3.8cqw);
+}
+
+/* More lines than fit even on three slots: the last ones fade out, a hint that it scrolls. */
+.projectLines[data-overflowing] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent);
+}
+
+.projectLine {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 26px;
+  pointer-events: auto;
+}
+
+.projectCheck {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0;
+  accent-color: var(--swatch-edge);
+  cursor: pointer;
+}
+
+.projectLineText {
+  flex: 1;
+  min-width: 0;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 26px;
+}
+
+button.projectLineText {
+  cursor: pointer;
+}
+
+button.projectLineText:hover {
+  text-decoration: underline;
+}
+
+.projectLine[data-done] .projectLineText {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.projectPlace {
+  flex: none;
+  padding: 0 0.4em;
+  border: 1px solid var(--swatch-edge);
+  border-radius: var(--radius-pill);
+  font-size: 0.8em;
+  line-height: 1.5;
+  text-decoration: none;
 }

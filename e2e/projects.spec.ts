@@ -98,3 +98,52 @@ test('the tag on a subtask card opens its project; deleting the project takes it
     page.getByRole('banner').getByRole('button', { name: 'Card box, empty' }),
   ).toBeVisible();
 });
+
+test('the project card lists its subtasks: the box ticks one, the text opens it (6.2b)', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  await finishFirstRun(page);
+  await page.getByRole('link', { name: 'New card' }).click();
+  await page.getByRole('radio', { name: 'Project' }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Kitchen remodel');
+  await page.getByRole('textbox', { name: 'Details' }).click();
+  const subtasks = ['Pick tiles', 'Call plumber', 'Buy grout', 'Order sink', 'Paint walls'];
+  await page.keyboard.type(`[] ${subtasks[0] ?? ''}`);
+  for (const text of subtasks.slice(1)) {
+    await page.keyboard.press('Enter');
+    await page.keyboard.type(text);
+  }
+  await page.getByLabel('Date').fill(TODAY);
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.getByText('Filed “Kitchen remodel”')).toBeVisible();
+  await page.getByRole('link', { name: 'Today' }).click();
+
+  const list = page.getByRole('list', { name: 'Subtasks' });
+  await expect(list.getByRole('listitem')).toHaveCount(5);
+  // The card grows to more slots, like a routine card, so every line shows (D-119).
+  const slot = page.getByRole('list', { name: 'Today’s cards' }).getByRole('listitem').first();
+  expect(Number(await slot.getAttribute('data-span'))).toBeGreaterThan(1);
+  const scrolls = await list.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+  expect(scrolls).toBe(false);
+
+  await list.getByRole('checkbox', { name: 'Done: Pick tiles' }).click();
+  await expect(list.getByRole('checkbox', { name: 'Done: Pick tiles' })).toBeChecked();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureScreen(page, testInfo, 'today-project-card');
+
+  await list.getByRole('button', { name: 'Open “Call plumber”' }).click();
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(
+    'Kitchen remodel: Call plumber',
+  );
+  await page.getByRole('link', { name: 'Today' }).click();
+  await page.getByRole('button', { name: 'Edit Kitchen remodel' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Done: Pick tiles' })).toBeChecked();
+  await page.getByRole('link', { name: 'Today' }).click();
+
+  // The left of the title still completes the project (the lines lie over the middle).
+  await page
+    .getByRole('button', { name: 'Done: Kitchen remodel' })
+    .click({ position: { x: 16, y: 24 } });
+  await expect(page.getByText('Done: “Kitchen remodel”')).toBeVisible();
+});

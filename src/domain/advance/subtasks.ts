@@ -167,3 +167,27 @@ export function subtaskPlace(card: Card, today: LocalDate, settings: TabSettings
   const tabId = card.dueDate !== null ? tabForDate(card.dueDate, today, settings) : card.tabId;
   return tabId === null ? null : (findTab(tabId, settings) ?? null);
 }
+
+export interface ProjectLine {
+  line: ChecklistItem;
+  /** The line's subtask card; missing for a line saved before its card was made. */
+  card: Card | undefined;
+  /** Where the card is scheduled (see `subtaskPlace`). */
+  place: Tab | null;
+}
+
+/** The project card's subtask list (6.2b): its filled lines, in order, with their cards. */
+export function projectLines(
+  project: Card,
+  subtasks: readonly Card[],
+  today: LocalDate,
+  settings: TabSettings,
+): ProjectLine[] {
+  const byId = new Map(subtasks.map((c) => [c.id, c]));
+  return project.details
+    .filter((b): b is ChecklistItem => b.type === 'checklist' && filled(b))
+    .map((line) => {
+      const card = byId.get(subtaskId(line));
+      return { line, card, place: card ? subtaskPlace(card, today, settings) : null };
+    });
+}

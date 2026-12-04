@@ -47,7 +47,9 @@ import {
   createCard,
   defaultSettings,
   kindOf,
+  setChecked,
   toLocalDate,
+  touch,
   type Card,
   type CardKind,
   type CategoryId,
@@ -178,6 +180,8 @@ export interface AppState {
   removeFromRoutine: (cardId: string) => Promise<Routine | null>;
   /** Deletes a card (or discards a draft); returns what is needed to undo it. */
   deleteCard: (id: string) => Promise<DeletedCard | null>;
+  /** Ticks or unticks a subtask line on a project card; its subtask card follows (6.2b). */
+  tickSubtask: (projectId: string, lineId: string, checked: boolean) => Promise<void>;
   /** Puts a deleted card back, with its completion records (Undo). */
   restoreCard: (deleted: DeletedCard) => Promise<void>;
   /** Completes a card on the Today table (left half, WL 8.4). */
@@ -844,6 +848,16 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
           ...(subtasks.length > 0 && { subtasks }),
           ...(changed.length > 0 && project && { project }),
         };
+      },
+
+      async tickSubtask(projectId, lineId, checked) {
+        const project = get().cards.find((c) => c.id === projectId);
+        if (!project?.details.some((b) => b.id === lineId && b.type === 'checklist')) return;
+        const ticked = {
+          ...touch(project, clock),
+          details: setChecked(project.details, lineId, checked),
+        };
+        await saveWithSubtasks(ticked, 'project', get().today);
       },
 
       completeOnTable(id) {

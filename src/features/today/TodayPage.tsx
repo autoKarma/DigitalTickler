@@ -9,7 +9,13 @@ import {
 import { LayoutGroup } from 'framer-motion';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { hrefForCard, hrefForRoutine } from '@app/router';
-import { menuTabs, routineSpan, type FileTarget, type TableEntry } from '@domain/advance';
+import {
+  menuTabs,
+  projectLines,
+  routineSpan,
+  type FileTarget,
+  type TableEntry,
+} from '@domain/advance';
 import { kindOf, type Card, type CardKind, type Routine } from '@domain/model';
 import { findTab } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
@@ -29,10 +35,11 @@ import { FinishedSheet } from './FinishedSheet';
 import { FolderMenu } from './FolderMenu';
 import { formatLongDate } from './formatDate';
 import { TodayRoutineCard } from './TodayRoutineCard';
-import { useRoutineCapacity } from './useRoutineCapacity';
+import { useProjectCapacity, useRoutineCapacity } from './useRoutineCapacity';
 import { TodayCard } from './TodayCard';
 import { useTableFit } from './useTableFit';
 import { projectTag } from './projectTag';
+import { ProjectLines } from './ProjectLines';
 import styles from './Today.module.css';
 
 const edit = (card: Card) => {
@@ -68,6 +75,7 @@ export default function TodayPage() {
   const skipOnTable = useAppStore((s) => s.skipOnTable);
   const moveOnTable = useAppStore((s) => s.moveOnTable);
   const undoOnTable = useAppStore((s) => s.undoOnTable);
+  const tickSubtask = useAppStore((s) => s.tickSubtask);
   const putBackOnTable = useAppStore((s) => s.putBackOnTable);
   const undoPutBack = useAppStore((s) => s.undoPutBack);
   const condense = useAppStore((s) => s.condense);
@@ -102,6 +110,14 @@ export default function TodayPage() {
   );
   /** How many item lines fit on a routine card 1, 2 or 3 slots tall (WL 8.2, D-108). */
   const capacity = useRoutineCapacity(fit?.cardWidth, settings.routineTextSize);
+  const projectCapacity = useProjectCapacity(fit?.cardWidth);
+  /** A project card's subtasks, and how many slots its card takes (D-119). */
+  const subtasksOf = (card: Card) => {
+    if (kindFor(card) !== 'project') return null;
+    const subtasks = cards.filter((c) => c.projectId === card.id);
+    const lines = projectLines(card, subtasks, today, settings);
+    return { lines, span: routineSpan(lines.length, projectCapacity) };
+  };
   const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
   const categoryName = (card: Card) => categories.find((c) => c.id === card.categoryId)?.name ?? '';
   const folders = useMemo(
@@ -335,10 +351,11 @@ export default function TodayPage() {
                     );
                   }
                   const { card, gap } = entry;
+                  const project = gap ? null : subtasksOf(card);
                   return gap ? (
                     <CardSlot key={card.id} />
                   ) : (
-                    <CardSlot key={card.id}>
+                    <CardSlot key={card.id} span={project?.span ?? 1}>
                       <MotionCard layoutId={`today-${card.id}`} className={styles.slotCard}>
                         <Draggable id={card.id}>
                           <TodayCard
@@ -363,6 +380,21 @@ export default function TodayPage() {
                             }
                             tag={dueLabel(card)}
                             project={projectTag(card, cards)}
+                            fill={(project?.span ?? 1) > 1}
+                            body={
+                              project && (
+                                <ProjectLines
+                                  lines={project.lines}
+                                  overflowing={project.lines.length > projectCapacity[2]}
+                                  onTick={(row, checked) =>
+                                    void tickSubtask(card.id, row.line.id, checked)
+                                  }
+                                  onOpen={(row) => {
+                                    if (row.card) edit(row.card);
+                                  }}
+                                />
+                              )
+                            }
                             metrics={<CardMetricsStrip card={card} />}
                           />
                         </Draggable>

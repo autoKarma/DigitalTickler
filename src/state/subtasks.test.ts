@@ -134,4 +134,21 @@ describe('project subtasks in the store (D-117)', () => {
       null,
     ]);
   });
+
+  it('ticks a line from the project card, and its card follows; unticking re-opens it', async () => {
+    const { store, repos, draft } = await setup();
+    const filed = await store.getState().fileDraft(draft);
+    if (!filed.ok) throw new Error('not filed');
+    const line = must(lines(filed.card)[0]);
+    await store.getState().tickSubtask(draft.id, line.id, true);
+    expect(lines(await repos.cards.get(draft.id)).map((l) => l.checked)).toEqual([true, false]);
+    expect((await repos.cards.get(line.subtaskCardId ?? ''))?.status).toBe('done');
+    expect(store.getState().cards.find((c) => c.id === line.subtaskCardId)?.status).toBe('done');
+    await store.getState().tickSubtask(draft.id, line.id, false);
+    expect((await repos.cards.get(line.subtaskCardId ?? ''))?.status).toBe('active');
+    // Nothing happens for a card or line that isn't there.
+    await store.getState().tickSubtask('gone', line.id, true);
+    await store.getState().tickSubtask(draft.id, 'gone', true);
+    expect(lines(await repos.cards.get(draft.id)).map((l) => l.checked)).toEqual([false, false]);
+  });
 });

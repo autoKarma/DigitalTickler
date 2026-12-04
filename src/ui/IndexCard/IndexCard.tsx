@@ -37,6 +37,11 @@ export interface IndexCardProps {
   overlay?: ReactNode;
   /** Let the notes area scroll instead of clipping (while editing a long card). */
   scrollNotes?: boolean;
+  /**
+   * The card has no metrics (ideas, projects): the notes take the metrics band too, e.g. so
+   * more of a project's subtasks show (6.2b).
+   */
+  noMetrics?: boolean;
   className?: string | undefined;
 }
 
@@ -54,6 +59,7 @@ export function IndexCard({
   headingLevel = 3,
   fill = false,
   scrollNotes = false,
+  noMetrics = false,
   overlay,
   className,
 }: IndexCardProps) {
@@ -95,10 +101,18 @@ export function IndexCard({
             <div className={styles.titleField}>{titleField}</div>
           )}
         </div>
-        <div className={scrollNotes ? [styles.notes, styles.scroll].join(' ') : styles.notes}>
+        <div
+          className={[
+            styles.notes,
+            scrollNotes ? styles.scroll : '',
+            noMetrics ? styles.toBottom : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
           {children}
         </div>
-        <div className={styles.metrics}>{metrics}</div>
+        {!noMetrics && <div className={styles.metrics}>{metrics}</div>}
       </div>
       {overlay !== undefined && <div className={styles.overlay}>{overlay}</div>}
     </article>
