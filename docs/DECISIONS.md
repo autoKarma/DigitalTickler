@@ -525,3 +525,9 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
   - Lines are 26px tall, a comfortable touch target. Sizing reuses the routine helpers (`routineCapacity` and `routineSpan`) with the project's own chrome (`projectChrome`).
   - The list lies over the middle of the tap halves. Their faint ✓ and ↷ marks move up to the title row on a project card, which is where the left and right halves are meant to be tapped.
   - The pure `projectLines(project, subtasks, today, settings)` lives in `@domain/advance/subtasks.ts`. Ticking goes through the store's `tickSubtask`, which saves the project with its subtasks, so the subtask card follows.
+
+**D-120 · 2026-12-04 · 6.2b · user** — **On the project card, ticked subtasks move below the open ones**, so what's left to do is always at the top. This refines D-119, where ticked lines stayed in place. They are still shown, struck through. Within the open lines and within the ticked ones, the project's own order is kept, and unticking a line moves it back up.
+- *Claude's choices within this:*
+  - Only the card on Today is reordered. The editor keeps the order the lines were written in, so typing and dragging lines there aren't disturbed.
+  - The order comes from `projectLines` in the domain.
+  - A line glides to its new place with a short layout animation (instant with reduced motion).

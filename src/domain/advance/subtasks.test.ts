@@ -250,7 +250,7 @@ describe('subtaskPlace (the abbreviation beside a scheduled line)', () => {
 });
 
 describe('projectLines (the subtask list on the project card, 6.2b)', () => {
-  it('lists the filled lines in order, with their card and where it is scheduled', () => {
+  it('lists the open lines first, then the ticked ones, with their card and where it is scheduled', () => {
     const p = project(['Pick tiles', '', ['Call plumber', true], 'Buy grout']);
     const { project: linked, save } = syncSubtasks(p, 'project', [], today, ctx);
     const [tiles, plumber] = save;
@@ -259,11 +259,22 @@ describe('projectLines (the subtask list on the project card, 6.2b)', () => {
     expect(rows.map((r) => [r.line.text, r.line.checked, r.card?.id, r.place?.id ?? null])).toEqual(
       [
         ['Pick tiles', false, scheduled.id, 'sat'],
-        ['Call plumber', true, plumber?.id, null],
         // Saved before its card was made: listed, with no card yet.
         ['Buy grout', false, undefined, null],
+        ['Call plumber', true, plumber?.id, null],
       ],
     );
+  });
+
+  it('keeps the project’s order within the open lines and within the ticked ones', () => {
+    const p = project([['A', true], 'B', ['C', true], 'D', 'E']);
+    expect(projectLines(p, [], today, SETTINGS).map((r) => r.line.text)).toEqual([
+      'B',
+      'D',
+      'E',
+      'A',
+      'C',
+    ]);
   });
 
   it('is empty for a project with no subtasks', () => {

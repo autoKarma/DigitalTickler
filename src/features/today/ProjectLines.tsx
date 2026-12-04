@@ -1,4 +1,6 @@
+import { motion } from 'framer-motion';
 import type { ProjectLine } from '@domain/advance';
+import { transitionFor } from '@ui/motion/presets';
 import styles from './Today.module.css';
 
 export interface ProjectLinesProps {
@@ -13,7 +15,8 @@ export interface ProjectLinesProps {
 
 /**
  * A project card's subtasks on Today (6.2b, D-117): a checklist like a routine card's. The
- * box ticks a subtask (a ticked line stays, struck through); the text opens its card. A line
+ * box ticks a subtask; a ticked line stays, struck through, and glides below the open ones
+ * (D-120). The text opens its card. A line
  * whose card is scheduled shows that tab's abbreviation. The card grows to three slots to
  * show them (D-119), then the list scrolls. It lies over the card's tap halves only where
  * its lines are.
@@ -35,8 +38,10 @@ export function ProjectLines({
       {lines.map((row) => {
         const text = row.line.text.trim();
         return (
-          <li
+          <motion.li
             key={row.line.id}
+            layout="position"
+            transition={transitionFor('base')}
             className={styles.projectLine}
             data-done={row.line.checked || undefined}
           >
@@ -74,7 +79,7 @@ export function ProjectLines({
                 {row.place.abbreviation}
               </abbr>
             )}
-          </li>
+          </motion.li>
         );
       })}
     </ul>

@@ -294,10 +294,21 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
         expect((await repos.cards.get('c1'))?.status).toBe('done');
       });
       expect(screen.getByRole('checkbox', { name: 'Done: Pick tiles' })).toBeChecked();
-      // Unticking re-opens it.
+      // A ticked line moves below the open ones (D-120).
+      const order = () =>
+        within(screen.getByRole('list', { name: 'Subtasks' }))
+          .getAllByRole('checkbox')
+          .map((box) => box.getAttribute('aria-label'));
+      await waitFor(() => {
+        expect(order()).toEqual(['Done: Call plumber', 'Done: Pick tiles', 'Done: Buy grout']);
+      });
+      // Unticking re-opens it, and it moves back up with the open ones.
       await userEvent.click(screen.getByRole('checkbox', { name: 'Done: Buy grout' }));
       await waitFor(async () => {
         expect((await repos.cards.get('c3'))?.status).toBe('active');
+      });
+      await waitFor(() => {
+        expect(order()).toEqual(['Done: Call plumber', 'Done: Buy grout', 'Done: Pick tiles']);
       });
       // The project stays on the table.
       expect(cardTitles()).toContain('Kitchen remodel');

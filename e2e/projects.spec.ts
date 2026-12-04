@@ -129,6 +129,9 @@ test('the project card lists its subtasks: the box ticks one, the text opens it 
 
   await list.getByRole('checkbox', { name: 'Done: Pick tiles' }).click();
   await expect(list.getByRole('checkbox', { name: 'Done: Pick tiles' })).toBeChecked();
+  // The ticked line moves below the open ones (D-120).
+  await expect(list.getByRole('listitem').last()).toHaveText('Pick tiles');
+  await expect(list.getByRole('listitem').first()).toHaveText('Call plumber');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await captureScreen(page, testInfo, 'today-project-card');
 

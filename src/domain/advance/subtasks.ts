@@ -176,7 +176,7 @@ export interface ProjectLine {
   place: Tab | null;
 }
 
-/** The project card's subtask list (6.2b): its filled lines, in order, with their cards. */
+/** The project card's subtask list (6.2b): its filled lines, open ones first (D-120), with their cards. */
 export function projectLines(
   project: Card,
   subtasks: readonly Card[],
@@ -184,10 +184,12 @@ export function projectLines(
   settings: TabSettings,
 ): ProjectLine[] {
   const byId = new Map(subtasks.map((c) => [c.id, c]));
-  return project.details
-    .filter((b): b is ChecklistItem => b.type === 'checklist' && filled(b))
-    .map((line) => {
-      const card = byId.get(subtaskId(line));
-      return { line, card, place: card ? subtaskPlace(card, today, settings) : null };
-    });
+  const lines = project.details.filter(
+    (b): b is ChecklistItem => b.type === 'checklist' && filled(b),
+  );
+  // Open subtasks first, ticked ones below them, each in the project's order (D-120).
+  return [...lines.filter((l) => !l.checked), ...lines.filter((l) => l.checked)].map((line) => {
+    const card = byId.get(subtaskId(line));
+    return { line, card, place: card ? subtaskPlace(card, today, settings) : null };
+  });
 }

@@ -194,7 +194,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **WL:** 7.7.5.4.
 
 ### 6.2b Project card face
-- The project card shows its subtasks as a checkbox list, like a routine card: tap a box to tick the subtask, tap its text to open its card. The title's left half completes the whole project; the right half moves it (D-112); the pencil edits. Ticked lines stay, struck through. The card grows to 1–3 slots like a routine card, then scrolls (D-119). A project can be filed in any folder (Someday by default); it is usually not in a day folder, but may be.
+- The project card shows its subtasks as a checkbox list, like a routine card: tap a box to tick the subtask, tap its text to open its card. The title's left half completes the whole project; the right half moves it (D-112); the pencil edits. Ticked lines stay, struck through, below the open ones (D-120). The card grows to 1–3 slots like a routine card, then scrolls (D-119). A project can be filed in any folder (Someday by default); it is usually not in a day folder, but may be.
 - **WL:** 7.7.5.4.
 
 ### 6.3 Scheduling subtasks
