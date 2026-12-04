@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 4 — Metrics
 - **Branch:** `phase-04-metrics` (from `main` after the Phase 3 PR merged)
-- **State:** 4.1–4.4 done (4.4 added by the user, D-100); CI green on the Phase 4 PR. Part **4.5** (quick dates above the keyboard, D-103) was added by the user on 2026-12-04 and goes into the same PR.
+- **State:** Phase 4 complete (4.1–4.5; 4.4 and 4.5 added by the user, D-100, D-103). Phase 4 PR open, **awaiting human review and merge**.
 
 ## Next up
-**Part 4.5 — Quick dates above the keyboard**, on `phase-04-metrics` (the open Phase 4 PR). Then Phase 5, Part 5.1 — Building routines, on a new branch `phase-05-routines` from `main`, after the Phase 4 PR is merged.
+**Phase 5, Part 5.1 — Building routines**, on a new branch `phase-05-routines` from `main`, after the Phase 4 PR is merged.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -51,7 +51,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 4.2 Metrics strip UI ✋ — 2026-12-04
 - [x] 4.3 Metrics settings — 2026-12-04
 - [x] 4.4 Review and put back today's finished cards — 2026-12-04 (added by the user, D-100)
-- [ ] 4.5 Quick dates above the keyboard (added 2026-12-04, D-103)
+- [x] 4.5 Quick dates above the keyboard — 2026-12-04 (added by the user, D-103)
 
 ### Phase 5 — Daily cards and routines
 - [ ] 5.1 Building routines
@@ -92,6 +92,14 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-04 — Part 4.5
+- **What:** in the card editor, a row above the File bar (so above the phone keyboard): **Today · Tomorrow · Next week · Next month** chips file a one-time, idea or project card at once; a calendar chip ("Pick a day…") closes the keyboard and goes to the date picker. Recurring cards get a **Repeats** button there instead; daily cards neither (D-103, D-104).
+- **Where:** `@domain/advance/quickFile.ts` (`quickFileChips`); `src/features/cardEditor/QuickDates.tsx`; `CardEditor.tsx` (`goToFiling`, the row and Repeats; `data-picker` on `DatePicker` and `RecurrencePicker` to find their first control); `RepeatIcon`, `CalendarIcon` in `@ui/icons`.
+- **Fit:** all five chips fit from 375 px wide phones up; narrower ones scroll the row (D-104). Measured with Playwright at 360/375/390 px.
+- **Tests:** 4 domain (`quickFile.test.ts`: every weekday × three week starts, month and year ends, filing dated/undated), 8 RTL in `CardEditorPage.test.tsx` and 1 in `EditCardPage.test.tsx`, `e2e/quickDates.spec.ts` (2 tests on phone and desktop, stable over 3 repeats). Screenshots: `card-editor-chips`, `card-editor-repeats-button`.
+- **Watch:** Playwright reuses a running server on :4173 outside CI. A stray `vite preview` serves an old build and fails tests in confusing ways; stop it first.
+- **Not done:** the real phone keyboard can't be shown in Playwright; how the row rides the keyboard (`useKeyboardInset`) is as before. Worth a try on your phone.
 
 ### 2026-12-04 — Part 4.4
 - **What:** a gray "N skipped" pile at the bottom right beside the "N done" pile. Tapping either opens the **Finished today** sheet (Done and Skipped, newest first), where **Put back on Today** undoes a completion, skip or move after its toast has gone, with its own Undo (D-100, D-101).
