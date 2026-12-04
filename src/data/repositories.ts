@@ -123,22 +123,42 @@ function cardsRepo(db: TicklerDb) {
     },
     /** Deletes the card with its completions, and unlinks it from routines and zone tasks. */
     async delete(id: string): Promise<void> {
-      await db.transaction('rw', [db.cards, db.completions, db.routines, db.zones], async () => {
-        await db.completions.where('cardId').equals(id).delete();
-        await db.routines
-          .filter((r) => r.cardIds.includes(id))
-          .modify((r) => {
-            r.cardIds = r.cardIds.filter((c) => c !== id);
-          });
-        await db.zones
-          .filter((z) => z.tasks.some((t) => t.cardId === id))
-          .modify((z) => {
-            z.tasks = z.tasks.map((t) => (t.cardId === id ? { ...t, cardId: null } : t));
-          });
-        await db.cards.delete(id);
-      });
+      await db.transaction('rw', [db.cards, db.completions, db.routines, db.zones], () =>
+        deleteCard(id),
+      );
+    },
+    /**
+     * Saves some cards and deletes others (with their completions and links) in one go, e.g.
+     * a project with its subtask cards (D-117). All or nothing.
+     */
+    async change(save: readonly Card[], remove: readonly string[]): Promise<void> {
+      for (const card of save) assertValid('cards', card);
+      await db.transaction(
+        'rw',
+        [db.cards, db.categories, db.completions, db.routines, db.zones],
+        async () => {
+          for (const card of save) await checkCategory(card);
+          await db.cards.bulkPut([...save]);
+          for (const id of remove) await deleteCard(id);
+        },
+      );
     },
   };
+
+  async function deleteCard(id: string): Promise<void> {
+    await db.completions.where('cardId').equals(id).delete();
+    await db.routines
+      .filter((r) => r.cardIds.includes(id))
+      .modify((r) => {
+        r.cardIds = r.cardIds.filter((c) => c !== id);
+      });
+    await db.zones
+      .filter((z) => z.tasks.some((t) => t.cardId === id))
+      .modify((z) => {
+        z.tasks = z.tasks.map((t) => (t.cardId === id ? { ...t, cardId: null } : t));
+      });
+    await db.cards.delete(id);
+  }
 }
 
 function completionsRepo(db: TicklerDb) {

@@ -13,3 +13,4 @@ export * from './routines';
 export * from './routineTable';
 export * from './routinePile';
 export * from './routineGroups';
+export * from './subtasks';

@@ -139,6 +139,10 @@ describe('finishProblems / canFinish', () => {
     ]);
   });
 
+  it('lets a project’s subtask card travel with the project, with no tab or date (D-117)', () => {
+    expect(canFinish(card({ title: 'Call plumber', projectId: 'p1' }), 'oneTime')).toBe(true);
+  });
+
   it('requires a one-time card to have a tab or a date', () => {
     expect(codes(card({ title: 'Call plumber' }), 'oneTime')).toEqual(['tabOrDateRequired']);
     expect(canFinish(card({ title: 'Call plumber', tabId: 'thu' }), 'oneTime')).toBe(true);
