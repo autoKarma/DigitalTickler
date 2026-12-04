@@ -116,6 +116,7 @@
 }
 
 .pileCount {
+  display: block;
   margin: 0;
   padding: 2px var(--space-2);
   border-radius: var(--radius-pill);
@@ -123,6 +124,119 @@
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
   box-shadow: var(--shadow-card);
+}
+
+/* The skipped pile, bottom right, in gray (D-100). */
+.pile[data-variant='skipped'] {
+  left: auto;
+  right: max(var(--space-3), env(safe-area-inset-right));
+}
+
+.pile[data-variant='skipped'] .pileStack {
+  filter: grayscale(1) opacity(0.7);
+}
+
+/* A pile that opens the Finished today sheet (D-100). */
+.pileButton {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pile[data-variant='skipped'] .pileButton {
+  flex-direction: row-reverse;
+}
+
+/* The Finished today sheet (D-100): rises from the bottom over a dimmed table. */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.sheetBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(36rem, 100%);
+  max-height: min(80vh, 40rem);
+  padding: var(--space-4) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lifted);
+  pointer-events: auto;
+}
+
+.sheetBody:focus {
+  outline: none;
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sheetTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.sheetScroll {
+  display: grid;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheetSection {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sheetSection h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  color: var(--color-ink-muted);
+}
+
+.sheetList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheetItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sheetNone {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
 }
 
 /* A card that can be picked up: holding it on a touch screen must not select text. */

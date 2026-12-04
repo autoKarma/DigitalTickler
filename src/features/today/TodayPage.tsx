@@ -25,6 +25,7 @@ import { CatchUpBanner } from './CatchUpBanner';
 import { CompletedPile } from './CompletedPile';
 import { Draggable } from './Draggable';
 import { useDragClickGuard } from './useDragClickGuard';
+import { FinishedSheet } from './FinishedSheet';
 import { FolderMenu } from './FolderMenu';
 import { formatLongDate } from './formatDate';
 import { TodayCard } from './TodayCard';
@@ -59,6 +60,8 @@ export default function TodayPage() {
   const skipOnTable = useAppStore((s) => s.skipOnTable);
   const moveOnTable = useAppStore((s) => s.moveOnTable);
   const undoOnTable = useAppStore((s) => s.undoOnTable);
+  const putBackOnTable = useAppStore((s) => s.putBackOnTable);
+  const undoPutBack = useAppStore((s) => s.undoPutBack);
   const condense = useAppStore((s) => s.condense);
   const showToast = useAppStore((s) => s.showToast);
   const dismissToast = useAppStore((s) => s.dismissToast);
@@ -74,6 +77,10 @@ export default function TodayPage() {
   const area = useRef<HTMLDivElement>(null);
   const fit = useTableFit(area, settings.cardsPerView);
   const sensors = useCardSensors();
+  /** The Finished today sheet, opened from one of the piles (D-100). */
+  const [sheet, setSheet] = useState<'done' | 'skipped' | null>(null);
+  const donePile = useRef<HTMLButtonElement>(null);
+  const skippedPile = useRef<HTMLButtonElement>(null);
 
   // A card picked by tap is off the table while its folder is chosen; a carried card stays
   // (faded) in its slot until it is dropped.
@@ -144,6 +151,29 @@ export default function TodayPage() {
     kindFor(card) === 'oneTime' && card.dueDate !== null && card.dueDate < today
       ? `Due ${formatShortDate(card.dueDate)}`
       : undefined;
+
+  const closeSheet = () => {
+    (sheet === 'skipped' ? skippedPile : donePile).current?.focus();
+    setSheet(null);
+  };
+
+  /** Puts a finished card back on the table, and closes the sheet to show it there. */
+  const putBack = async (card: Card) => {
+    setSheet(null);
+    if (busy.current.has(card.id)) return;
+    busy.current.add(card.id);
+    try {
+      const change = await putBackOnTable(card.id);
+      if (!change) return;
+      showToast({
+        message: `Back on Today: “${card.title}”`,
+        actionLabel: 'Undo',
+        onAction: () => void undoPutBack(change),
+      });
+    } finally {
+      busy.current.delete(card.id);
+    }
+  };
 
   const closeMenu = useCallback(() => {
     setMoving(null);
@@ -233,7 +263,24 @@ export default function TodayPage() {
                 )}
               </CardSlotGrid>
             )}
-            <CompletedPile cards={view.pile} />
+            <CompletedPile
+              cards={view.pile}
+              buttonRef={donePile}
+              onOpen={() => {
+                dismissToast();
+                setSheet('done');
+              }}
+            />
+            <CompletedPile
+              cards={view.skippedPile}
+              label="Skipped today"
+              variant="skipped"
+              buttonRef={skippedPile}
+              onOpen={() => {
+                dismissToast();
+                setSheet('skipped');
+              }}
+            />
           </LayoutGroup>
         </div>
         <FolderMenu
@@ -246,6 +293,15 @@ export default function TodayPage() {
             if (moving) move(moving.card, moving.kind, target);
           }}
           onClose={closeMenu}
+        />
+        <FinishedSheet
+          open={sheet !== null}
+          section={sheet ?? 'done'}
+          done={view.pile}
+          skipped={view.skippedPile}
+          canPutBack={view.canPutBack}
+          onPutBack={(card) => void putBack(card)}
+          onClose={closeSheet}
         />
         <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
           {moving?.mode === 'drag' && (
