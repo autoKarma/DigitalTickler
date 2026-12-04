@@ -5,6 +5,7 @@ import { CATEGORIES, MONTHS_ON, SETTINGS, active, d, testCtx } from './testkit';
 import {
   condenseTable,
   menuTabs,
+  menuFolders,
   moveFromToday,
   emptyTable,
   rescheduleSkipped,
@@ -424,5 +425,34 @@ describe('menuTabs (the slide-out folders, D-083)', () => {
       'nextWeek',
       'thisMonth',
     ]);
+  });
+});
+
+describe('menuFolders (what fits in the menu; ideas and projects always get Someday, D-114)', () => {
+  const all = menuTabs('oneTime', today, SETTINGS);
+  const ids = (tabs: readonly { id: string }[]) => tabs.map((t) => t.id);
+
+  it('shows as many folders as fit, never fewer than the days, Next week and This month', () => {
+    expect(ids(menuFolders(all, 'oneTime', 10))).toEqual(ids(all.slice(0, 10)));
+    expect(ids(menuFolders(all, 'oneTime', 3))).toEqual(ids(all.slice(0, 8)));
+    expect(ids(menuFolders(all, 'oneTime', 99))).toEqual(ids(all));
+  });
+
+  it('puts Someday in place of the last later folder for ideas and projects', () => {
+    for (const kind of ['idea', 'project'] as const) {
+      expect(ids(menuFolders(all, kind, 10))).toEqual([...ids(all.slice(0, 9)), 'someday']);
+    }
+  });
+
+  it('adds Someday after the eight that always show, when only those fit (the menu scrolls)', () => {
+    expect(ids(menuFolders(all, 'idea', 8))).toEqual([...ids(all.slice(0, 8)), 'someday']);
+    expect(ids(menuFolders(all, 'idea', 2))).toEqual([...ids(all.slice(0, 8)), 'someday']);
+  });
+
+  it('changes nothing when Someday already fits, or for other kinds', () => {
+    expect(ids(menuFolders(all, 'idea', 99))).toEqual(ids(all));
+    expect(ids(menuFolders(all, 'daily', 10))).not.toContain('someday');
+    const noSomeday = all.filter((t) => t.id !== 'someday');
+    expect(ids(menuFolders(noSomeday, 'idea', 9))).toEqual(ids(noSomeday.slice(0, 9)));
   });
 });

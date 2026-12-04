@@ -205,8 +205,8 @@ test('an idea moves from its right half, with no skip; the pencil edits it', asy
   await expect(page.getByText('Filed “Plan a garden”')).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await captureScreen(page, testInfo, 'today-idea-move');
-  await menu.getByRole('button', { name: 'File in Next month' }).click();
-  await expect(page.getByText('Moved “Learn pottery” → Next month')).toBeVisible();
+  await menu.getByRole('button', { name: 'File in Someday' }).click();
+  await expect(page.getByText('Moved “Learn pottery” → Someday')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Done: Learn pottery' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Done: Plan a garden' })).toBeVisible();
 });
@@ -217,9 +217,9 @@ test('a project moves from its right half too', async ({ page }) => {
   await page.getByRole('button', { name: 'Move: Kitchen remodel' }).click();
   await page
     .getByRole('dialog', { name: 'Move “Kitchen remodel” to…' })
-    .getByRole('button', { name: 'File in Next month' })
+    .getByRole('button', { name: 'File in Someday' })
     .click();
-  await expect(page.getByText('Moved “Kitchen remodel” → Next month')).toBeVisible();
+  await expect(page.getByText('Moved “Kitchen remodel” → Someday')).toBeVisible();
 });
 
 test('8 cards fit on one screen; more scroll; nothing scrolls sideways', async ({

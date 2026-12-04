@@ -237,6 +237,24 @@ export function menuTabs(kind: CardKind, today: LocalDate, settings: TabSettings
   return [...dated, ...undated];
 }
 
+/** The menu always offers the other six days, Next week and This month (D-083). */
+export const MENU_ALWAYS = 8;
+
+/**
+ * The folders the menu shows, given how many fit (`fits`, from the screen): never fewer
+ * than `MENU_ALWAYS`. Ideas and projects always get Someday (D-114): in place of the last
+ * later folder when more than the fixed eight fit, otherwise after them (the menu scrolls).
+ */
+export function menuFolders(tabs: readonly Tab[], kind: CardKind, fits: number): Tab[] {
+  const count = Math.min(tabs.length, Math.max(MENU_ALWAYS, fits));
+  const shown = tabs.slice(0, count);
+  const someday = tabs.find((t) => t.id === 'someday');
+  if ((kind !== 'idea' && kind !== 'project') || !someday || shown.includes(someday)) {
+    return shown;
+  }
+  return count > MENU_ALWAYS ? [...shown.slice(0, -1), someday] : [...shown, someday];
+}
+
 /**
  * Dragging a card off the Today table onto a folder (D-083). It counts as a skip for
  * today, by type:

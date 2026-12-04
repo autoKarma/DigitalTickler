@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import type { FileTarget } from '@domain/advance';
+import { menuFolders, type FileTarget } from '@domain/advance';
 import { isLocalDate, type Card, type CardKind, type LocalDate, type Tab } from '@domain/model';
 import { addDays } from '@domain/tabs';
 import { TabRail } from '@features/cardEditor/TabRail';
@@ -8,8 +8,6 @@ import { Button } from '@ui/Button/Button';
 import { transitionFor } from '@ui/motion/presets';
 import styles from './Today.module.css';
 
-/** The menu always offers the other six days, Next week and This month (D-083). */
-const ALWAYS = 8;
 /** Height of one folder in the menu, with the gap under it (see `.rail[data-column]`). */
 const FOLDER_HEIGHT = 48;
 
@@ -109,19 +107,18 @@ function MenuBody({
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const [count, setCount] = useState(tabs.length);
+  const [fits, setFits] = useState(tabs.length);
   const [picking, setPicking] = useState(false);
   const [date, setDate] = useState('');
   const tomorrow = addDays(today, 1);
 
-  // As many folders as fit, but never fewer than the days, Next week and This month.
+  // How many folders fit; `menuFolders` keeps the fixed eight, and Someday for ideas (D-114).
   useLayoutEffect(() => {
     const element = list.current;
     if (!element) return;
     const measure = () => {
       const room = element.clientHeight;
-      const fits = room > 0 ? Math.floor(room / FOLDER_HEIGHT) : tabs.length;
-      setCount(Math.min(tabs.length, Math.max(ALWAYS, fits)));
+      setFits(room > 0 ? Math.floor(room / FOLDER_HEIGHT) : tabs.length);
     };
     measure();
     window.addEventListener('resize', measure);
@@ -172,7 +169,7 @@ function MenuBody({
       </p>
       <div ref={list} className={styles.menuList}>
         <TabRail
-          tabs={tabs.slice(0, count)}
+          tabs={menuFolders(tabs, kind, fits)}
           current={null}
           column
           onFile={(tabId) => {
