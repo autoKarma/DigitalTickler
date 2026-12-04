@@ -19,6 +19,9 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
 - **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
 
+- **7.1:** pulling a recurring card to an earlier day was added there (D-102). Ask then how it looks while it sits on the earlier day (e.g. a "From Sat" tag).
+- **Editor, date picker under the keyboard (raised 2026-12-04):** options were suggested to the user; waiting for their pick before it is planned.
+
 ## Part checklist
 
 ### Phase 0 — Project plan
