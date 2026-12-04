@@ -2,10 +2,19 @@
  * The theme: default palette + user settings → concrete colors and CSS custom properties.
  * Pure TypeScript (no React), so it is easy to test and to reuse in Settings later.
  */
-import { adjust, contrastRatio, isHexColor, mix } from '@ui/tokens/color';
+import {
+  adjust,
+  contrastRatio,
+  hexToRgb,
+  hslToRgb,
+  isHexColor,
+  rgbToHex,
+  rgbToHsl,
+} from '@ui/tokens/color';
 import {
   BUILT_IN_CATEGORY_IDS,
   defaultCategoryColors,
+  defaultSkipColors,
   defaultTabColors,
   neutrals,
   TAB_COLOR_IDS,
@@ -32,8 +41,8 @@ export interface Swatch {
   /** "Completed" color in the metrics strip (WL 7.5: slightly darker variant). */
   metric: string;
   /**
-   * "Skipped" color in the metrics strip: the light gray with a little of the paper mixed
-   * in, so it reads as gray on any card instead of taking on the opposite hue (D-095).
+   * "Skipped" color in the metrics strip: a light gray tuned to the paper, so it reads as
+   * gray on any card instead of taking on the opposite hue (D-095, D-097).
    */
   skip: string;
   /** Text color with readable contrast on the paper. */
@@ -55,14 +64,21 @@ export interface Theme {
   handwriting: boolean;
 }
 
-/** How much of the card color goes into its skipped gray (D-095). */
-const SKIP_TINT = 0.3;
+/**
+ * The skipped gray for a paper color (D-097): the paper's hue at low saturation, about ten
+ * points darker (no lighter than 82% so it shows on white). Pinks and magentas lean warm
+ * instead, toward red-orange: next to pink, a gray with any blue in it looks blue.
+ */
+export function skipGray(base: string): string {
+  const { h, l } = rgbToHsl(hexToRgb(base));
+  const hue = h >= 290 || h < 10 ? 10 : h;
+  return rgbToHex(hslToRgb({ h: hue, s: 11, l: Math.min(Math.round(l - 10), 82) }));
+}
 
-/** Derives the full swatch from one base (paper) color. */
-export function swatchFromBase(base: string): Swatch {
+/** Derives the full swatch from one base (paper) color; `skip` overrides the derived gray. */
+export function swatchFromBase(base: string, skip = skipGray(base)): Swatch {
   const edge = adjust(base, -9, -20);
   const metric = adjust(base, -17, -15);
-  const skip = mix(neutrals.skip, base, SKIP_TINT);
   const ink = contrastRatio(base, neutrals.ink) >= 7 ? neutrals.ink : '#000000';
   return { paper: base.toLowerCase(), edge, metric, skip, ink };
 }
@@ -75,7 +91,10 @@ export function createTheme(settings: ThemeSettings = {}): Theme {
   const categoryColors = settings.categoryColors ?? {};
   const categories: Record<string, Swatch> = {};
   for (const id of BUILT_IN_CATEGORY_IDS) {
-    categories[id] = swatchFromBase(pickColor(categoryColors[id], defaultCategoryColors[id]));
+    const base = pickColor(categoryColors[id], defaultCategoryColors[id]);
+    const tuned =
+      base.toLowerCase() === defaultCategoryColors[id] ? defaultSkipColors[id] : undefined;
+    categories[id] = swatchFromBase(base, tuned);
   }
   for (const [id, color] of Object.entries(categoryColors)) {
     if (!(id in categories) && color !== undefined && isHexColor(color)) {

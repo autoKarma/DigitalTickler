@@ -13,8 +13,8 @@ export const neutrals = {
   inkMuted: '#6a6370',
   line: '#d8d1c4',
   /**
-   * Metrics: a skipped day (WL 7.5: light, unobtrusive gray). A neutral gray; each card
-   * mixes in a little of its own color (`Swatch.skip`, D-095).
+   * Metrics: a skipped day (WL 7.5: light, unobtrusive gray). A neutral fallback; cards
+   * use their own tuned gray (`Swatch.skip`, D-095, D-097).
    */
   skip: '#d2d2d2',
   /** Metrics: a day with no record yet. */

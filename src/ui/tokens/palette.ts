@@ -19,6 +19,15 @@ export const defaultCategoryColors: Record<BuiltInCategoryId, string> = {
   project: '#d6eed3', // green
 };
 
+/**
+ * "Skipped" squares on the built-in cards in their default colors, chosen by eye (D-097).
+ * Other colors (custom ones, or a card type given another color) use `skipGray`.
+ */
+export const defaultSkipColors: Partial<Record<BuiltInCategoryId, string>> = {
+  daily: '#d3cbca', // a soft warm gray: pink pulls a cooler gray toward blue
+  recurring: '#c6ccd2', // a cool gray, dark enough to show on the blue
+};
+
 /** Tab divider colors. */
 export const defaultTabColors: Record<TabColorId, string> = {
   day: '#f6c4d2', // pink: days of the week
