@@ -135,11 +135,29 @@ describe('migrations', () => {
     await v2.settings.put({ ...old, metrics } as never, SETTINGS_KEY);
     v2.close();
 
-    const v3 = await freshDb({ dexie });
+    const v3 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 3) });
     expect(v3.verno).toBe(3);
     const settings = await v3.settings.get(SETTINGS_KEY);
     expect(settings?.schemaVersion).toBe(3);
     expect(settings?.metrics).toEqual({ ...metrics, display: 'ratio' });
+  });
+
+  it('v4 gives routine cards medium text and keeps the other settings', async () => {
+    const dexie = memoryIdb();
+    const v3 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 3) });
+    const old = (await v3.settings.get(SETTINGS_KEY)) as unknown as Record<string, unknown>;
+    delete old.routineTextSize;
+    await v3.settings.put({ ...old, cardsPerView: 6 } as never, SETTINGS_KEY);
+    v3.close();
+
+    const v4 = await freshDb({ dexie });
+    expect(v4.verno).toBe(4);
+    const settings = await v4.settings.get(SETTINGS_KEY);
+    expect(settings).toMatchObject({
+      schemaVersion: 4,
+      routineTextSize: 'medium',
+      cardsPerView: 6,
+    });
   });
 
   it('v2 gives existing cards empty metrics reset and moved-from dates (D-090, D-091)', async () => {

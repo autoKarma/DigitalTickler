@@ -9,8 +9,14 @@ import {
 import { LayoutGroup } from 'framer-motion';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { hrefForCard } from '@app/router';
-import { menuTabs, type FileTarget } from '@domain/advance';
-import { kindOf, type Card, type CardKind } from '@domain/model';
+import {
+  menuTabs,
+  routineCapacity,
+  routineSpan,
+  type FileTarget,
+  type TableEntry,
+} from '@domain/advance';
+import { kindOf, type Card, type CardKind, type Routine } from '@domain/model';
 import { findTab } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
@@ -20,6 +26,7 @@ import { Button } from '@ui/Button/Button';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { MotionCard } from '@ui/motion/MotionCard';
+import { card as cardToken } from '@ui/tokens/tokens';
 import { Page } from '@ui/Page/Page';
 import { CatchUpBanner } from './CatchUpBanner';
 import { CompletedPile } from './CompletedPile';
@@ -28,6 +35,8 @@ import { useDragClickGuard } from './useDragClickGuard';
 import { FinishedSheet } from './FinishedSheet';
 import { FolderMenu } from './FolderMenu';
 import { formatLongDate } from './formatDate';
+import { RoutineCard } from './RoutineCard';
+import { ROUTINE_HEAD_HEIGHT, ROUTINE_LINE_HEIGHT } from './routineCardSize';
 import { TodayCard } from './TodayCard';
 import { useTableFit } from './useTableFit';
 import styles from './Today.module.css';
@@ -40,7 +49,16 @@ interface Moving {
   card: Card;
   kind: CardKind;
   mode: 'drag' | 'tap';
+  /** A routine card being carried: dropping it skips the rest of the routine (D-108). */
+  routine?: { routine: Routine; items: Card[] };
 }
+
+/** Drag ids of routine cards on the table (card ids never contain this). */
+const ROUTINE_DRAG = 'routine|';
+/** A slot's height when nothing has been measured yet (tests), px. */
+const FALLBACK_SLOT_HEIGHT = 120;
+/** The table's gap between slots, px (as `--space-3`). */
+const SLOT_GAP = 12;
 
 /**
  * Today's cards, laid out like index cards on a table (WL 8.1, 8.4, 8.5). Tap the left
@@ -63,12 +81,16 @@ export default function TodayPage() {
   const putBackOnTable = useAppStore((s) => s.putBackOnTable);
   const undoPutBack = useAppStore((s) => s.undoPutBack);
   const condense = useAppStore((s) => s.condense);
+  const completeAllOnTable = useAppStore((s) => s.completeAllOnTable);
+  const skipAllOnTable = useAppStore((s) => s.skipAllOnTable);
+  const undoAllOnTable = useAppStore((s) => s.undoAllOnTable);
+  const routines = useAppStore((s) => s.routines);
   const showToast = useAppStore((s) => s.showToast);
   const dismissToast = useAppStore((s) => s.dismissToast);
 
   const view = useMemo(
-    () => todayView(settings, categories, cards, todayRecords, table, today),
-    [settings, categories, cards, todayRecords, table, today],
+    () => todayView(settings, categories, cards, todayRecords, table, today, routines),
+    [settings, categories, cards, todayRecords, table, today, routines],
   );
   /** The card being moved to a folder: carried (drag) or picked by tapping its Skip half. */
   const [moving, setMoving] = useState<Moving | null>(null);
@@ -84,9 +106,20 @@ export default function TodayPage() {
 
   // A card picked by tap is off the table while its folder is chosen; a carried card stays
   // (faded) in its slot until it is dropped.
-  const slots = view.slots.filter(
-    (slot) => !(moving?.mode === 'tap' && slot.card.id === moving.card.id),
+  const entries = view.entries.filter(
+    (entry) =>
+      !(entry.kind === 'card' && moving?.mode === 'tap' && entry.card.id === moving.card.id),
   );
+  /** How many item lines fit on a routine card 1, 2 or 3 slots tall (WL 8.2, D-108). */
+  const capacity = useMemo(() => {
+    const slotHeight = fit ? fit.cardWidth / cardToken.aspectRatio : FALLBACK_SLOT_HEIGHT;
+    return routineCapacity({
+      slotHeight,
+      gap: SLOT_GAP,
+      chrome: ROUTINE_HEAD_HEIGHT + slotHeight * cardToken.metricsShare + 4,
+      lineHeight: ROUTINE_LINE_HEIGHT[settings.routineTextSize],
+    });
+  }, [fit, settings.routineTextSize]);
   const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
   const categoryName = (card: Card) => categories.find((c) => c.id === card.categoryId)?.name ?? '';
   const folders = useMemo(
@@ -111,6 +144,39 @@ export default function TodayPage() {
     }
   };
 
+  /** Completes or skips every item still to do on a routine card, with one Undo. */
+  const runAll = async (
+    routine: Routine,
+    items: readonly Card[],
+    action: (ids: string[]) => Promise<TableOutcome[]>,
+    message: string,
+  ) => {
+    const key = `${ROUTINE_DRAG}${routine.id}`;
+    if (busy.current.has(key) || items.length === 0) return;
+    busy.current.add(key);
+    try {
+      const outcomes = await action(items.map((c) => c.id));
+      if (outcomes.length === 0) return;
+      showToast({
+        message,
+        actionLabel: 'Undo',
+        onAction: () => void undoAllOnTable(outcomes),
+      });
+    } finally {
+      busy.current.delete(key);
+    }
+  };
+
+  const completeAll = (routine: Routine, items: readonly Card[]) => {
+    if (justDragged.current) return;
+    void runAll(routine, items, completeAllOnTable, `Done: all of “${routine.name}”`);
+  };
+
+  const skipAll = (routine: Routine, items: readonly Card[]) => {
+    if (justDragged.current) return;
+    void runAll(routine, items, skipAllOnTable, `Skipped the rest of “${routine.name}”`);
+  };
+
   const complete = (card: Card) => {
     if (justDragged.current) return;
     void run(card, () => completeOnTable(card.id), `Done: “${card.title}”`);
@@ -127,6 +193,11 @@ export default function TodayPage() {
 
   const move = (card: Card, kind: CardKind, target: FileTarget) => {
     setMoving(null);
+    if (moving?.routine) {
+      const { routine, items } = moving.routine;
+      void runAll(routine, items, skipAllOnTable, `Skipped the rest of “${routine.name}”`);
+      return;
+    }
     const where =
       'date' in target
         ? formatShortDate(target.date)
@@ -180,6 +251,24 @@ export default function TodayPage() {
   }, []);
 
   const dragStart = ({ active }: DragStartEvent) => {
+    const id = String(active.id);
+    if (id.startsWith(ROUTINE_DRAG)) {
+      const entry = view.entries.find(
+        (e): e is Extract<TableEntry, { kind: 'routine' }> =>
+          e.kind === 'routine' && `${ROUTINE_DRAG}${e.routine.id}` === id,
+      );
+      const first = entry?.items[0];
+      if (!entry || !first) return;
+      dismissToast();
+      setMoving({
+        // The menu and the carried mini card show the routine's name.
+        card: { ...first, title: entry.routine.name },
+        kind: 'daily',
+        mode: 'drag',
+        routine: { routine: entry.routine, items: entry.items },
+      });
+      return;
+    }
     const card = view.slots.find((s) => s.card.id === active.id)?.card;
     if (!card) return;
     dismissToast();
@@ -219,15 +308,47 @@ export default function TodayPage() {
         <CatchUpBanner />
         <div ref={area} className={styles.table}>
           <LayoutGroup>
-            {!slots.some((slot) => !slot.gap) && (
+            {!entries.some((entry) => !entry.gap) && (
               <p className={styles.empty}>
                 {view.pile.length > 0 ? 'All done for today.' : 'Nothing on today’s tab.'}
               </p>
             )}
-            {slots.length > 0 && (
+            {entries.length > 0 && (
               <CardSlotGrid label="Today’s cards" fit={fit}>
-                {slots.map(({ card, gap }) =>
-                  gap ? (
+                {entries.map((entry) => {
+                  if (entry.kind === 'routine') {
+                    const { routine, items, gap } = entry;
+                    if (gap) return <CardSlot key={routine.id} />;
+                    const span = routineSpan(items.length, capacity);
+                    return (
+                      <CardSlot key={routine.id} span={span}>
+                        <MotionCard
+                          layoutId={`today-routine-${routine.id}`}
+                          className={styles.slotCard}
+                        >
+                          <Draggable id={`${ROUTINE_DRAG}${routine.id}`}>
+                            <RoutineCard
+                              routine={routine}
+                              items={items}
+                              categoryId={items[0]?.categoryId ?? 'daily'}
+                              textSize={settings.routineTextSize}
+                              overflowing={items.length > capacity[2]}
+                              onCompleteItem={complete}
+                              onSkipItem={skip}
+                              onCompleteAll={() => {
+                                completeAll(routine, items);
+                              }}
+                              onSkipAll={() => {
+                                skipAll(routine, items);
+                              }}
+                            />
+                          </Draggable>
+                        </MotionCard>
+                      </CardSlot>
+                    );
+                  }
+                  const { card, gap } = entry;
+                  return gap ? (
                     <CardSlot key={card.id} />
                   ) : (
                     <CardSlot key={card.id}>
@@ -259,8 +380,8 @@ export default function TodayPage() {
                         </Draggable>
                       </MotionCard>
                     </CardSlot>
-                  ),
-                )}
+                  );
+                })}
               </CardSlotGrid>
             )}
             <CompletedPile

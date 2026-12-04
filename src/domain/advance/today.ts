@@ -31,6 +31,23 @@ export interface TodayInput {
   settings: TabSettings;
 }
 
+/** Where something sits on the table: by kind, then oldest first, then by id. */
+export interface TableOrder {
+  kind: CardKind | undefined;
+  createdAt: string;
+  id: string;
+}
+
+/** Table order (kind, then age), for cards and for routines (as daily cards, part 5.2). */
+export function compareTableOrder(a: TableOrder, b: TableOrder): number {
+  const rank = (x: TableOrder) => KIND_ORDER[x.kind ?? 'idea'];
+  return (
+    rank(a) - rank(b) ||
+    (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  );
+}
+
 function compareOnTable(categories: readonly Category[]) {
   const rank = (card: Card) => KIND_ORDER[kindOf(card.categoryId, categories) ?? 'idea'];
   return (a: Card, b: Card) =>

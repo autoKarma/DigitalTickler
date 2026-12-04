@@ -156,6 +156,14 @@ export interface AppState {
   /** Undoes a complete, skip or reschedule from the Today table. */
   undoOnTable: (outcome: TableOutcome) => Promise<void>;
   /**
+   * A routine card (part 5.2a): completes, or skips, every one of these cards still on the
+   * table, one after the other. Returns what each did, for one Undo.
+   */
+  completeAllOnTable: (ids: readonly string[]) => Promise<TableOutcome[]>;
+  skipAllOnTable: (ids: readonly string[]) => Promise<TableOutcome[]>;
+  /** Undo for `completeAllOnTable` / `skipAllOnTable`. */
+  undoAllOnTable: (outcomes: readonly TableOutcome[]) => Promise<void>;
+  /**
    * Puts a card completed, skipped or moved off the table today back on it, from the
    * Finished today sheet (D-100): it goes back where it was and the records the tap added
    * are removed (any it replaced come back). Null if there is nothing to put back.
@@ -673,6 +681,28 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const table = tableAfterUndo(get().table, before.id);
         await r.meta.setTodayTable(table);
         set({ cards: upsert(get().cards, before), ...loadedRecords(removed, records), table });
+      },
+
+      async completeAllOnTable(ids) {
+        const outcomes: TableOutcome[] = [];
+        for (const id of ids) {
+          const outcome = await get().completeOnTable(id);
+          if (outcome) outcomes.push(outcome);
+        }
+        return outcomes;
+      },
+
+      async skipAllOnTable(ids) {
+        const outcomes: TableOutcome[] = [];
+        for (const id of ids) {
+          const outcome = await get().skipOnTable(id);
+          if (outcome) outcomes.push(outcome);
+        }
+        return outcomes;
+      },
+
+      async undoAllOnTable(outcomes) {
+        for (const outcome of [...outcomes].reverse()) await get().undoOnTable(outcome);
       },
 
       async putBackOnTable(id) {
