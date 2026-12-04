@@ -428,31 +428,35 @@ describe('menuTabs (the slide-out folders, D-083)', () => {
   });
 });
 
-describe('menuFolders (what fits in the menu; ideas and projects always get Someday, D-114)', () => {
+describe('menuFolders (what fits in the menu; ideas and projects get Someday pinned, D-115)', () => {
   const all = menuTabs('oneTime', today, SETTINGS);
   const ids = (tabs: readonly { id: string }[]) => tabs.map((t) => t.id);
+  const withoutSomeday = all.filter((t) => t.id !== 'someday');
 
   it('shows as many folders as fit, never fewer than the days, Next week and This month', () => {
-    expect(ids(menuFolders(all, 'oneTime', 10))).toEqual(ids(all.slice(0, 10)));
-    expect(ids(menuFolders(all, 'oneTime', 3))).toEqual(ids(all.slice(0, 8)));
-    expect(ids(menuFolders(all, 'oneTime', 99))).toEqual(ids(all));
+    const shown = (fits: number) => menuFolders(all, 'oneTime', fits);
+    expect(ids(shown(10).folders)).toEqual(ids(all.slice(0, 10)));
+    expect(ids(shown(3).folders)).toEqual(ids(all.slice(0, 8)));
+    expect(ids(shown(99).folders)).toEqual(ids(all));
+    expect(shown(10).pinned).toBeNull();
   });
 
-  it('puts Someday in place of the last later folder for ideas and projects', () => {
+  it('pins Someday below the list for ideas and projects, whatever fits', () => {
     for (const kind of ['idea', 'project'] as const) {
-      expect(ids(menuFolders(all, kind, 10))).toEqual([...ids(all.slice(0, 9)), 'someday']);
+      for (const fits of [2, 8, 10, 99]) {
+        const { folders, pinned } = menuFolders(all, kind, fits);
+        expect(pinned?.id).toBe('someday');
+        expect(ids(folders)).not.toContain('someday');
+        expect(ids(folders)).toEqual(ids(withoutSomeday.slice(0, Math.max(8, fits))));
+      }
     }
   });
 
-  it('adds Someday after the eight that always show, when only those fit (the menu scrolls)', () => {
-    expect(ids(menuFolders(all, 'idea', 8))).toEqual([...ids(all.slice(0, 8)), 'someday']);
-    expect(ids(menuFolders(all, 'idea', 2))).toEqual([...ids(all.slice(0, 8)), 'someday']);
-  });
-
-  it('changes nothing when Someday already fits, or for other kinds', () => {
-    expect(ids(menuFolders(all, 'idea', 99))).toEqual(ids(all));
-    expect(ids(menuFolders(all, 'daily', 10))).not.toContain('someday');
-    const noSomeday = all.filter((t) => t.id !== 'someday');
-    expect(ids(menuFolders(noSomeday, 'idea', 9))).toEqual(ids(noSomeday.slice(0, 9)));
+  it('pins nothing for other kinds, or when there is no Someday tab', () => {
+    expect(menuFolders(all, 'daily', 10).pinned).toBeNull();
+    expect(menuFolders(withoutSomeday, 'idea', 9)).toEqual({
+      folders: withoutSomeday.slice(0, 9),
+      pinned: null,
+    });
   });
 });

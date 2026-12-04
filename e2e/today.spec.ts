@@ -211,6 +211,26 @@ test('an idea moves from its right half, with no skip; the pencil edits it', asy
   await expect(page.getByRole('button', { name: 'Done: Plan a garden' })).toBeVisible();
 });
 
+test('on a short screen, Someday stays in view for an idea without scrolling (D-115)', async ({
+  page,
+}, testInfo) => {
+  await start(page);
+  await addCards(page, 'Idea', ['Learn pottery']);
+  // A phone turned sideways: not even the eight fixed folders fit.
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.getByRole('button', { name: 'Move: Learn pottery' }).click();
+  const menu = page.getByRole('dialog', { name: 'Move “Learn pottery” to…' });
+  const someday = menu.getByRole('button', { name: 'File in Someday' });
+  await expect(someday).toHaveCount(1);
+  await expect(someday).toBeInViewport({ ratio: 1 });
+  await menu.getByRole('button', { name: 'Pick a date…' }).click();
+  await expect(someday).toBeInViewport({ ratio: 1 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureScreen(page, testInfo, 'today-idea-move-short');
+  await someday.click();
+  await expect(page.getByText('Moved “Learn pottery” → Someday')).toBeVisible();
+});
+
 test('a project moves from its right half too', async ({ page }) => {
   await start(page);
   await addCards(page, 'Project', ['Kitchen remodel']);

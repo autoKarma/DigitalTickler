@@ -111,8 +111,9 @@ function MenuBody({
   const [picking, setPicking] = useState(false);
   const [date, setDate] = useState('');
   const tomorrow = addDays(today, 1);
+  const shown = menuFolders(tabs, kind, fits);
 
-  // How many folders fit; `menuFolders` keeps the fixed eight, and Someday for ideas (D-114).
+  // How many folders fit; `menuFolders` keeps the fixed eight, and pins Someday (D-115).
   useLayoutEffect(() => {
     const element = list.current;
     if (!element) return;
@@ -169,7 +170,7 @@ function MenuBody({
       </p>
       <div ref={list} className={styles.menuList}>
         <TabRail
-          tabs={menuFolders(tabs, kind, fits)}
+          tabs={shown.folders}
           current={null}
           column
           onFile={(tabId) => {
@@ -177,6 +178,18 @@ function MenuBody({
           }}
         />
       </div>
+      {shown.pinned && (
+        <div className={styles.menuPinned}>
+          <TabRail
+            tabs={[shown.pinned]}
+            current={null}
+            column
+            onFile={(tabId) => {
+              onFile({ tabId });
+            }}
+          />
+        </div>
+      )}
       {mode === 'tap' && (
         <div className={styles.menuFooter}>
           {picking ? (

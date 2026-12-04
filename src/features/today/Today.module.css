@@ -305,6 +305,11 @@
   overscroll-behavior: contain;
 }
 
+/* Someday, pinned below the list for ideas and projects, so it never scrolls away (D-115). */
+.menuPinned {
+  flex: none;
+}
+
 .menuFooter {
   display: grid;
   gap: var(--space-2);

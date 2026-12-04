@@ -47,6 +47,32 @@ describe('FolderMenu (D-083)', () => {
     expect(screen.getByRole('button', { name: 'File in Someday' })).toBeVisible();
   });
 
+  it.each(['idea', 'project'] as const)(
+    'pins Someday below the list for %s cards, in view without scrolling (D-115)',
+    async (kind) => {
+      const { onFile, dialog } = renderMenu(kind);
+      const [list] = within(dialog).getAllByRole('group');
+      const pinned = within(dialog).getByRole('button', { name: 'File in Someday' });
+      if (!list) throw new Error('no folder list');
+      expect(list).not.toContainElement(pinned);
+      // Below the list, above Pick a date….
+      const date = within(dialog).getByRole('button', { name: 'Pick a date…' });
+      expect(list.compareDocumentPosition(pinned)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(pinned.compareDocumentPosition(date)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      await userEvent.click(pinned);
+      expect(onFile).toHaveBeenCalledWith({ tabId: 'someday' });
+    },
+  );
+
+  it('keeps Someday in the list for other cards', () => {
+    const { dialog } = renderMenu('oneTime');
+    const groups = within(dialog).getAllByRole('group');
+    expect(groups).toHaveLength(1);
+    const [list] = groups;
+    if (!list) throw new Error('no folder list');
+    expect(within(list).getByRole('button', { name: 'File in Someday' })).toBeVisible();
+  });
+
   it('while dragging, shows only the folders', () => {
     renderMenu('oneTime', 'drag');
     expect(screen.getByText('Drop it on a folder.')).toBeVisible();
