@@ -54,6 +54,7 @@ describe('createCard', () => {
       filedOn: null,
       needsReschedule: false,
       reviewKeptOn: null,
+      metricsResetOn: null,
     });
   });
 
@@ -215,6 +216,13 @@ describe('cardProblems', () => {
     expect(
       codes(card({ filedOn: localDate('2026-12-01'), reviewKeptOn: localDate('2026-12-06') })),
     ).toEqual([]);
+  });
+
+  it('flags an invalid metrics reset date', () => {
+    expect(codes(card({ metricsResetOn: '2026-02-30' as never }))).toEqual([
+      'invalidMetricsResetOn',
+    ]);
+    expect(codes(card({ metricsResetOn: localDate('2026-12-01') }))).toEqual([]);
   });
 
   it('flags a done card without a done time and the reverse', () => {

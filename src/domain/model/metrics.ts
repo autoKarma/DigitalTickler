@@ -1,6 +1,6 @@
 /**
  * Metrics settings (WL 7.5): global defaults that a single card can override.
- * The metrics engine itself arrives in part 4.1.
+ * The engine that computes a card's metrics is `@domain/metrics` (part 4.1).
  */
 import { isHexColor, problem, type Problem } from './problem';
 

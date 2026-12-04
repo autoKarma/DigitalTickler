@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 3 — MVP: cards and the Today view
-- **Branch:** `phase-03-mvp-today-view` (from `main` after the Phase 2 PR merged)
-- **State:** Phase 3 complete (3.1–3.5). Phase 3 PR open, **awaiting human review and merge**.
+- **Phase:** 4 — Metrics
+- **Branch:** `phase-04-metrics` (from `main` after the Phase 3 PR merged)
+- **State:** 4.1 done. 4.2 next.
 
 ## Next up
-**Phase 4, Part 4.1 — Metrics domain**, on a new branch `phase-04-metrics` from `main`, after the Phase 3 PR is merged.
+**Part 4.2 — Metrics strip UI**, on `phase-04-metrics`.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -45,7 +45,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 3.5 Skips, rollover and catch-up UX 🎯 — 2026-12-03
 
 ### Phase 4 — Metrics
-- [ ] 4.1 Metrics domain
+- [x] 4.1 Metrics domain — 2026-12-04
 - [ ] 4.2 Metrics strip UI
 - [ ] 4.3 Metrics settings
 
@@ -88,6 +88,16 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-04 — Part 4.1
+- **Where:** `src/domain/metrics/` (import as `@domain/metrics`):
+  - `interval.ts`: `autoResetInterval(kind, rule)`, `resolveResetInterval(setting, kind, rule)`, `metricsPeriod(interval, today, resetOn)` → `{ interval, start, end }` (null bounds for manual).
+  - `cardMetrics.ts`: `cardMetrics({ card, kind, records, settings, today })` → `GridMetrics` (`period`, `cells` of `completed | skipped | blank | today`, `completed`, `skipped`, `tracked`, `percent`), `SkipMetrics` (`skipped`, one-time cards) or `null` (ideas, projects, drafts, metrics off). The card's override is applied inside, so pass the global `settings.metrics`.
+  - `Card.metricsResetOn` (D-090), validated in `cardProblems`. **Schema v2** (`src/data/schema.ts`) adds it to stored cards and old backups; `SCHEMA_VERSION` is 2.
+- **User decisions (D-088):** ratio = completed / (completed + skipped); auto reset by how often the card is due; today's square pending and uncounted until marked. Implementation: D-089, D-090.
+- **For 4.2:** the store has the past week's records (`pastRecords`) and today's; the strip needs each card's records for its whole period (up to a year, or since the last reset for manual ones). A `completions.forCard(cardId, from)` query on the `[cardId+date]` index is the likely way. A manual-reset daily card can have hundreds of cells, so the strip will need to show only the latest ones. How the grid and numbers look is the user's call (4.2 ✋ options).
+- **Not yet:** a ratio-vs-percentage setting (4.3) and a "reset now" action (4.3, it just sets `metricsResetOn` to today).
+- **Tests:** 58 new (802 unit/component in total): every auto interval threshold, period boundaries (month ends, leap Februaries, Jan 1, resets in and before the period), daily/recurring grids (filing mid-month, the 1st of the month, a year boundary, a full leap February, pending and marked today, blank records, a day answered twice, records from before a refile, other cards' and future records, archived cards, yearly and per-card overrides, a moved occurrence, rule start and end, manual resets), one-time skip counts, the null cases, card validation, and the v2 migration of a database and of a v1 backup. `src/domain/metrics` coverage: 100% lines, 97.5% branches. Overall line coverage 98.2%. E2E unchanged, 86 passing.
 
 ### 2026-12-03 — Part 3.5
 - **Where:**

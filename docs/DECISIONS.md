@@ -334,3 +334,17 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Double-tap a recurring card's Skip half** to open the folders with "Pick a date…", as on Today. A single tap still skips that day.
 - *Claude's choices within this:* the same sensors, hold delay, drag overlay and click-after-drag guard as Today, now shared (`Draggable`, `useDragClickGuard` in `src/features/today/`). Drag ids are `cardId|date`, since a daily card can be on several days. The domain is `catchUpMove`, which replaces `catchUpRefile` and reuses `moveFromToday` with the skip dated on the past day. The store action is `moveFromCatchUp`. `FolderMenu` takes an optional `pastDay`.
 
+
+**D-088 · 2026-12-04 · 4.1 · user** — How metrics count (WL 7.5). The user chose the recommended option each time:
+- **The ratio is completed over completed + skipped.** Blank days (missed and never filled in, WL 8.8) and today, until it is marked, aren't counted. The percentage is the same ratio.
+- **`auto` reset goes by how often the card is due:** more than once a week → monthly (daily cards, every 2–6 days, Mon/Wed/Fri); once a week up to once a month → yearly (weekly, every 2–4 weeks, monthly); rarer → manual (every 2+ months, yearly). *The other option was by repeat unit: days → monthly, weeks/months → yearly, yearly → manual.*
+- **Today's square is shown as pending** ("not yet") and left out of the numbers until the card is marked. *The other option was to hide it until marked.*
+
+**D-089 · 2026-12-04 · 4.1 · Claude** — Metrics engine (`src/domain/metrics/`):
+- **Thresholds:** "once a month" means every ≤ 31 days or every ≤ 4 weeks. Weekly rules use the average (days ÷ interval), so Tue/Thu every 2 weeks is once a week → yearly.
+- **Periods:** monthly = the calendar month, yearly = the calendar year, manual = since the last manual reset (or ever). A manual reset inside a monthly or yearly period also starts the counts from that day.
+- **Cells:** one per due day in the period up to today (daily cards: every day since `filedOn`; recurring: each occurrence since `filedOn` or the rule start), **plus any other day with a record**, so a recurring occurrence moved to another day shows as skipped on its day and done on the new day, and records from before a refile aren't lost. A due day without a record is `blank`. A `blank` record is shown blank too. If a day was answered twice, the latest record wins. Archived cards get no pending today cell.
+- **One-time cards:** a skip count, all time or since the last manual reset. Ideas, projects, drafts, and cards with metrics turned off (globally or on the card) have none (`null`).
+- The future rest of the period isn't returned as cells. The period's end is, in case the strip (4.2) wants to show it.
+
+**D-090 · 2026-12-04 · 4.1 · Claude** — **Cards gain `metricsResetOn`** (the day of the last manual reset, null = never). It's card state, not a setting, so it isn't part of `MetricsOverride`. This is the first real schema migration: **v2** fills it with `null` on existing cards and in older backups. No index change. The made-up "next version" migrations in the schema and backup tests are now `SCHEMA_VERSION + 1`.

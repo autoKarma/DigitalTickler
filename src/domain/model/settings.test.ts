@@ -26,7 +26,7 @@ describe('defaultSettings', () => {
   });
 
   it('starts at schema version 1', () => {
-    expect(SCHEMA_VERSION).toBe(1);
+    expect(SCHEMA_VERSION).toBe(2);
   });
 
   it('returns a fresh object each time', () => {

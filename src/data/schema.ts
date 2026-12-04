@@ -50,8 +50,18 @@ const V1: Migration = {
   },
 };
 
+/**
+ * Version 2 (part 4.1): cards gain `metricsResetOn`, the day their metrics were last reset
+ * by hand (D-090). Existing cards were never reset. No index changes.
+ */
+const V2: Migration = {
+  version: 2,
+  stores: {},
+  upgrade: { cards: (card) => ({ metricsResetOn: null, ...card }) },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1];
+export const MIGRATIONS: readonly Migration[] = [V1, V2];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);
