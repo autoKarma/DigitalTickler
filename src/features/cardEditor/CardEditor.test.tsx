@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   createCard,
+  createCustomCategory,
   defaultCategories,
   defaultSettings,
   localDate,
@@ -74,7 +75,7 @@ describe('CardEditor', () => {
     render(<Harness />);
     expect(card()).toHaveAttribute('data-category', 'oneTime');
     expect(card()).toHaveAccessibleName('New card');
-    expect(screen.getByText('One-time', { selector: 'span' })).toBeVisible();
+    expect(within(card()).getByText('One-time')).toBeVisible();
     expect(title()).toHaveFocus();
     expect(screen.getByRole('textbox', { name: 'Details' })).toHaveAttribute(
       'placeholder',
@@ -86,7 +87,7 @@ describe('CardEditor', () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     const types = screen.getAllByRole('radio');
-    expect(types.map((t) => t.textContent)).toEqual([
+    expect(types.map((t) => t.getAttribute('aria-label'))).toEqual([
       'Daily',
       'Recurring',
       'One-time',
@@ -207,6 +208,46 @@ describe('CardEditor', () => {
 });
 
 const grip = () => screen.getByText('Drag the card to a folder');
+
+describe('CardEditor: type buttons on one row (part 7.5, D-161)', () => {
+  const pets = createCustomCategory(
+    { name: 'Pets', kind: 'oneTime', color: '#c8e6c9', order: -1 },
+    ctx,
+  );
+
+  it('names every type for screen readers and on hover, with a short label ready', () => {
+    render(<Harness types={[...categories, pets]} />);
+    const types = screen.getAllByRole('radio');
+    expect(types.map((t) => t.getAttribute('title'))).toEqual([
+      'Daily',
+      'Recurring',
+      'One-time',
+      'Idea',
+      'Project',
+      'Pets',
+    ]);
+    // Each button holds its full name and its short label; CSS shows one of them.
+    expect(types.map((t) => t.lastElementChild?.textContent)).toEqual([
+      'D',
+      'R',
+      'O',
+      'I',
+      'Pr',
+      'Pe',
+    ]);
+  });
+
+  it('puts the built-in types first, so custom ones start the second row', () => {
+    render(<Harness types={[pets, ...categories]} />);
+    expect(screen.getAllByRole('radio').at(-1)).toHaveAccessibleName('Pets');
+  });
+
+  it('every type is still picked by its name', async () => {
+    render(<Harness types={[...categories, pets]} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Pets' }));
+    expect(screen.getByRole('radio', { name: 'Pets' })).toHaveAttribute('aria-checked', 'true');
+  });
+});
 
 describe('CardEditor: filing (parts 3.3, 7.4)', () => {
   it('shows the date picker for one-time, idea and project cards only, with no tab rail', async () => {

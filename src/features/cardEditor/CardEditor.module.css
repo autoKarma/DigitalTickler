@@ -238,27 +238,29 @@
 }
 
 /*
- * The type buttons and the Color button. On a phone they share one wrapping row, so Color
- * sits beside the last type (no extra height between the card and the tab rail); on a wide
- * screen the types are a column with Color under them.
+ * The type buttons and the Color button. On a phone the types sit in rows of five with the
+ * Color swatch at the end of the first row (D-138, D-161); on a wide screen the types are a
+ * column with Color under them.
  */
 .typeArea {
   grid-area: types;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: var(--space-2);
   min-width: 0;
-  container-type: inline-size;
 }
 
 .types {
-  display: contents;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 @media (min-width: 52rem) {
   .typeArea {
-    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
 
@@ -270,9 +272,10 @@
 }
 
 .type {
-  flex: 1 1 8rem;
+  position: relative;
+  min-width: 0;
   min-height: 48px;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-1);
   border: 1px solid var(--swatch-edge);
   border-radius: var(--radius-control);
   background: var(--swatch-paper);
@@ -280,6 +283,26 @@
   font: inherit;
   font-weight: var(--weight-medium);
   cursor: pointer;
+}
+
+.typeFull {
+  white-space: nowrap;
+}
+
+.typeShort {
+  display: none;
+}
+
+/* Names too wide for their buttons: a letter or two instead, measured (D-161). */
+@media (max-width: 51.99rem) {
+  .types[data-short] .typeFull {
+    position: absolute;
+    visibility: hidden;
+  }
+
+  .types[data-short] .typeShort {
+    display: inline;
+  }
 }
 
 .type[aria-checked='true'] {
@@ -298,7 +321,7 @@
 
 @media (min-width: 52rem) {
   .type {
-    flex: none;
+    padding: var(--space-2) var(--space-3);
   }
 }
 
@@ -401,15 +424,26 @@
 
 /* The card's own color (part 7.2d, D-141): one line until opened. */
 .colorRow {
-  flex: 1 1 8rem;
   display: grid;
   gap: var(--space-2);
   min-width: 0;
 }
 
-/* Open, the chips take a row of their own. */
-.colorRow[data-open] {
-  flex-basis: 100%;
+/* On a phone: the swatch ends the first row of types; opened, the chips take a row of
+   their own under all the types (D-161). */
+@media (max-width: 51.99rem) {
+  .colorRow {
+    display: contents;
+  }
+
+  .colorToggle {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .colorPanel {
+    grid-column: 1 / -1;
+  }
 }
 
 .colorToggle {
@@ -439,9 +473,10 @@
   color: var(--color-ink-muted);
 }
 
-/* Beside a type button on a phone there is room for the dot and "Color" only; the name
-   is still read out. */
+/* At the end of the type row on a phone there is room for the dot only; the word and the
+   name are still read out (D-161). */
 @media (max-width: 51.99rem) {
+  .colorWord,
   .colorName {
     position: absolute;
     width: 1px;

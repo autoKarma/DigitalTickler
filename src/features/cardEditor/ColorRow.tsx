@@ -41,7 +41,8 @@ export function ColorRow({ card, onChange }: ColorRowProps) {
           aria-hidden="true"
         />
         <span aria-hidden="true">
-          Color<span className={styles.colorName}>: {name}</span>
+          <span className={styles.colorWord}>Color</span>
+          <span className={styles.colorName}>: {name}</span>
         </span>
         <span className={styles.colorChevron} aria-hidden="true">
           {open ? '▴' : '▾'}
