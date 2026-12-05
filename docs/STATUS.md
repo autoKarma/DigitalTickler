@@ -15,6 +15,7 @@
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
+- **7.4 (D-134):** with slide-out folders when dragging in the editor, does the bottom tab rail go away or stay for tapping and for showing where the card will be filed?
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
 - **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
 - **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
@@ -73,6 +74,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 7.2a Browsing every card — 2026-12-05 (split from 7.2, D-133)
 - [ ] 7.2b Bulk actions
 - [ ] 7.3 Settings
+- [ ] 7.4 Slide-out folders in the card editor (added by the user, D-134)
 
 ### Phase 8 — Zone/group creation
 - [ ] 8.1 Creation chooser

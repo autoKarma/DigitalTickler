@@ -244,6 +244,11 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - Category colors (tabs and cards), custom categories with color and default frequency, font size, cards per view, auto-condense, week start, review day, export/import backup UI (import replaces everything; offer an export of the current data first, then confirm — D-067).
 - **WL:** 5.9, 8.1, 8.9.
 
+### 7.4 Slide-out folders in the card editor (added by the user on 2026-12-05, D-134)
+- When a card (or a subtask line) is dragged in the card editor, the folders slide out from the right, as on Today and in the card box, instead of the tab rail along the bottom.
+- ⏸ Ask then: whether the bottom rail goes away entirely or stays for tapping (and showing where the card will be filed), and what the tap alternative is if it goes.
+- Tests: RTL and E2E for dragging onto the slide-out folders from the editor (new card, editing, a subtask line), updated screenshots.
+
 ---
 
 ## Phase 8 — Zone/group creation · `phase-08-zones`
