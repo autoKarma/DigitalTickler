@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import type { BulkChange } from '@state/appStore';
+import {
+  archiveMessage,
+  cardCount,
+  deleteMessage,
+  moveMessage,
+  restoreMessage,
+  retypeMessage,
+} from './bulkMessages';
+
+const change = (changed: number, left: BulkChange['left'] = []): BulkChange => ({
+  changed: Array.from({ length: changed }, (_, i) => `c${String(i)}`),
+  left,
+  cardsBefore: [],
+  cardsCreated: [],
+  routinesBefore: [],
+  routinesCreated: [],
+});
+
+describe('bulk messages', () => {
+  it('counts cards', () => {
+    expect(cardCount(1)).toBe('1 card');
+    expect(cardCount(4)).toBe('4 cards');
+  });
+
+  it('says where cards were moved, and what stayed', () => {
+    expect(moveMessage(change(3), 'Someday')).toBe('Moved 3 cards to Someday.');
+    expect(moveMessage(change(1, [{ id: 'a', reason: 'repeating' }]), 'Fall')).toBe(
+      'Moved 1 card to Fall. 1 repeating card stays on its schedule.',
+    );
+    expect(
+      moveMessage(
+        change(0, [
+          { id: 'a', reason: 'repeating' },
+          { id: 'b', reason: 'repeating' },
+          { id: 'c', reason: 'untitled' },
+        ]),
+        'Fall',
+      ),
+    ).toBe(
+      'No cards moved. 2 repeating cards stay on their schedule. 1 draft has no title, so it wasn’t moved.',
+    );
+    expect(
+      moveMessage(
+        change(1, [
+          { id: 'b', reason: 'untitled' },
+          { id: 'c', reason: 'untitled' },
+        ]),
+        'Fall',
+      ),
+    ).toBe('Moved 1 card to Fall. 2 drafts have no title, so they weren’t moved.');
+  });
+
+  it('archive, restore, retype and delete', () => {
+    expect(archiveMessage(change(2))).toBe('Archived 2 cards.');
+    expect(restoreMessage(change(2))).toBe('Restored 2 cards.');
+    expect(restoreMessage(change(1, [{ id: 'a', reason: 'unchanged' }]))).toBe(
+      'Restored 1 card. 1 card’s schedule has ended, so it stays archived.',
+    );
+    expect(
+      restoreMessage(
+        change(0, [
+          { id: 'a', reason: 'unchanged' },
+          { id: 'b', reason: 'unchanged' },
+        ]),
+      ),
+    ).toBe('No cards restored. 2 cards’ schedules have ended, so they stay archived.');
+    expect(retypeMessage(change(3), 'Idea')).toBe('Changed 3 cards to Idea.');
+    expect(retypeMessage(change(0), 'Idea')).toBe('Nothing changed.');
+    expect(deleteMessage(1)).toBe('Deleted 1 card.');
+  });
+});

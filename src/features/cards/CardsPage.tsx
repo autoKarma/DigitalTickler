@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { hrefForCard } from '@app/router';
+import { subtaskMenuTabs, type FileTarget } from '@domain/advance';
 import {
   browseCards,
   DEFAULT_QUERY,
@@ -8,9 +9,12 @@ import {
   type CardSort,
   type DueFilter,
 } from '@domain/cards/browse';
-import type { CardStatus, FolderView } from '@domain/model';
+import type { CardStatus, CategoryId, FolderView, RecurrenceRule } from '@domain/model';
 import { tabLayout } from '@domain/tabs';
+import { formatShortDate } from '@features/cardEditor/formatShortDate';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
+import { FolderMenu } from '@features/today/FolderMenu';
+import type { BulkChange } from '@state/appStore';
 import { useAppStore } from '@state/index';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
@@ -18,6 +22,16 @@ import { Page } from '@ui/Page/Page';
 import { categorySwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import boxStyles from '@features/cardBox/CardBox.module.css';
+import { BulkBar } from './BulkBar';
+import {
+  archiveMessage,
+  cardCount,
+  deleteMessage,
+  moveMessage,
+  restoreMessage,
+  retypeMessage,
+} from './bulkMessages';
+import { ChangeTypeSheet } from './ChangeTypeSheet';
 import { FilterChip, type ChipOption } from './FilterChip';
 import styles from './Cards.module.css';
 import { whereLabel } from './whereLabel';
@@ -51,7 +65,8 @@ const sameSet = (a: readonly string[], b: readonly string[]) =>
 /**
  * Cards (part 7.2a, WL 7.10): every card, wherever it is, as a list or a grid of card
  * faces. Search, filter chips (type, folder, status, due, routine, project) and a sort;
- * the cards in the box by default. A tap opens a card's editor.
+ * the cards in the box by default. A tap opens a card's editor. Select (part 7.2b, D-135)
+ * ticks cards instead, for Move, Change type, Archive / Restore and Delete, each with Undo.
  */
 export default function CardsPage() {
   const settings = useAppStore((s) => s.settings);
@@ -60,7 +75,11 @@ export default function CardsPage() {
   const routines = useAppStore((s) => s.routines);
   const today = useAppStore((s) => s.today);
   const updateSettings = useAppStore((s) => s.updateSettings);
+  const store = useAppStore((s) => s);
   const [query, setQuery] = useState<CardQuery>(DEFAULT_QUERY);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<readonly string[]>([]);
+  const [sheet, setSheet] = useState<'move' | 'type' | null>(null);
   const view = settings.cardsView;
 
   const tabs = useMemo(() => tabLayout(today, settings).tabs, [today, settings]);
@@ -88,6 +107,54 @@ export default function CardsPage() {
     query.routineId !== null ||
     query.projectId !== null;
 
+  // Only cards on screen count as selected, so an action never reaches a card out of sight.
+  const picked = useMemo(() => {
+    const shown = new Map(rows.map((r) => [r.card.id, r.card]));
+    return selected.flatMap((id) => shown.get(id) ?? []);
+  }, [selected, rows]);
+  const allShown = rows.length > 0 && rows.every((r) => selected.includes(r.card.id));
+  const toggle = useCallback((id: string) => {
+    setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  }, []);
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected([]);
+    setSheet(null);
+  };
+  const where = (target: FileTarget) =>
+    'date' in target
+      ? formatShortDate(target.date)
+      : (tabs.find((t) => t.id === target.tabId)?.label ?? target.tabId);
+
+  /** Runs a bulk action, then says what it did, with Undo. */
+  const run = async (action: Promise<BulkChange>, message: (change: BulkChange) => string) => {
+    stopSelecting();
+    const change = await action;
+    store.showToast({
+      message: message(change),
+      ...(change.changed.length > 0 && {
+        actionLabel: 'Undo',
+        onAction: () => void store.undoBulk(change),
+      }),
+    });
+  };
+  const ids = picked.map((c) => c.id);
+  const move = (target: FileTarget) =>
+    void run(store.bulkMove(ids, target), (change) => moveMessage(change, where(target)));
+  const retype = (categoryId: CategoryId, rules: Record<string, RecurrenceRule | null>) => {
+    const name = categories.find((c) => c.id === categoryId)?.name ?? '';
+    void run(store.bulkRetype(ids, categoryId, rules), (change) => retypeMessage(change, name));
+  };
+  const remove = async () => {
+    stopSelecting();
+    const deleted = await store.deleteAll(ids);
+    store.showToast({
+      message: deleteMessage(deleted.length),
+      actionLabel: 'Undo',
+      onAction: () => void store.restoreAll(deleted),
+    });
+  };
+
   const setView = (next: FolderView) => {
     if (next !== view) void updateSettings({ cardsView: next });
   };
@@ -96,20 +163,53 @@ export default function CardsPage() {
     <Page
       title="Cards"
       actions={
-        <div className={boxStyles.viewSwitch} role="group" aria-label="Show cards as">
-          {(['list', 'cards'] as const).map((option) => (
+        <div className={styles.headerActions}>
+          {selecting ? (
+            <>
+              <button
+                type="button"
+                className={styles.headerButton}
+                disabled={rows.length === 0}
+                onClick={() => {
+                  setSelected(allShown ? [] : rows.map((r) => r.card.id));
+                }}
+              >
+                {allShown ? 'Select none' : 'Select all'}
+              </button>
+              <button type="button" className={styles.headerButton} onClick={stopSelecting}>
+                Done
+              </button>
+            </>
+          ) : (
             <button
-              key={option}
               type="button"
-              className={boxStyles.viewOption}
-              aria-pressed={view === option}
+              className={styles.headerButton}
+              disabled={rows.length === 0}
               onClick={() => {
-                setView(option);
+                setSelecting(true);
               }}
             >
-              {option === 'list' ? 'List' : 'Grid'}
+              Select
             </button>
-          ))}
+          )}
+          {/* Out of the way while selecting: the row has Select all and Done then. */}
+          {!selecting && (
+            <div className={boxStyles.viewSwitch} role="group" aria-label="Show cards as">
+              {(['list', 'cards'] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  className={boxStyles.viewOption}
+                  aria-pressed={view === option}
+                  onClick={() => {
+                    setView(option);
+                  }}
+                >
+                  {option === 'list' ? 'List' : 'Grid'}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       }
     >
@@ -258,34 +358,128 @@ export default function CardsPage() {
           )}
         </div>
       ) : view === 'list' ? (
-        <CardList rows={rows} label={(row) => whereLabel(row.where, tabs)} />
+        <CardList
+          rows={rows}
+          label={(row) => whereLabel(row.where, tabs)}
+          selection={selecting ? { selected, toggle } : null}
+        />
       ) : (
         <CardGrid
           rows={rows}
           categoryName={(row) => categories.find((c) => c.id === row.card.categoryId)?.name ?? ''}
+          selection={selecting ? { selected, toggle } : null}
+        />
+      )}
+
+      {selecting && (
+        <>
+          <div className={styles.selecting} />
+          <BulkBar
+            count={picked.length}
+            archived={picked.length > 0 && picked.every((c) => c.status === 'archived')}
+            onMove={() => {
+              setSheet('move');
+            }}
+            onChangeType={() => {
+              setSheet('type');
+            }}
+            onArchive={() => void run(store.bulkArchive(ids), archiveMessage)}
+            onRestore={() => void run(store.bulkRestore(ids), restoreMessage)}
+            onDelete={() => void remove()}
+          />
+        </>
+      )}
+      <FolderMenu
+        card={sheet === 'move' ? (picked[0] ?? null) : null}
+        // As for an idea: Someday is pinned below the list, always in view (D-115).
+        kind="idea"
+        tabs={subtaskMenuTabs(today, settings)}
+        mode="tap"
+        today={today}
+        fromBox
+        title={`Move ${cardCount(picked.length)} to…`}
+        onFile={move}
+        onClose={() => {
+          setSheet(null);
+        }}
+      />
+      {sheet === 'type' && (
+        <ChangeTypeSheet
+          cards={picked}
+          categories={categories}
+          today={today}
+          weekStart={settings.weekStartsOn}
+          onApply={retype}
+          onClose={() => {
+            setSheet(null);
+          }}
         />
       )}
     </Page>
   );
 }
 
-/** One row per card: its color down the left, its title, and where it is. */
-function CardList({ rows, label }: { rows: readonly CardRow[]; label: (row: CardRow) => string }) {
+/** While selecting: which cards are ticked, and how to tick one. */
+interface Selection {
+  selected: readonly string[];
+  toggle: (id: string) => void;
+}
+
+/**
+ * One row per card: its color down the left, its title, and where it is. While selecting,
+ * the row is a checkbox.
+ */
+function CardList({
+  rows,
+  label,
+  selection,
+}: {
+  rows: readonly CardRow[];
+  label: (row: CardRow) => string;
+  selection: Selection | null;
+}) {
   const theme = useTheme();
   return (
     <ul className={boxStyles.list} aria-label="Cards">
-      {rows.map((row) => (
-        <li key={row.card.id}>
-          <a
-            className={boxStyles.row}
-            href={hrefForCard(row.card.id)}
-            style={swatchVars(categorySwatch(theme, row.card.categoryId))}
-          >
-            <span className={boxStyles.rowTitle}>{row.card.title || 'Untitled'}</span>
+      {rows.map((row) => {
+        const title = row.card.title || 'Untitled';
+        const style = swatchVars(categorySwatch(theme, row.card.categoryId));
+        const content = (
+          <>
+            <span className={boxStyles.rowTitle}>{title}</span>
             <span className={boxStyles.rowKind}>{label(row)}</span>
-          </a>
-        </li>
-      ))}
+          </>
+        );
+        if (!selection) {
+          return (
+            <li key={row.card.id}>
+              <a className={boxStyles.row} href={hrefForCard(row.card.id)} style={style}>
+                {content}
+              </a>
+            </li>
+          );
+        }
+        const checked = selection.selected.includes(row.card.id);
+        return (
+          <li key={row.card.id}>
+            <label
+              className={[boxStyles.row, styles.row].join(' ')}
+              style={style}
+              data-selected={checked || undefined}
+            >
+              <input
+                type="checkbox"
+                className={styles.check}
+                checked={checked}
+                onChange={() => {
+                  selection.toggle(row.card.id);
+                }}
+              />
+              {content}
+            </label>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -294,9 +488,11 @@ function CardList({ rows, label }: { rows: readonly CardRow[]; label: (row: Card
 function CardGrid({
   rows,
   categoryName,
+  selection,
 }: {
   rows: readonly CardRow[];
   categoryName: (row: CardRow) => string;
+  selection: Selection | null;
 }) {
   return (
     <CardSlotGrid label="Cards">
@@ -309,11 +505,28 @@ function CardGrid({
               title={row.card.title || 'Untitled'}
               metrics={<CardMetricsStrip card={row.card} />}
               overlay={
-                <a
-                  className={styles.cover}
-                  href={hrefForCard(row.card.id)}
-                  aria-label={`Open ${row.card.title || 'Untitled'}`}
-                />
+                selection ? (
+                  <label
+                    className={styles.gridPick}
+                    data-selected={selection.selected.includes(row.card.id) || undefined}
+                  >
+                    <input
+                      type="checkbox"
+                      className={styles.check}
+                      aria-label={row.card.title || 'Untitled'}
+                      checked={selection.selected.includes(row.card.id)}
+                      onChange={() => {
+                        selection.toggle(row.card.id);
+                      }}
+                    />
+                  </label>
+                ) : (
+                  <a
+                    className={styles.cover}
+                    href={hrefForCard(row.card.id)}
+                    aria-label={`Open ${row.card.title || 'Untitled'}`}
+                  />
+                )
               }
             />
           </div>
