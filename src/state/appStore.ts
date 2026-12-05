@@ -17,6 +17,9 @@ import {
   emptyTable,
   fileCard,
   pullCard,
+  activePause,
+  pauseCard,
+  resumeCard,
   fileNewCard,
   fileNewCardIn,
   fileNewCardInRoutine,
@@ -201,7 +204,14 @@ export interface AppState {
    * Bulk actions on the Cards page (part 7.2b, D-135), card by card in the order given.
    * Each returns one change for one Undo (`undoBulk`).
    */
-  bulkMove: (ids: readonly string[], target: FileTarget) => Promise<BulkChange>;
+  /** `pause`: the daily and recurring cards to pause (the Move pop-up's answers, D-136). */
+  bulkMove: (
+    ids: readonly string[],
+    target: FileTarget,
+    pause?: ReadonlySet<string>,
+  ) => Promise<BulkChange>;
+  /** A paused card back on its schedule from today (Resume now, D-139); Undo: `undoMoveInBox`. */
+  resumeCard: (id: string) => Promise<SubtaskChange | null>;
   bulkArchive: (ids: readonly string[]) => Promise<BulkChange>;
   bulkRestore: (ids: readonly string[]) => Promise<BulkChange>;
   /** To `categoryId`; for a recurring type, each card's new rule (null: keep its own). */
@@ -1071,9 +1081,18 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         };
       },
 
-      bulkMove(ids, target) {
+      bulkMove(ids, target, pause = new Set()) {
         return bulk(ids, async (card, kind, today) => {
-          const result = moveForBulk(card, kind, target, today, get().settings, { clock });
+          const settings = get().settings;
+          const result = moveForBulk(
+            card,
+            kind,
+            target,
+            today,
+            settings,
+            { clock },
+            pause.has(card.id),
+          );
           if ('left' in result) return result.left;
           await saveBulk(result.card, today);
           return null;
@@ -1214,13 +1233,27 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const { cards, settings, today } = get();
         const before = cards.find((c) => c.id === id);
         if (!before) return null;
-        // A recurring card is pulled to an earlier day (part 7.1, D-102); others are filed.
-        const after =
-          kindOf(before.categoryId, get().categories) === 'recurring'
+        const kind = kindOf(before.categoryId, get().categories) ?? 'oneTime';
+        // A paused card is paused till the new day, or resumes (D-139); a recurring card is
+        // pulled to an earlier day (part 7.1, D-102); others are filed.
+        const after = activePause(before, today)
+          ? pauseCard(before, kind, target, today, settings, { clock })
+          : kind === 'recurring'
             ? pullCard(before, target, today, settings, { clock })
             : fileCard(before, target, today, settings, { clock });
         await (await repositories()).cards.save(after);
         set({ cards: upsert(get().cards, after) });
+        return { before, after };
+      },
+
+      async resumeCard(id) {
+        const before = get().cards.find((c) => c.id === id);
+        const today = toLocalDate(clock.now());
+        if (!before || !activePause(before, today)) return null;
+        const kind = kindOf(before.categoryId, get().categories) ?? 'oneTime';
+        const after = resumeCard(before, kind, today, { clock });
+        await (await repositories()).cards.save(after);
+        set({ cards: upsert(get().cards, after), today });
         return { before, after };
       },
 

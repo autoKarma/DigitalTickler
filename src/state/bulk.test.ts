@@ -267,3 +267,61 @@ describe('bulk Delete', () => {
     expect(lines).toEqual(['l1', 'l2']);
   });
 });
+
+describe('pausing (part 7.2c)', () => {
+  it('bulk Move pauses the repeating cards it is told to, and Undo unpauses them', async () => {
+    const { store, repos, ids } = await setup(
+      { categoryId: 'daily', filedOn: localDate('2026-12-01') },
+      { categoryId: 'recurring', recurrence: saturdays, dueDate: localDate('2026-12-05') },
+    );
+    const [daily = '', recurring = ''] = ids;
+    const change = await store.getState().bulkMove(ids, { tabId: 'someday' }, new Set([daily]));
+    expect(change.changed).toEqual([daily]);
+    expect(change.left).toEqual([{ id: recurring, reason: 'repeating' }]);
+    expect(await repos.cards.get(daily)).toMatchObject({
+      tabId: 'someday',
+      pauses: [{ from: '2026-12-03', until: null }],
+    });
+    await store.getState().undoBulk(change);
+    expect(await repos.cards.get(daily)).toMatchObject({ tabId: null, pauses: [] });
+  });
+
+  it('a paused card moved from its folder stays paused till the new day', async () => {
+    const { store, repos, ids } = await setup({
+      categoryId: 'recurring',
+      recurrence: saturdays,
+      tabId: 'someday',
+      pauses: [{ from: localDate('2026-11-20'), until: null }],
+    });
+    const [id = ''] = ids;
+    await store.getState().moveInBox(id, { date: localDate('2026-12-16') });
+    expect(await repos.cards.get(id)).toMatchObject({
+      dueDate: '2026-12-16',
+      tabId: null,
+      pauses: [{ from: '2026-11-20', until: '2026-12-16' }],
+    });
+  });
+
+  it('Resume now puts a paused card back on its schedule, with Undo', async () => {
+    const { store, repos, ids } = await setup(
+      {
+        categoryId: 'recurring',
+        recurrence: saturdays,
+        tabId: 'someday',
+        pauses: [{ from: localDate('2026-11-20'), until: null }],
+      },
+      { tabId: 'someday' },
+    );
+    const [id = '', other = ''] = ids;
+    const change = await store.getState().resumeCard(id);
+    expect(await repos.cards.get(id)).toMatchObject({
+      dueDate: '2026-12-05',
+      tabId: null,
+      pauses: [{ from: '2026-11-20', until: '2026-12-03' }],
+    });
+    expect(await store.getState().resumeCard(other)).toBeNull();
+    if (!change) throw new Error('no change');
+    await store.getState().undoMoveInBox(change);
+    expect(await repos.cards.get(id)).toMatchObject({ tabId: 'someday' });
+  });
+});
