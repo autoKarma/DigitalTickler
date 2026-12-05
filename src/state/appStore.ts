@@ -57,6 +57,7 @@ import {
 import {
   createCard,
   defaultSettings,
+  timestamp,
   type RecurrenceRule,
   kindOf,
   setChecked,
@@ -85,6 +86,13 @@ import {
   type LeftOut,
   type MetricsChoice,
 } from '@domain/cards/bulk';
+import {
+  editCategory,
+  newCategory,
+  type CategoryChanges,
+  type CategoryResult,
+  type NewCategoryInput,
+} from '@domain/cards/categories';
 import { covers, metricsWindow } from '@domain/metrics';
 import { addDays } from '@domain/tabs';
 import type { Repositories } from '@data/repositories';
@@ -298,6 +306,14 @@ export interface AppState {
   condense: () => Promise<void>;
   /** Changes some settings and saves them. */
   updateSettings: (changes: Partial<Settings>) => Promise<void>;
+  /** Adds a card type of the user's own (WL 5.9; part 7.3b). */
+  addCategory: (input: NewCategoryInput) => Promise<CategoryResult>;
+  /** Changes a type's name (own types only), color or default frequency (D-152, D-153). */
+  editCategory: (id: string, changes: CategoryChanges) => Promise<CategoryResult>;
+  /** Deletes one of the user's types, moving its cards to `toId` first (D-154). */
+  deleteCategory: (id: string, toId: string) => Promise<CategoryDeletion | null>;
+  /** Undo for `deleteCategory`: the type and its cards come back as they were. */
+  undoDeleteCategory: (deletion: CategoryDeletion) => Promise<void>;
   /** The message shown at the bottom of the screen; it outlives the screen that set it. */
   /**
    * A project just finished (WL 8.6, part 6.5): confetti and congratulations, then the user
@@ -333,6 +349,14 @@ export interface ProjectChange {
   after: Card[];
   /** The table before, when the project was taken off today's done pile. */
   table?: TodayTable;
+}
+
+/** A deleted card type and its cards as they were, for Undo (D-154). */
+export interface CategoryDeletion {
+  category: Category;
+  /** Where its cards went. */
+  to: Category;
+  cards: Card[];
 }
 
 export interface ToastMessage {
@@ -1387,6 +1411,54 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const settings: Settings = { ...get().settings, ...changes };
         set({ settings });
         await (await repositories()).settings.save(settings);
+      },
+
+      async addCategory(input) {
+        const result = newCategory(input, get().categories, { clock, newId });
+        if (!result.ok) return result;
+        await (await repositories()).categories.save(result.category);
+        set({ categories: [...get().categories, result.category] });
+        return result;
+      },
+
+      async editCategory(id, changes) {
+        const { categories } = get();
+        const category = categories.find((c) => c.id === id);
+        if (!category) return { ok: false, problem: 'nameRequired' };
+        const result = editCategory(category, changes, categories, { clock, newId });
+        if (!result.ok) return result;
+        // Shown at once, like the other settings (a color chip mustn't lag).
+        set({ categories: get().categories.map((c) => (c.id === id ? result.category : c)) });
+        await (await repositories()).categories.save(result.category);
+        return result;
+      },
+
+      async deleteCategory(id, toId) {
+        const { categories } = get();
+        const category = categories.find((c) => c.id === id);
+        const to = categories.find((c) => c.id === toId);
+        if (!category || !to || category.builtIn || to.kind !== category.kind) return null;
+        const updatedAt = timestamp(clock);
+        const cards = await (
+          await repositories()
+        ).categories.deleteMovingCards(id, toId, updatedAt);
+        const moved = new Map(cards.map((c) => [c.id, { ...c, categoryId: toId, updatedAt }]));
+        set({
+          categories: get().categories.filter((c) => c.id !== id),
+          cards: get().cards.map((c) => moved.get(c.id) ?? c),
+        });
+        return { category, to, cards };
+      },
+
+      async undoDeleteCategory({ category, cards }) {
+        await (await repositories()).categories.restore(category, cards);
+        const back = new Map(cards.map((c) => [c.id, c]));
+        set({
+          categories: [...get().categories.filter((c) => c.id !== category.id), category].sort(
+            (a, b) => a.order - b.order,
+          ),
+          cards: get().cards.map((c) => back.get(c.id) ?? c),
+        });
       },
 
       async restoreCard({ card, records, routine, subtasks = [], project }) {
