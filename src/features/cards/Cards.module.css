@@ -1,0 +1,357 @@
+/* The Cards page (part 7.2a): search, filter chips, then the cards. */
+.toolbar {
+  /* The chip menus are placed against the toolbar, so the scrolling chip row can't clip them. */
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.search {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+/* One row of chips that scrolls sideways on a narrow screen. */
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  padding-bottom: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chipWrap {
+  flex: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.chip[data-active] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.chipButton,
+.chipClear {
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chipButton {
+  padding: 0 var(--space-3);
+}
+
+.chip[data-active] .chipButton {
+  padding-right: var(--space-1);
+}
+
+.chipClear {
+  display: inline-flex;
+  align-items: center;
+  min-width: 36px;
+  justify-content: center;
+  padding: 0 var(--space-2) 0 0;
+}
+
+/* A chip's menu opens under the chip row, full width on a phone. */
+.menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-width: 22rem;
+  max-height: min(60vh, 26rem);
+  margin-top: var(--space-1);
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lifted);
+}
+
+.menuOptions {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.option input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+}
+
+.menuDone {
+  width: 100%;
+  min-height: 44px;
+  margin-top: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.count {
+  margin: 0 0 var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.empty {
+  padding: var(--space-6) 0;
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+.clearAll {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* A card face in the grid: the whole card opens it. */
+.cover {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Bulk actions (part 7.2b). */
+
+/* A big choice in a dialog: what it does, and a line on what that means. */
+.choiceList {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.choice {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice[data-primary],
+.choice[aria-pressed='true'] {
+  border-color: var(--color-ink);
+  border-width: 2px;
+}
+
+.choice:hover {
+  background: rgb(0 0 0 / 4%);
+}
+
+.choiceLabel {
+  font-weight: var(--weight-medium);
+}
+
+.choiceDetail {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.choiceRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.compare dt {
+  color: var(--color-ink-muted);
+}
+
+.compare dd {
+  margin: 0;
+  font-weight: var(--weight-medium);
+}
+
+/* The bar along the bottom while selecting, in thumb reach. */
+.bulkBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* Under the slide-out folder menu (19–20) and dialogs. */
+  z-index: 15;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) max(var(--space-3), env(safe-area-inset-right))
+    max(var(--space-2), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface);
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 10%);
+}
+
+.bulkCount {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.bulkActions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+  max-width: 40rem;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.bulkAction {
+  min-height: 48px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  /* Five actions on a phone: a long label ("Change type") takes two lines. */
+  line-height: 1.15;
+  overflow-wrap: normal;
+  cursor: pointer;
+}
+
+.bulkAction:hover:not(:disabled) {
+  background: rgb(0 0 0 / 6%);
+}
+
+.bulkAction[data-danger] {
+  color: var(--color-danger);
+}
+
+.bulkAction:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Room under the cards for the bar. */
+.selecting {
+  padding-bottom: 120px;
+}
+
+/* A row or card face while selecting: a tap ticks it. */
+.check {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-ink);
+}
+
+.row[data-selected],
+.gridPick[data-selected] {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 1px;
+}
+
+.gridPick {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: var(--space-2);
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.headerButton {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.headerButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The pause icon before where a paused card is (D-139). */
+.rowPause {
+  margin-right: 0.2em;
+  vertical-align: -0.12em;
+}

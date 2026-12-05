@@ -45,6 +45,7 @@ import { useTableFit } from './useTableFit';
 import { projectTag } from './projectTag';
 import { ProjectLines, SUBTASK_DRAG } from './ProjectLines';
 import { subtaskScheduledMessage } from './subtaskMessages';
+import { pulledLabel } from './pulledLabel';
 import styles from './Today.module.css';
 
 const edit = (card: Card) => {
@@ -123,7 +124,7 @@ export default function TodayPage() {
       ),
   );
   /** How many item lines fit on a routine card 1, 2 or 3 slots tall (WL 8.2, D-108). */
-  const capacity = useRoutineCapacity(fit?.cardWidth, settings.routineTextSize);
+  const capacity = useRoutineCapacity(fit?.cardWidth, settings.routineTextSize, settings.fontScale);
   const projectCapacity = useProjectCapacity(fit?.cardWidth);
   /** A project card's subtasks, and how many slots its card takes (D-119). */
   const subtasksOf = (card: Card) => {
@@ -411,6 +412,7 @@ export default function TodayPage() {
                               items={items}
                               categoryId={items[0]?.categoryId ?? 'daily'}
                               textSize={settings.routineTextSize}
+                              fontScale={settings.fontScale}
                               overflowing={items.length > capacity[2]}
                               onCompleteItem={complete}
                               onSkipItem={skip}
@@ -458,6 +460,7 @@ export default function TodayPage() {
                                 : undefined
                             }
                             tag={dueLabel(card)}
+                            pulled={pulledLabel(card, today)}
                             project={projectTag(card, cards)}
                             fill={(project?.span ?? 1) > 1}
                             body={
@@ -539,7 +542,12 @@ export default function TodayPage() {
         <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
           {moving?.mode === 'drag' && (
             <div className={styles.dragOverlay}>
-              <MiniCard categoryId={moving.card.categoryId} title={moving.card.title} width={120} />
+              <MiniCard
+                categoryId={moving.card.categoryId}
+                color={moving.card.color}
+                title={moving.card.title}
+                width={120}
+              />
             </div>
           )}
         </DragOverlay>

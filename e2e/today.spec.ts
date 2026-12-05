@@ -231,6 +231,19 @@ test('on a short screen, Someday stays in view for an idea without scrolling (D-
   await expect(page.getByText('Moved “Learn pottery” → Someday')).toBeVisible();
 });
 
+test('Someday stays in view for a one-time card too (D-160)', async ({ page }) => {
+  await start(page);
+  await addCards(page, 'One-time', ['Call mom']);
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.getByRole('button', { name: 'Skip: Call mom' }).click();
+  const menu = page.getByRole('dialog', { name: 'Skip “Call mom” to…' });
+  const someday = menu.getByRole('button', { name: 'File in Someday' });
+  await expect(someday).toHaveCount(1);
+  await expect(someday).toBeInViewport({ ratio: 1 });
+  await someday.click();
+  await expect(page.getByText(/“Call mom” → Someday/)).toBeVisible();
+});
+
 test('a project moves from its right half too', async ({ page }) => {
   await start(page);
   await addCards(page, 'Project', ['Kitchen remodel']);

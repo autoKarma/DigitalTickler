@@ -5,13 +5,20 @@ import { isWeekday, type Weekday } from './recurrence';
 import { isModeId, type ModeId, type TabColorId } from './tab';
 
 /** Version of the stored data shape. Bump it with a migration in `src/data` (part 2.5). */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 10;
 
 export const FONT_SCALE_MIN = 0.75;
 export const FONT_SCALE_MAX = 2;
 
-/** Text size on routine cards (WL 8.2; one setting for all routines, D-108). */
-export const ROUTINE_TEXT_SIZES = ['small', 'medium', 'large'] as const;
+/** The range Settings offers for cards on one screen (part 7.3a). Stored values only need ≥ 1. */
+export const CARDS_PER_VIEW_MIN = 4;
+export const CARDS_PER_VIEW_MAX = 16;
+
+/**
+ * Text size on routine cards (WL 8.2; one setting for all routines, D-108): the same as the
+ * card text size (`asCards`, the default since D-148), or a size of their own.
+ */
+export const ROUTINE_TEXT_SIZES = ['asCards', 'small', 'medium', 'large'] as const;
 export type RoutineTextSize = (typeof ROUTINE_TEXT_SIZES)[number];
 
 /** How an opened folder shows its cards: card faces or a compact list (part 6.4). */
@@ -36,6 +43,8 @@ export interface Settings {
   routineTextSize: RoutineTextSize;
   /** How an opened folder in the card box shows its cards (part 6.4; card faces by default). */
   folderView: FolderView;
+  /** How the Cards page shows every card: a list (default) or a grid of card faces (part 7.2a). */
+  cardsView: FolderView;
   /** Handwritten card font (D-034; off by default). */
   handwriting: boolean;
   /** Tab colors the user changed; missing = theme default. Category colors live on categories. */
@@ -55,8 +64,9 @@ export function defaultSettings(): Settings {
     cardsPerView: 8,
     autoCondense: false,
     fontScale: 1,
-    routineTextSize: 'medium',
+    routineTextSize: 'asCards',
     folderView: 'cards',
+    cardsView: 'list',
     handwriting: false,
     tabColors: {},
     metrics: {
@@ -80,7 +90,8 @@ export type SettingsProblemCode =
   | 'invalidResetInterval'
   | 'invalidMetricsDisplay'
   | 'invalidRoutineTextSize'
-  | 'invalidFolderView';
+  | 'invalidFolderView'
+  | 'invalidCardsView';
 
 export function settingsProblems(settings: Settings): Problem<SettingsProblemCode>[] {
   const problems: Problem<SettingsProblemCode>[] = [];
@@ -98,6 +109,9 @@ export function settingsProblems(settings: Settings): Problem<SettingsProblemCod
   }
   if (!(FOLDER_VIEWS as readonly string[]).includes(settings.folderView)) {
     problems.push(problem('invalidFolderView', 'folderView'));
+  }
+  if (!(FOLDER_VIEWS as readonly string[]).includes(settings.cardsView)) {
+    problems.push(problem('invalidCardsView', 'cardsView'));
   }
   for (const [id, color] of Object.entries(settings.tabColors)) {
     if (!isHexColor(color)) problems.push(problem('invalidColor', `tabColors.${id}`));

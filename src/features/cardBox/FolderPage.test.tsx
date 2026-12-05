@@ -114,11 +114,59 @@ describe('FolderPage: a folder opened from the card box (part 6.4)', () => {
       },
     ]);
     expect(titles('Saturday')).toEqual(['Water plants']);
-    // A repeating card can't be moved from a folder yet.
-    expect(screen.getByRole('button', { name: 'Move: Water plants' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Done: Water plants' }));
     await waitFor(() => {
       expect(screen.getByText('No cards behind Saturday.')).toBeVisible();
+    });
+    expect((await repos.cards.get('c0'))?.dueDate).toBe('2026-12-12');
+    expect((await repos.completions.forCard('c0')).map((r) => r.date)).toEqual(['2026-12-05']);
+  });
+
+  const waterSaturday = {
+    title: 'Water plants',
+    categoryId: 'recurring',
+    recurrence: saturdays,
+    tabId: null,
+    dueDate: d('2026-12-05'),
+  } as const;
+
+  it('pulls a repeating card to an earlier day from its right half, with no skip, and Undo (D-102)', async () => {
+    const { repos } = await setup('sat', [waterSaturday]);
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Water plants' }));
+    const menu = await screen.findByRole('dialog', { name: 'Pull “Water plants” to…' });
+    expect(within(menu).getByText('Tap an earlier day.')).toBeVisible();
+    // Only the days before Saturday, today first; no date to pick.
+    const offered = within(menu)
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+    expect(offered).toEqual(['Thursday', 'Friday', 'Cancel']);
+
+    await userEvent.click(within(menu).getByRole('button', { name: /Friday/ }));
+    expect(await screen.findByText('Pulled “Water plants” → Friday')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('No cards behind Saturday.')).toBeVisible();
+    });
+    expect(await repos.cards.get('c0')).toMatchObject({
+      dueDate: '2026-12-04',
+      pulledFrom: '2026-12-05',
+    });
+    expect(await repos.completions.forCard('c0')).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByRole('heading', { name: 'Water plants' })).toBeVisible();
+    expect(await repos.cards.get('c0')).toMatchObject({ dueDate: '2026-12-05', pulledFrom: null });
+  });
+
+  it('shows a pulled card with a “From Sat” tag, and done there it counts as Saturday’s', async () => {
+    const { repos } = await setup('fri', [
+      { ...waterSaturday, dueDate: d('2026-12-04'), pulledFrom: d('2026-12-05') },
+    ]);
+    const card = within(grid('Friday')).getByRole('article');
+    expect(within(card).getByText('From Sat')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(card).getByText('Pulled from Saturday')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Done: Water plants' }));
+    await waitFor(() => {
+      expect(screen.getByText('No cards behind Friday.')).toBeVisible();
     });
     expect((await repos.cards.get('c0'))?.dueDate).toBe('2026-12-12');
     expect((await repos.completions.forCard('c0')).map((r) => r.date)).toEqual(['2026-12-05']);
@@ -183,5 +231,45 @@ describe('FolderPage: a folder opened from the card box (part 6.4)', () => {
     await setup('someday', [{ title: 'Learn piano' }], { folderView: 'list' });
     expect(screen.getByRole('link', { name: /Learn piano/ })).toBeVisible();
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
+  });
+});
+
+describe('paused cards in a folder (part 7.2c, D-139)', () => {
+  it('shows a pause tag, and a move re-pauses it or brings it back on Today', async () => {
+    const { repos } = await setup('someday', [
+      {
+        title: 'Stretch',
+        categoryId: 'daily',
+        filedOn: d('2026-11-01'),
+        pauses: [{ from: d('2026-12-01'), until: null }],
+      },
+      {
+        title: 'Water plants',
+        categoryId: 'recurring',
+        recurrence: saturdays,
+        pauses: [{ from: d('2026-12-01'), until: null }],
+      },
+    ]);
+    expect(titles()).toEqual(['Stretch', 'Water plants']);
+    const stretch = within(grid()).getByRole('article', { name: /Stretch/ });
+    expect(within(stretch).getByText('Paused')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Water plants' }));
+    const menu = await screen.findByRole('dialog', { name: 'Move “Water plants” to…' });
+    await userEvent.click(within(menu).getByRole('button', { name: 'File in Saturday' }));
+    expect(await screen.findByText('Paused “Water plants” till Sat')).toBeInTheDocument();
+    expect(await repos.cards.get('c1')).toMatchObject({
+      dueDate: '2026-12-05',
+      pauses: [{ from: '2026-12-01', until: '2026-12-05' }],
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Stretch' }));
+    const again = await screen.findByRole('dialog', { name: 'Move “Stretch” to…' });
+    await userEvent.click(within(again).getByRole('button', { name: 'File in Thursday' }));
+    expect(await screen.findByText('“Stretch” is back on its schedule')).toBeInTheDocument();
+    expect(await repos.cards.get('c0')).toMatchObject({
+      tabId: null,
+      pauses: [{ from: '2026-12-01', until: '2026-12-03' }],
+    });
   });
 });

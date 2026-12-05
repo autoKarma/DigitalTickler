@@ -18,6 +18,7 @@ import { problem } from '../model/problem';
 import { nextOccurrence } from '../recurrence/occurrences';
 import { tabForDate, type TabSettings } from '../tabs';
 import { fileCard, type FileTarget } from './actions';
+import { activePause, endPause } from './pause';
 
 export type FileNewResult =
   { ok: true; card: Card } | { ok: false; problems: Problem<FinishProblemCode>[] };
@@ -28,8 +29,14 @@ function target(card: Card): FileTarget | null {
   return null;
 }
 
-/** Clears what doesn't belong to the type (left over after switching types while writing). */
-function forKind(card: Card, kind: CardKind): Card {
+/**
+ * Clears what doesn't belong to the type (left over after switching types while writing).
+ * A paused daily or recurring card keeps where it waits (D-136).
+ */
+function forKind(card: Card, kind: CardKind, today: LocalDate): Card {
+  if ((kind === 'daily' || kind === 'recurring') && activePause(card, today)) {
+    return kind === 'daily' ? { ...card, recurrence: null } : card;
+  }
   if (kind === 'daily') return { ...card, recurrence: null, dueDate: null, tabId: null };
   if (kind === 'recurring') return { ...card, tabId: null };
   return { ...card, recurrence: null };
@@ -43,12 +50,21 @@ function place(
   settings: TabSettings,
   ctx: Pick<ModelContext, 'clock'>,
 ): FileNewResult {
-  if (kind === 'daily') return { ok: true, card: { ...card, filedOn: today } };
+  // Filed again (a new type or schedule): a pause ends today (D-136).
+  if (kind === 'daily') {
+    return {
+      ok: true,
+      card: { ...endPause(card, today), dueDate: null, tabId: null, filedOn: today },
+    };
+  }
   if (kind === 'recurring') {
     // Checked by finishProblems: a recurring card always has a valid rule here.
     const first = card.recurrence && nextOccurrence(card.recurrence, today, { inclusive: true });
     if (!first) return { ok: false, problems: [problem('invalidRecurrence', 'recurrence')] };
-    return { ok: true, card: { ...card, dueDate: first, filedOn: today } };
+    return {
+      ok: true,
+      card: { ...endPause(card, today), dueDate: first, tabId: null, filedOn: today },
+    };
   }
   const where = target(card) ?? { tabId: 'someday' };
   return { ok: true, card: fileCard(card, where, today, settings, ctx) };
@@ -70,7 +86,7 @@ export function fileNewCard(
   settings: TabSettings,
   ctx: Pick<ModelContext, 'clock'>,
 ): FileNewResult {
-  const finished = finishCard(forKind(card, kind), kind, ctx.clock);
+  const finished = finishCard(forKind(card, kind, today), kind, ctx.clock);
   if (!finished.ok) return { ok: false, problems: finished.problems };
   return place(finished.card, kind, today, settings, ctx);
 }
@@ -121,7 +137,7 @@ export function saveCardEdits(
   settings: TabSettings,
   ctx: Pick<ModelContext, 'clock'>,
 ): FileNewResult {
-  const edited = forKind(after, kind);
+  const edited = forKind(after, kind, today);
   const problems = finishProblems(edited, kind);
   if (problems.length > 0) return { ok: false, problems };
   const tidy = touch(
@@ -130,5 +146,5 @@ export function saveCardEdits(
   );
   if (samePlace(before, tidy)) return { ok: true, card: tidy };
   // Filed again: a temporary skip from an earlier move now stands (D-091).
-  return place({ ...tidy, movedFrom: null }, kind, today, settings, ctx);
+  return place({ ...tidy, movedFrom: null, pulledFrom: null }, kind, today, settings, ctx);
 }

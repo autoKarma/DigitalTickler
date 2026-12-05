@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio, hexToRgb, relativeLuminance, rgbToHsl } from '@ui/tokens/color';
-import { defaultCategoryColors, defaultTabColors, neutrals } from '@ui/tokens/palette';
+import {
+  cardColorPresets,
+  defaultCategoryColors,
+  defaultTabColors,
+  neutrals,
+} from '@ui/tokens/palette';
 import { fontFamily } from '@ui/tokens/tokens';
 import {
+  cardSwatch,
   categorySwatch,
   createTheme,
   skipGray,
@@ -112,6 +118,45 @@ describe('createTheme', () => {
   });
 });
 
+describe('card colors (part 7.2d, D-141)', () => {
+  const theme = createTheme();
+
+  it('36 distinct named chips: 12 pastels, then 24 bolder (D-143)', () => {
+    expect(cardColorPresets).toHaveLength(36);
+    expect(new Set(cardColorPresets.map((p) => p.color)).size).toBe(36);
+    expect(new Set(cardColorPresets.map((p) => p.name)).size).toBe(36);
+    for (const { color } of cardColorPresets.slice(0, 12)) {
+      expect(swatchFromBase(color).ink).not.toBe('#ffffff');
+    }
+  });
+
+  it('every chip’s text, completed and skipped squares show on its paper', () => {
+    for (const { name, color } of cardColorPresets) {
+      const swatch = swatchFromBase(color);
+      // Comfortably past AA (4.5), so no chip is borderline (D-144).
+      expect(contrastRatio(swatch.paper, swatch.ink), name).toBeGreaterThanOrEqual(5);
+      expect(contrastRatio(swatch.paper, swatch.metric), name).toBeGreaterThan(1.2);
+      expect(contrastRatio(swatch.paper, swatch.skip), name).toBeGreaterThan(1.1);
+    }
+  });
+
+  it('white text on the darker bolder colors, with lighter squares', () => {
+    const indigo = swatchFromBase('#5359b8');
+    expect(indigo.ink).toBe('#ffffff');
+    expect(relativeLuminance(indigo.metric)).toBeGreaterThan(relativeLuminance(indigo.paper));
+    expect(relativeLuminance(indigo.skip)).toBeGreaterThan(relativeLuminance(indigo.paper));
+  });
+
+  it('cardSwatch: the card’s own color, else its type’s', () => {
+    expect(cardSwatch(theme, { categoryId: 'idea', color: null })).toBe(theme.categories.idea);
+    expect(cardSwatch(theme, { categoryId: 'idea' })).toBe(theme.categories.idea);
+    expect(cardSwatch(theme, { categoryId: 'idea', color: 'oops' })).toBe(theme.categories.idea);
+    const own = cardSwatch(theme, { categoryId: 'idea', color: '#cdeee2' });
+    expect(own).toEqual(swatchFromBase('#cdeee2'));
+    expect(cardSwatch(theme, { categoryId: 'daily', color: '#cdeee2' })).toBe(own);
+  });
+});
+
 describe('CSS variables', () => {
   it('exposes tokens, neutrals, category and tab swatches with kebab-case names', () => {
     const vars = themeCssVars(createTheme());
@@ -129,6 +174,14 @@ describe('CSS variables', () => {
   it('switches the card font with the handwriting setting', () => {
     expect(themeCssVars(createTheme())['--font-card']).toBe(fontFamily.sans);
     expect(themeCssVars(createTheme({ handwriting: true }))['--font-card']).toBe(fontFamily.hand);
+  });
+
+  it('scales card text with the font size setting, clamped to 75–200%', () => {
+    expect(themeCssVars(createTheme())['--card-text-scale']).toBe('1');
+    expect(themeCssVars(createTheme({ fontScale: 1.25 }))['--card-text-scale']).toBe('1.25');
+    expect(themeCssVars(createTheme({ fontScale: 5 }))['--card-text-scale']).toBe('2');
+    expect(themeCssVars(createTheme({ fontScale: 0.1 }))['--card-text-scale']).toBe('0.75');
+    expect(themeCssVars(createTheme({ fontScale: Number.NaN }))['--card-text-scale']).toBe('1');
   });
 
   it('maps a swatch to the local --swatch-* variables components read', () => {

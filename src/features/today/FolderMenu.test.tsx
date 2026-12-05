@@ -47,8 +47,8 @@ describe('FolderMenu (D-083)', () => {
     expect(screen.getByRole('button', { name: 'File in Someday' })).toBeVisible();
   });
 
-  it.each(['idea', 'project'] as const)(
-    'pins Someday below the list for %s cards, in view without scrolling (D-115)',
+  it.each(['idea', 'project', 'oneTime', 'recurring', 'daily'] as const)(
+    'pins Someday below the list for %s cards, in view without scrolling (D-115, D-160)',
     async (kind) => {
       const { onFile, dialog } = renderMenu(kind);
       const [list] = within(dialog).getAllByRole('group');
@@ -63,15 +63,6 @@ describe('FolderMenu (D-083)', () => {
       expect(onFile).toHaveBeenCalledWith({ tabId: 'someday' });
     },
   );
-
-  it('keeps Someday in the list for other cards', () => {
-    const { dialog } = renderMenu('oneTime');
-    const groups = within(dialog).getAllByRole('group');
-    expect(groups).toHaveLength(1);
-    const [list] = groups;
-    if (!list) throw new Error('no folder list');
-    expect(within(list).getByRole('button', { name: 'File in Someday' })).toBeVisible();
-  });
 
   it('while dragging, shows only the folders', () => {
     renderMenu('oneTime', 'drag');

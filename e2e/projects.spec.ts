@@ -239,26 +239,13 @@ test('subtasks are scheduled while the project is being written (6.3b, D-121)', 
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
-  // Hold "Call plumber"'s schedule button and drop it on the Saturday tab beside the card.
+  // Hold "Call plumber"'s schedule button: the folders slide out; drop it on Saturday.
   const handle = page.getByRole('button', { name: 'Schedule “Call plumber”' });
-  const target = page
-    .getByRole('group', { name: 'File in a tab' })
-    .getByRole('button', { name: 'File in Saturday' });
-  await target.scrollIntoViewIfNeeded();
   await handle.scrollIntoViewIfNeeded();
-  const from = await handle.boundingBox();
-  if (!from) throw new Error('no handle');
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 10, {
-    steps: 4,
-  });
-  const to = await target.boundingBox();
-  if (!to) throw new Error('no tab');
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
-  await expect(target).toHaveAttribute('data-over', 'true');
+  const { menu, drop } = await carryFrom(page, handle, 'Saturday');
+  await expect(menu).toHaveAccessibleName('Schedule “Call plumber”');
   await captureScreen(page, testInfo, 'editor-subtask-drag', false);
-  await page.mouse.up();
+  await drop();
   await expect(page.getByText('Scheduled “Call plumber” → Saturday')).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Schedule “Call plumber”, in Saturday' }),

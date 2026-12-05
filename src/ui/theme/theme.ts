@@ -11,6 +11,7 @@ import {
   rgbToHex,
   rgbToHsl,
 } from '@ui/tokens/color';
+import { FONT_SCALE_MAX, FONT_SCALE_MIN } from '@domain/model';
 import {
   BUILT_IN_CATEGORY_IDS,
   defaultCategoryColors,
@@ -56,12 +57,15 @@ export interface ThemeSettings {
   tabColors?: Partial<Record<TabColorId, string>>;
   /** Handwritten font for card text. Off by default (D-034). */
   handwriting?: boolean;
+  /** Card text size multiplier, 0.75–2 (WL 8.2; part 7.3a). */
+  fontScale?: number;
 }
 
 export interface Theme {
   categories: Record<BuiltInCategoryId, Swatch> & Record<string, Swatch>;
   tabs: Record<TabColorId, Swatch>;
   handwriting: boolean;
+  fontScale: number;
 }
 
 /**
@@ -75,12 +79,45 @@ export function skipGray(base: string): string {
   return rgbToHex(hslToRgb({ h: hue, s: 11, l: Math.min(Math.round(l - 10), 82) }));
 }
 
-/** Derives the full swatch from one base (paper) color; `skip` overrides the derived gray. */
-export function swatchFromBase(base: string, skip = skipGray(base)): Swatch {
+/** White text on a paper too dark for black to read well (D-141's bolder card colors). */
+const WHITE = '#ffffff';
+
+/**
+ * The text color for a paper (WCAG contrast): the soft ink on light papers, else black or
+ * white, whichever reads better (D-144).
+ */
+export function inkFor(base: string): string {
+  if (contrastRatio(base, neutrals.ink) >= 7) return neutrals.ink;
+  return contrastRatio(base, '#000000') >= contrastRatio(base, WHITE) ? '#000000' : WHITE;
+}
+
+/**
+ * Derives the full swatch from one base (paper) color; `skip` overrides the derived gray.
+ * On a dark paper (white text) the metrics squares are lighter than the paper instead of
+ * darker, so they still show.
+ */
+export function swatchFromBase(base: string, skip?: string): Swatch {
+  const ink = inkFor(base);
+  const dark = ink === WHITE;
   const edge = adjust(base, -9, -20);
-  const metric = adjust(base, -17, -15);
-  const ink = contrastRatio(base, neutrals.ink) >= 7 ? neutrals.ink : '#000000';
-  return { paper: base.toLowerCase(), edge, metric, skip, ink };
+  const metric = dark ? adjust(base, 22, -10) : adjust(base, -17, -15);
+  return { paper: base.toLowerCase(), edge, metric, skip: skip ?? skipGrayFor(base, dark), ink };
+}
+
+/**
+ * The skipped gray for any paper. On a dark paper (white text) it is lighter than the paper.
+ * On a saturated mid-tone (e.g. a neon) the usual gray can be as bright as the paper, so it
+ * steps darker until it shows (D-143).
+ */
+function skipGrayFor(base: string, dark: boolean): string {
+  const { h, l } = rgbToHsl(hexToRgb(base));
+  if (dark) return rgbToHex(hslToRgb({ h, s: 8, l: Math.round(l + 14) }));
+  let gray = skipGray(base);
+  for (let step = 5; contrastRatio(base, gray) < 1.15 && step <= 50; step += 5) {
+    const hue = h >= 290 || h < 10 ? 10 : h;
+    gray = rgbToHex(hslToRgb({ h: hue, s: 11, l: Math.min(Math.round(l - 10), 82) - step }));
+  }
+  return gray;
 }
 
 function pickColor(candidate: string | undefined, fallback: string): string {
@@ -109,12 +146,38 @@ export function createTheme(settings: ThemeSettings = {}): Theme {
     categories: categories as Theme['categories'],
     tabs,
     handwriting: settings.handwriting ?? false,
+    fontScale: clampFontScale(settings.fontScale),
   };
+}
+
+function clampFontScale(scale: number | undefined): number {
+  if (scale === undefined || !Number.isFinite(scale)) return 1;
+  return Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, scale));
 }
 
 /** The swatch for a category, falling back to the one-time (white) card for unknown ids. */
 export function categorySwatch(theme: Theme, categoryId: string): Swatch {
   return theme.categories[categoryId] ?? theme.categories.oneTime;
+}
+
+const cardSwatches = new Map<string, Swatch>();
+
+/**
+ * The swatch a card is drawn in (part 7.2d, D-141): its own color when it has one, else
+ * its type's.
+ */
+export function cardSwatch(
+  theme: Theme,
+  card: { categoryId: string; color?: string | null },
+): Swatch {
+  const color = card.color;
+  if (color == null || !isHexColor(color)) return categorySwatch(theme, card.categoryId);
+  let swatch = cardSwatches.get(color);
+  if (!swatch) {
+    swatch = swatchFromBase(color);
+    cardSwatches.set(color, swatch);
+  }
+  return swatch;
 }
 
 function kebab(value: string): string {
@@ -159,5 +222,6 @@ export function themeCssVars(theme: Theme): Record<string, string> {
   vars['--duration-base'] = `${String(motion.duration.base * 1000)}ms`;
   vars['--duration-slow'] = `${String(motion.duration.slow * 1000)}ms`;
   vars['--font-card'] = theme.handwriting ? fontFamily.hand : fontFamily.sans;
+  vars['--card-text-scale'] = String(theme.fontScale);
   return vars;
 }

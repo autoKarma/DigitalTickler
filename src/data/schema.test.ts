@@ -168,7 +168,7 @@ describe('migrations', () => {
     await v4.settings.put({ ...old, routineTextSize: 'large' } as never, SETTINGS_KEY);
     v4.close();
 
-    const v5 = await freshDb({ dexie });
+    const v5 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 5) });
     expect(v5.verno).toBe(5);
     const settings = await v5.settings.get(SETTINGS_KEY);
     expect(settings).toMatchObject({
@@ -201,6 +201,97 @@ describe('migrations', () => {
       id: 'c',
       metricsResetOn: '2026-12-01',
       movedFrom: null,
+      pulledFrom: null,
+      pauses: [],
+      color: null,
     });
+  });
+
+  it('v6 gives existing cards no pulled-from date (D-102)', async () => {
+    const dexie = memoryIdb();
+    const v5 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 5) });
+    const card = createCard({ categoryId: 'recurring', title: 'Laundry' }, testCtx());
+    const oldCard: Record<string, unknown> = { ...card };
+    delete oldCard.pulledFrom;
+    await v5.cards.add(oldCard as never);
+    v5.close();
+
+    const v6 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 6) });
+    expect(v6.verno).toBe(6);
+    expect(await v6.cards.get(card.id)).toMatchObject({ title: 'Laundry', pulledFrom: null });
+  });
+
+  it('v7 shows the Cards page as a list and keeps the other settings', async () => {
+    const dexie = memoryIdb();
+    const v6 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 6) });
+    const old = (await v6.settings.get(SETTINGS_KEY)) as unknown as Record<string, unknown>;
+    delete old.cardsView;
+    await v6.settings.put({ ...old, folderView: 'list' } as never, SETTINGS_KEY);
+    v6.close();
+
+    const v7 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 7) });
+    expect(v7.verno).toBe(7);
+    expect(await v7.settings.get(SETTINGS_KEY)).toMatchObject({
+      schemaVersion: 7,
+      cardsView: 'list',
+      folderView: 'list',
+    });
+  });
+
+  it('v8 gives existing cards no pauses (D-136)', async () => {
+    const dexie = memoryIdb();
+    const v7 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 7) });
+    const card = createCard({ categoryId: 'daily', title: 'Stretch' }, testCtx());
+    const oldCard: Record<string, unknown> = { ...card };
+    delete oldCard.pauses;
+    await v7.cards.add(oldCard as never);
+    v7.close();
+
+    const v8 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 8) });
+    expect(v8.verno).toBe(8);
+    expect(await v8.cards.get(card.id)).toMatchObject({ title: 'Stretch', pauses: [] });
+  });
+
+  it('v9 gives existing cards their type’s color and keeps one already set (D-141)', async () => {
+    const dexie = memoryIdb();
+    const v8 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 8) });
+    const card = createCard({ categoryId: 'daily', title: 'Stretch' }, testCtx());
+    const oldCard: Record<string, unknown> = { ...card };
+    delete oldCard.color;
+    await v8.cards.add(oldCard as never);
+    v8.close();
+
+    const v9 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 9) });
+    expect(v9.verno).toBe(9);
+    expect(await v9.cards.get(card.id)).toMatchObject({ title: 'Stretch', color: null });
+    expect(upgradeFor('cards', 8, MIGRATIONS)({ id: 'c', color: '#ffcc00' })).toEqual({
+      id: 'c',
+      color: '#ffcc00',
+    });
+  });
+
+  it('v10 lets routine cards that had the default medium text follow the card text size (D-148)', async () => {
+    const dexie = memoryIdb();
+    const v9 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 9) });
+    const old = (await v9.settings.get(SETTINGS_KEY)) as unknown as Record<string, unknown>;
+    await v9.settings.put(
+      { ...old, routineTextSize: 'medium', cardsPerView: 6 } as never,
+      SETTINGS_KEY,
+    );
+    v9.close();
+
+    const v10 = await freshDb({ dexie });
+    expect(v10.verno).toBe(10);
+    expect(await v10.settings.get(SETTINGS_KEY)).toMatchObject({
+      schemaVersion: 10,
+      routineTextSize: 'asCards',
+      cardsPerView: 6,
+    });
+  });
+
+  it('v10 keeps a small or large routine text size the user picked (D-148)', () => {
+    const up = upgradeFor('settings', 9, MIGRATIONS);
+    expect(up({ routineTextSize: 'large' })).toMatchObject({ routineTextSize: 'large' });
+    expect(up({ routineTextSize: 'small' })).toMatchObject({ routineTextSize: 'small' });
   });
 });

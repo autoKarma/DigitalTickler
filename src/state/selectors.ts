@@ -35,14 +35,14 @@ export function boxSections(
   today: LocalDate,
 ): CardBoxSection[] {
   const layout = tabLayout(today, settings);
-  const byTab = new Map<string, { categoryId: string }[]>();
+  const byTab = new Map<string, { categoryId: string; color: string | null }[]>();
   for (const card of cards) {
     const kind = kindOf(card.categoryId, categories);
     if (kind === undefined) continue;
     const tabId = placeCard(card, kind, today, layout);
     if (tabId === null) continue;
     const list = byTab.get(tabId) ?? [];
-    list.push({ categoryId: card.categoryId });
+    list.push({ categoryId: card.categoryId, color: card.color });
     byTab.set(tabId, list);
   }
   return [...layout.tabs]
@@ -62,7 +62,12 @@ export function themeSettings(settings: Settings, categories: readonly Category[
   for (const category of categories) {
     if (category.color !== null) categoryColors[category.id] = category.color;
   }
-  return { categoryColors, tabColors: settings.tabColors, handwriting: settings.handwriting };
+  return {
+    categoryColors,
+    tabColors: settings.tabColors,
+    handwriting: settings.handwriting,
+    fontScale: settings.fontScale,
+  };
 }
 
 /** The card the user was last writing, to pick up where they left off. */

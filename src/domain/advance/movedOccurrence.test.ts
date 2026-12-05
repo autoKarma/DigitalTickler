@@ -133,6 +133,43 @@ describe('answering the moved card', () => {
   });
 });
 
+describe('the square of a temporary skip (D-132)', () => {
+  const settings = {
+    enabled: true,
+    resetInterval: 'auto',
+    completeColor: null,
+    skipColor: null,
+    display: 'ratio',
+  } as const;
+  const squareOn = (card: Card, records: readonly CompletionRecord[], day: string) => {
+    const m = cardMetrics({ card, kind: 'recurring', records, settings, today: d(day) });
+    if (m?.type !== 'grid') throw new Error('no grid');
+    return { cell: m.cells.find((c) => c.date === today)?.state, skipped: m.skipped };
+  };
+
+  it('is striped (skipped for now) until the next regular day, and still counts as a skip', () => {
+    const { card, records } = moveTo(due(), '2026-12-05');
+    expect(squareOn(card, records, '2026-12-03')).toEqual({ cell: 'skippedForNow', skipped: 1 });
+    expect(squareOn(card, records, '2026-12-09').cell).toBe('skippedForNow');
+  });
+
+  it('is a plain skip once the next regular day comes', () => {
+    const { card, records } = moveTo(due(), '2026-12-05');
+    expect(squareOn(card, records, '2026-12-10').cell).toBe('skipped');
+  });
+
+  it('is a plain skip when moved to its next regular day or later', () => {
+    const { card, records } = moveTo(due(), '2026-12-12');
+    expect(squareOn(card, records, '2026-12-03').cell).toBe('skipped');
+  });
+
+  it('is a plain skip once the card has moved on (rolled over, or filed elsewhere)', () => {
+    const { card, records } = moveTo(due(), '2026-12-05');
+    const filed = fileCard(card, { tabId: 'someday' }, today, SETTINGS, ctx());
+    expect(squareOn(filed, records, '2026-12-04').cell).toBe('skipped');
+  });
+});
+
 describe('a temporary skip becomes permanent', () => {
   const moved = () => moveTo(due(), '2026-12-05').card;
 

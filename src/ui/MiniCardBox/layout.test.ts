@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   BOX,
+  DEPTH_SHADE,
+  depthShade,
   itemSpan,
   layoutCardBox,
   rimY,
@@ -137,8 +139,18 @@ describe('tabText', () => {
       .shapes as DividerShape[];
     if (!divider) throw new Error('no divider');
     expect(tabText(divider)).toBe('Someday');
-    expect(tabText({ ...divider, tab: { ...divider.tab, width: 12 } })).toBe('Smdy');
+    expect(tabText({ ...divider, tab: { ...divider.tab, width: 8 } })).toBe('Smdy');
     expect(tabText({ ...divider, tab: { ...divider.tab, width: 3 } })).toBe('S');
+  });
+});
+
+describe('depthShade (D-130)', () => {
+  it('leaves the front divider as it is and darkens toward the back, at most DEPTH_SHADE', () => {
+    expect(depthShade(BOX.frontGap)).toBe(0);
+    expect(depthShade(0)).toBe(0);
+    expect(depthShade((BOX.frontGap + BOX.depth) / 2)).toBeCloseTo(DEPTH_SHADE / 2, 5);
+    expect(depthShade(BOX.depth)).toBe(DEPTH_SHADE);
+    expect(depthShade(BOX.depth * 2)).toBe(DEPTH_SHADE);
   });
 });
 
@@ -184,6 +196,30 @@ describe('tallBox: the card box blown up to tap a folder (part 6.4)', () => {
       }
     });
   }
+
+  it('draws tabs about 28px tall, so a sliver of each divider shows below its tab (D-130)', () => {
+    const widthPx = 343;
+    const box = tallBox(sixteen.length, widthPx, { cardCount: 24 });
+    const unitPx = widthPx / BOX.width;
+    expect(box.tabHeight * unitPx).toBeCloseTo(28, 5);
+    const dividers = layoutCardBox(sixteen, 3, box)
+      .shapes.filter((s) => s.kind === 'divider')
+      .reverse();
+    for (let i = 1; i < dividers.length; i += 1) {
+      const behind = dividers[i];
+      const front = dividers[i - 1];
+      if (!behind || !front) continue;
+      // The divider in front starts at least 14px below the top of the one behind.
+      expect((front.y - behind.y) * unitPx).toBeGreaterThanOrEqual(14);
+    }
+  });
+
+  it('lets index cards stand as tall as the dividers, so their edges peek up between them', () => {
+    const shapes = layoutCardBox([section('a', 2), section('b', 0)], 3, tallBox(2, 343)).shapes;
+    const card = shapes.find((s) => s.kind === 'card');
+    const front = shapes.filter((s) => s.kind === 'divider').at(-1);
+    expect(card && front && card.y).toBeLessThan(front?.y ?? -Infinity);
+  });
 
   it('keeps the usual proportions when the tabs are already big enough', () => {
     const box = tallBox(3, 2000, { positions: 5 });

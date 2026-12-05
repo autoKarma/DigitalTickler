@@ -8,8 +8,9 @@ import type { Card } from '../model/card';
 import type { CardKind } from '../model/category';
 import type { LocalDate } from '../model/localDate';
 import type { TabId } from '../model/tab';
-import { addMonths, parts, startOfMonth } from '../tabs/dates';
+import { addMonths, parts, seasonOf, startOfMonth } from '../tabs/dates';
 import { MONTH_TAB_IDS } from '../tabs/daysSeasons';
+import { activePause } from './pause';
 import type { TabLayout } from '../tabs/engine';
 
 /** The tab the card is behind today, or null if it is not in the box (draft, done, unfiled). */
@@ -21,9 +22,24 @@ export function placeCard(
 ): TabId | null {
   if (card.status === 'archived') return 'archive';
   if (card.status !== 'active') return null;
+  // A paused daily card waits on its day, or behind its folder (D-136).
+  if (kind === 'daily' && activePause(card, today)) {
+    return card.dueDate !== null ? layout.tabFor(card.dueDate) : shownTab(card.tabId, layout);
+  }
   if (kind === 'daily' || card.needsReschedule) return layout.tabFor(today);
   if (card.dueDate !== null) return layout.tabFor(card.dueDate);
-  return card.tabId;
+  return shownTab(card.tabId, layout);
+}
+
+/**
+ * The tab a bucket card shows behind. A card filed behind a month tab while the Jan–Dec tabs
+ * are turned off shows behind the season holding that month; it keeps its month, so it goes
+ * back when they are turned on again (D-145).
+ */
+function shownTab(tabId: TabId | null, layout: TabLayout): TabId | null {
+  if (tabId === null || layout.ranges.has(tabId)) return tabId;
+  const index = (MONTH_TAB_IDS as readonly string[]).indexOf(tabId);
+  return index < 0 ? tabId : seasonOf(index + 1);
 }
 
 function monthTabTarget(tabId: TabId, filedOn: LocalDate): LocalDate | null {

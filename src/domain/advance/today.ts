@@ -9,6 +9,7 @@ import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
 import type { Tab } from '../model/tab';
 import { nextOccurrence } from '../recurrence/occurrences';
+import { pullCard, unpull } from './pull';
 import { tabLayout, type TabSettings } from '../tabs/engine';
 import { fileCard, pendingMove, skipCard, type ActionResult, type FileTarget } from './actions';
 import { placeCard } from './placement';
@@ -243,24 +244,23 @@ export const MENU_ALWAYS = 8;
 export interface MenuFolders {
   /** The folders in the scrolling list, in order. */
   folders: Tab[];
-  /** A folder pinned below the list, always in view: Someday for ideas and projects. */
+  /** A folder pinned below the list, always in view: Someday (D-115, D-160). */
   pinned: Tab | null;
 }
 
 /**
  * The folders the menu shows, given how many fit in its list (`fits`, from the screen):
- * never fewer than `MENU_ALWAYS`. Ideas and projects get Someday pinned below the list, so
- * it is always in view without scrolling (D-115); it is then left out of the list.
+ * never fewer than `MENU_ALWAYS`. Someday, when offered, is pinned below the list for every
+ * card, so it is always in view without scrolling (D-115, D-160); it is then left out of
+ * the list.
  */
 export function menuFolders(
   tabs: readonly Tab[],
-  kind: CardKind,
   fits: number,
   /** How many folders always show (one more for a subtask, which also offers today). */
   always = MENU_ALWAYS,
 ): MenuFolders {
-  const someday =
-    kind === 'idea' || kind === 'project' ? (tabs.find((t) => t.id === 'someday') ?? null) : null;
+  const someday = tabs.find((t) => t.id === 'someday') ?? null;
   const listed = someday ? tabs.filter((t) => t !== someday) : tabs;
   const count = Math.min(listed.length, Math.max(always, fits));
   return { folders: listed.slice(0, count), pinned: someday };
@@ -295,6 +295,16 @@ export function moveFromToday(
     const date = 'date' in target ? target.date : layout.ranges.get(target.tabId)?.start;
     if (date === undefined)
       throw new RangeError(`Tab ${'tabId' in target ? target.tabId : ''} has no dates`);
+    // Pulled to today (D-102): to an earlier day than its usual one, it is pulled there
+    // instead; to its usual day, it goes back; later, its usual day's occurrence moves on.
+    if (card.pulledFrom !== null) {
+      if (date < card.pulledFrom) {
+        return { card: pullCard(card, { date }, today, settings, ctx), records: [] };
+      }
+      const back = unpull(card, ctx);
+      if (date === back.dueDate) return { card: back, records: [] };
+      return moveFromToday(back, kind, { date }, today, settings, ctx);
+    }
     // Moved again before its next regular day: still the same skipped occurrence (D-091).
     const occurrence = pendingMove(card, today) ?? card.dueDate ?? today;
     const skipped = skipCard({ ...card, dueDate: occurrence, movedFrom: null }, kind, today, ctx);

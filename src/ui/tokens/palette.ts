@@ -60,3 +60,53 @@ export const metricsSkipPresets: readonly { name: string; color: string }[] = [
   { name: 'Sand', color: '#dfd6c4' },
   { name: 'Mist', color: '#d6dde3' },
 ];
+
+/**
+ * A card's own color (part 7.2d, D-141, D-143): 36 chips, no free color picker. Two rows of
+ * pastels (one of each family, so no two look alike), then four rows of bolder colors:
+ * warm and cool brights, neons, and deep shades. Dark ones get white text, by contrast
+ * (`swatchFromBase`). The names are for screen readers.
+ */
+export const cardColorPresets: readonly { name: string; color: string }[] = [
+  // Pastels
+  { name: 'Blush', color: '#f9d5df' },
+  { name: 'Peach', color: '#fbd8bf' },
+  { name: 'Butter', color: '#fff1c4' },
+  { name: 'Mint', color: '#d6eed3' },
+  { name: 'Sky', color: '#d4e5f7' },
+  { name: 'Lavender', color: '#e3d6f2' },
+  { name: 'White', color: '#fffdf8' },
+  { name: 'Sand', color: '#ece2cf' },
+  { name: 'Pear', color: '#ebf2bf' },
+  { name: 'Seafoam', color: '#cdeee2' },
+  { name: 'Periwinkle', color: '#d9d7f4' },
+  { name: 'Silver', color: '#dcdcdc' },
+  // Warm brights
+  { name: 'Strawberry', color: '#e5677f' },
+  { name: 'Tomato', color: '#e8563f' },
+  { name: 'Tangerine', color: '#f0904a' },
+  { name: 'Sunflower', color: '#f5c43c' },
+  { name: 'Lime', color: '#9ccc4f' },
+  { name: 'Emerald', color: '#3fa577' },
+  // Cool brights
+  { name: 'Teal', color: '#1e6e6c' },
+  { name: 'Turquoise', color: '#2fb8c4' },
+  { name: 'Ocean', color: '#2f66a3' },
+  { name: 'Indigo', color: '#5359b8' },
+  { name: 'Violet', color: '#8352b8' },
+  { name: 'Magenta', color: '#a3407e' },
+  // Neons
+  { name: 'Neon pink', color: '#ff3fa4' },
+  { name: 'Neon orange', color: '#ff7a1a' },
+  { name: 'Neon yellow', color: '#f2ff26' },
+  { name: 'Neon green', color: '#39ff6a' },
+  { name: 'Neon blue', color: '#1ff0ff' },
+  { name: 'Neon purple', color: '#b14bff' },
+  // Deep shades
+  { name: 'Burgundy', color: '#8c2f45' },
+  { name: 'Rust', color: '#a34722' },
+  { name: 'Olive', color: '#5d6a22' },
+  { name: 'Navy', color: '#2f3f73' },
+  { name: 'Cocoa', color: '#7f5f4b' },
+  { name: 'Slate', color: '#56636f' },
+];

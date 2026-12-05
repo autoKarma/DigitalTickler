@@ -2,7 +2,14 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { latest, metricsNumber, stripCapacity } from './fit';
 import styles from './MetricsStrip.module.css';
 
-export type StripCellState = 'completed' | 'skipped' | 'blank' | 'today' | 'partial';
+export type StripCellState =
+  | 'completed'
+  | 'skipped'
+  /** A skip that is only for now (D-091): diagonal gray stripes instead of solid gray (D-132). */
+  | 'skippedForNow'
+  | 'blank'
+  | 'today'
+  | 'partial';
 
 export interface StripCell {
   state: StripCellState;

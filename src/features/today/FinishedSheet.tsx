@@ -103,7 +103,12 @@ function SheetBody({
           const where = folder === undefined ? 'on Today' : `in ${folder}`;
           return (
             <li key={card.id} className={styles.sheetItem}>
-              <MiniCard categoryId={card.categoryId} title={card.title} width={96} />
+              <MiniCard
+                categoryId={card.categoryId}
+                color={card.color}
+                title={card.title}
+                width={96}
+              />
               {canPutBack.has(card.id) && (
                 <Button
                   size="small"

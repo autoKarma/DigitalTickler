@@ -3,15 +3,15 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 6 — Ideas and projects
-- **Branch:** `phase-06-ideas-projects` (from `main` after the Phase 5 PR #6 merged)
-- **State:** Phase 6 done (6.1 to 6.5). Phase PR open to `main`, waiting for review.
+- **Phase:** 7 — Card box, management and settings
+- **Branch:** `phase-07-card-management` (from `main` after the Phase 6 PR #7 merged)
+- **State:** Phase 7 done (7.1 to 7.5). Phase PR open to `main`, waiting for review.
 
 ## Next up
-**Phase 7, Part 7.1 — Card box view**, once a person has merged the Phase 6 PR. Ask the user about the divider look first (D-045).
+**Phase 8, Part 8.1 — Creation chooser**, once a person has merged the Phase 7 PR. Run the start protocol and check PLAN.md for anything to ask first.
 
 ## Deferred design decisions (D-045)
-- ⏸ **Tab divider look:** partly settled in 6.4 (D-124: three tab positions, full names when they fit, a tall box to tap). Ask the user about colors and shape, with concrete options, before 7.1 (Card box view).
+- ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
@@ -19,7 +19,6 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
 - **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
 
-- **7.1:** pulling a recurring card to an earlier day was added there (D-102). Ask then how it looks while it sits on the earlier day (e.g. a "From Sat" tag).
 
 ## Part checklist
 
@@ -70,9 +69,16 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 6.5 Project completion — 2026-12-05 (D-128, D-129)
 
 ### Phase 7 — Card box, management and settings
-- [ ] 7.1 Card box view
-- [ ] 7.2 Cards management
-- [ ] 7.3 Settings
+- [x] 7.1 Card box view — 2026-12-05 (D-130, D-131, D-132)
+- [x] 7.2a Browsing every card — 2026-12-05 (split from 7.2, D-133)
+- [x] 7.2b Bulk actions — 2026-12-05 (D-135, D-137; re-cut into 7.2b–d)
+- [x] 7.2c Pausing repeating cards — 2026-12-05 (D-136, D-139, D-140)
+- [x] 7.2d Metrics and colors in bulk — 2026-12-05 (D-141, D-142)
+- [x] 7.3a Page layout and preferences — 2026-12-05 (split from 7.3; D-145–D-148)
+- [x] 7.3b Colors and categories — 2026-12-05 (D-152, D-153, D-154, D-155)
+- [x] 7.3c Backup — 2026-12-05 (D-156, D-157)
+- [x] 7.4 Slide-out folders in the card editor — 2026-12-05 (added by the user, D-134; D-158–D-160)
+- [x] 7.5 Card types on one row in the editor (added by the user, D-138) — 2026-12-05 (D-161)
 
 ### Phase 8 — Zone/group creation
 - [ ] 8.1 Creation chooser
@@ -97,6 +103,82 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 7.5
+- Card type buttons on a phone: rows of five, built-in types first, the Color swatch at the end of the first row; custom types start a second row. Full names when they fit, otherwise short labels (D R O I P; Pr and Pe when types share a letter). Wide screens unchanged (D-161).
+- New pure function `typeAbbreviations` (`src/domain/cards/typeLabels.ts`) with tests. RTL tests for names and order; new E2E `e2e/typeRow.spec.ts` (phone: one row, second row for a custom type, no sideways scroll; desktop: full names). Screenshots `card-editor-type-row`, `card-editor-type-rows` (scrolled so the types show above the floating File bar).
+- Phase 7 is complete: PR opened to `main`.
+
+### 2026-12-05 — Part 7.4
+- In the card editor, carrying the card or a project's subtask line slides the folders out from the right (`FolderMenu`, drag mode). The bottom tab rail is gone (D-158). Tapping to file uses the quick dates and the Date field.
+- Daily cards still drag onto the routines rail. The wide layout keeps the rail column only for them.
+- New shared RTL helper `src/test/carry.ts` for real dnd-kit drags in jsdom (D-159). E2E: `filing.spec.ts` and `projects.spec.ts` drag onto the slide-out folders. Screenshots updated (`card-editor-dragging`, `editor-subtask-drag`, `card-edit`).
+- Someday is now pinned below the slide-out folders for every card, everywhere (D-160, extends D-115), at the user's request.
+- Worth raising later: with no rail, Someday is reached by tap only through a far date (or File for ideas and projects).
+- Next: 7.5, then the Phase 7 PR.
+
+### 2026-12-05 — Part 7.3c
+- The user chose (D-156), the recommended option each time: a **Backup** section last on the page; one summary sheet before an import ("Backup from Dec 1, 2026: 42 cards, 3 routines… Importing replaces everything you have now: …") with **Export my data first**, **Replace my data** and Cancel; **Undo** in the toast after an import; **Last exported …** under the buttons.
+- Built (D-157): `parseBackup` also returns `exportedAt`; repositories gain `backup` (`export`, `replace` (keeps when the data was last exported), `snapshot`, `restore`) and `meta.lastExported`; store `lastExported`, `exportData`, `readBackup`, `importData` (snapshot, replace, reload everything), `undoImport`; `features/settings/` `BackupSection`, `backupWording.ts`, `downloadFile.ts`.
+- Tests: data (`backup.test.ts`: export date, last exported, replace, refused import changes nothing, snapshot round trip), store (`state/backup.test.ts`), RTL (`SettingsPage.backup.test.tsx`, `backupWording.test.ts`), E2E (`e2e/backup.spec.ts`: a real download and upload, Undo, a refused file; screenshots `settings-backup`, `settings-import`). 1469 unit/component tests, line coverage 95.9%.
+- Note: E2E tests freeze the clock, so cards made in one test have the same time and Today orders them by id; the backup test checks the cards in any order.
+- Next: 7.4.
+
+### 2026-12-05 — Part 7.3b
+- The user chose (D-152–D-154), the recommended option each time: cards with their own color keep it when their type's color changes, with no clear-all (the Cards page already resets them); a **Card types** section (a row per type, tap to edit in a sheet, **+ Add a card type**) and a **Tab colors** section (Days of the week, Future dates, Archive); colors from the 36 card chips plus **Default**; built-in types keep their names; a default frequency is a simple rule from today (None, Every day/week/month/year); deleting a type of the user's own moves its cards to a type that works the same way, with Undo.
+- Built (D-155): domain `cards/categories.ts` (`categoryNameProblem`, `newCategory`, `editCategory`, `moveTargets`, `defaultRuleFor`, `typeChange`); repository `categories.deleteMovingCards` and `restore` (one transaction each); store `addCategory`, `editCategory`, `deleteCategory`, `undoDeleteCategory`; `CardColorPicker` gets `defaultLabel` and `noDefault`; `features/settings/` `CardTypesSection`, `CardTypeSheet`, `TabColorsSection`, more `wording.ts`; the editor fills in a type's default repeat when the card has none.
+- Tests: domain (`cards/categories.test.ts`), repositories, store (`state/categories.test.ts`), RTL (`SettingsPage.types.test.tsx`, `CardColorPicker.test.tsx`, `CardEditor.test.tsx`), E2E (`e2e/cardTypes.spec.ts`; screenshots `settings-card-types`, `settings-new-type`, `settings-delete-type`). 1453 unit/component tests, line coverage 95.9%.
+- More types means more type buttons in the editor; they wrap until 7.5 puts them on one row.
+- Next: 7.3c.
+
+### 2026-12-05 — Part 7.3a
+- 7.3 split into 7.3a (layout and preferences), 7.3b (colors and categories) and 7.3c (backup), as agreed with the user.
+- The user chose (D-146): one scrolling page with headings (Today, Cards, Calendar, Metrics); card text size as a slider (75–200%, 5% steps) with a sample card; cards on one screen as a − / + stepper from 4 to 16.
+- Built (D-147): `ui/Stepper`; `features/settings/` `TodaySettingsSection` (stepper, gaps, routine text size), `CardsSettingsSection` (slider, sample `IndexCard`, handwriting), `CalendarSettingsSection` (week start, review day, Jan–Dec tabs); theme `fontScale` → `--card-text-scale`, multiplying the title and details sizes in `IndexCard.module.css`; `CARDS_PER_VIEW_MIN/MAX` in the domain.
+- D-145 (Claude): with the Jan–Dec tabs off, a card filed behind a month tab shows behind that month's season (`placeCard` → `shownTab`). The card keeps its month, so it goes back when the tabs are on again.
+- The review day is saved, but nothing uses it until the weekly review (Phase 9). Its hint says so.
+- Tests: domain (`placement.test.ts`), theme, selectors, RTL (`Stepper.test.tsx`, `SettingsPage.test.tsx`), E2E (`e2e/settings.spec.ts`; screenshots `settings`, `settings-text-size`).
+- Follow-up (D-148): routine text size gets **Same as card text** (the new default; schema v10 turns the old default medium into it), which follows the card text slider. When routines keep their own size, moving the slider shows a note with **Use card text size for routines too**. Tests: schema v10, `routineCardSize.test.ts`, RTL (Settings note, routine card), E2E (`settings-routine-note` screenshot).
+- Logged for later (D-149–D-151): top, middle and bottom areas on Today; one-time, idea, project and routine cards start in the middle; a dragged one-time card stays put for the day (WISHLIST "Added later" 2, PLAN Phase 12+).
+- Next: 7.3b.
+
+### 2026-12-05 — Part 7.2d
+- The user chose (D-141): 36 color chips (first 24 soft and 12 bolder; changed to 12 pastels and 24 bolder with neons, D-143) plus Type's color, no free picker; set from the Cards page (More → Color) and in the editor (a Color button by the type buttons, folded away); shown everywhere the card is drawn; bulk metrics On / Off / As in Settings.
+- Built (D-142): `Card.color` (schema v9); domain `colorForBulk`, `metricsForBulk`; store `bulkColor`, `bulkMetrics`; theme `cardSwatch`, `inkFor` (white text on dark chips, lighter squares there), `cardColorPresets`; `IndexCard`/`MiniCard` `color` prop and the card box; `ui/CardColorPicker`; `features/cards/` `ColorSheet`, `MetricsSheet`, `ChoiceButton` (moved out of the schedule pop-up), More in `BulkBar`; editor `ColorRow`.
+- Tests: domain (bulk, card model, schema v9), theme (every chip readable), store (`state/bulk.test.ts`), RTL (`CardColorPicker.test.tsx`, `CardsPage.bulk.test.tsx`, `EditCardPage.color.test.tsx`, messages), E2E (`e2e/bulk.spec.ts`; screenshots `cards-bulk-color`, `cards-colored-grid`, `cards-bulk-metrics`, `editor-color`, `today-colored`). 1391 unit/component tests, line coverage 95.8%; all 164 E2E pass.
+- Note: on a phone the Color button shares the last row of type buttons, because an extra row put the editor's drag handle and the tab rail too far apart and two drag E2E tests failed (D-142). 7.5 will rework that row.
+- Follow-up (D-144): five borderline dark chips darkened so white text reads clearly; text is black or white, whichever reads better; every chip ≥ 5.3:1.
+- Follow-up (D-143): the palette is now 12 pastels and 24 bolder colors with six neons; the skipped gray steps darker on a paper where it wouldn't show.
+- Next: 7.3.
+
+### 2026-12-05 — Part 7.2c
+- The user chose (D-139): a dashed tag with a pause icon ("⏸ till Dec 19", the icon alone in Someday) instead of the word; Resume now in the editor, and moving to Today resumes; paused cards move from their folder too.
+- Built (D-140): `Card.pauses` (schema v8); domain `advance/pause.ts` (`activePause`, `isPausedOn`, `pauseDate`, `pauseCard`, `resumeCard`, `endPause`) wired into placement, metrics, catch-up, rollover and editing; `wouldPause` and `moveForBulk(…, pause)`; `CardRow.paused`. Store `bulkMove(ids, target, pause)`, `resumeCard`; `moveInBox` pauses a paused card again. UI: `PauseDialog` (Pause / Don't move, "Do this for the rest"), `PausedTag`, `pausedLabel`/`pausedMoveMessage`, `PauseIcon`, the icon on Cards rows, the tag on card faces (folders and the Cards grid), the editor's "Paused till … · Resume now".
+- Tests: domain (`advance/pause.test.ts` 20, bulk, browse, card model, schema v8), store (`state/bulk.test.ts`), RTL (`CardsPage.bulk.test.tsx`, `FolderPage.test.tsx`, `EditCardPage.paused.test.tsx`, `pausedLabel.test.ts`), E2E (`e2e/bulk.spec.ts`; screenshots `cards-pause-ask`, `cards-paused`, `cards-paused-grid`, `editor-paused`). 1365 unit/component tests, line coverage 95.7%; all 162 E2E pass.
+- Not done (by design): pausing from Today or by dragging (moving off Today is still a skip, D-083); pausing starts from the Cards page.
+- Next: 7.2d.
+
+### 2026-12-05 — Part 7.2b
+- The user chose (D-135): a Select button; a bottom bar; Move, Change type, Archive / Restore, Delete; to a Recurring type, one frequency for all, with a Windows-style pop-up when some cards already have a schedule (Replace all, Keep theirs, Let me decide for each with "Do this for the rest"); moved done/archived cards go back in the box. The user also wants moving repeating cards to **pause** them (D-136) and **per-card colors from a large palette**, so 7.2 is re-cut: 7.2c pausing, 7.2d metrics on/off and colors.
+- Built (D-137): domain `cards/bulk.ts`; store `bulkMove`, `bulkArchive`, `bulkRestore`, `bulkRetype`, `undoBulk`, `deleteAll`, `restoreAll` (`BulkChange`); `features/cards/` `BulkBar`, `ChangeTypeSheet`, `ScheduleConflictDialog`, `bulkMessages`; `ui/Sheet`. Until 7.2c, Move leaves daily and recurring cards where they are and says so in the toast.
+- Tests: domain (`cards/bulk.test.ts`, 30), store (`state/bulk.test.ts`, 8), RTL (`CardsPage.bulk.test.tsx`, `ScheduleConflictDialog.test.tsx`, `Sheet.test.tsx`), messages, E2E `e2e/bulk.spec.ts` (phone and desktop; screenshots `cards-selecting`, `cards-bulk-move`, `cards-schedule-conflict`). 1324 unit/component tests, line coverage 95.6%.
+- Note: the build's "chunk larger than 500 kB" warning was already there (main chunk 553 kB before, 557 kB now).
+- Next: 7.2c.
+
+### 2026-12-05 — Part 7.2a
+- The user chose (D-133): split 7.2 (7.2a browse, 7.2b bulk actions); search + one scrolling row of filter chips; the cards in the box by default; rows show the folder or date.
+- Built: domain `cards/browse.ts` (`browseCards`, `cardWhere`, `matchesSearch`, `DEFAULT_QUERY`); `features/cards/` `CardsPage` (list and grid), `FilterChip`, `whereLabel`, `Cards.module.css`; setting `cardsView` (schema v7). The list reuses the folder's compact-row styles.
+- Tests: domain (`cards/browse.test.ts`), schema v7, RTL (`CardsPage.test.tsx`), E2E (`e2e/cards.spec.ts`; screenshots `cards-list`, `cards-filter-menu`, `cards-grid`).
+- Not done (by design): selecting and bulk actions (7.2b); a Zone filter (Phase 8).
+- Next: 7.2b.
+
+### 2026-12-05 — Part 7.1
+- Most of the box view already came with 6.4; card counts stay off (D-124), so that line was taken out of the plan.
+- **Divider look (D-130):** from mockups, the user chose C3: drawn tabs about 28px tall, a full-width sliver of each divider below its tab (no light band), index-card edges peeking up between dividers, dividers a touch darker toward the back; the top-bar box too. Tap areas stay ≥44px (tab + sliver). Built in `ui/MiniCardBox/layout.ts` (`tallBox` `tabPx`, `tabTargets` down to the divider in front, `depthShade`, `BOX.tabHeight` 3.2, `cardUp` = `dividerUp`) and `MiniCardBox.tsx`. The style guide's large box uses `tallBox`.
+- **Pulling a recurring card earlier (D-102, D-131):** domain `advance/pull.ts` (`pullTabs`, `pullCard`, `unpull`, `occurrenceOf`), `Card.pulledFrom` (schema v6), rules in `actOnRecurring`, `skipCard`, `rollover`, `moveFromToday`, `fileCard`, `saveCardEdits`, `putBackCard`. Store `moveInBox` pulls recurring cards. UI: the folder's right half and drag offer the earlier days (`FolderMenu.pull`); `TodayCard.pulled` shows "From Sat" (`features/today/pulledLabel.ts`); `TodayCard.noMove` replaces the old "recurring in the box" rule.
+- Tests: domain (`advance/pull.test.ts`, 24), layout (`MiniCardBox/layout.test.ts`), `MiniCardBox.test.tsx`, schema v6, store (`state/box.test.ts`), RTL (`FolderPage.test.tsx`, `TodayPage.test.tsx`, `pulledLabel.test.ts`), E2E (`e2e/pull.spec.ts`; screenshots `pull-menu`, `pull-drag`, `today-pulled`, `folder-pulled`, and the updated `card-box-open`, `styleguide`).
+- Follow-up at the user's request (D-132): D-091 stays and covers pulled cards moved later; a temporary skip's square has diagonal gray stripes (`skippedForNow` cell state in `cardMetrics`, CSS in `MetricsStrip.module.css`). Tests in `movedOccurrence.test.ts`, `MetricsStrip.test.tsx`, E2E `pulled to today, then moved past its usual day…` (screenshot `skipped-for-now`).
+- Next: 7.2.
 
 ### 2026-12-05 — Part 6.5
 - The user chose (D-128): confetti and "Congratulations!" for about 2s (tap to skip), then a question with only Archive and "Do it again…"; closing it archives. Do it again picks a folder or date, unticks every subtask and reopens the project there. Completing a project from its left half celebrates too.

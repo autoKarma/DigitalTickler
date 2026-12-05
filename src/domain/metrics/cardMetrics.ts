@@ -7,8 +7,12 @@
  *   ones), plus any other day with a record (e.g. an occurrence done on a new date).
  * - A due day with no record is `blank` (WL 8.8: not counted as a miss); today is `today`
  *   until it is marked. Only completed and skipped days are counted.
+ * - A skip that is only for now (a recurring card moved to before its next regular day,
+ *   D-091) is `skippedForNow`: drawn differently (D-132), counted as a skip.
  * - One-time cards count their skips only. Ideas, projects and drafts have no metrics.
  */
+import { pendingMove } from '../advance/actions';
+import { isPausedOn } from '../advance/pause';
 import type { Card } from '../model/card';
 import type { CardKind } from '../model/category';
 import type { CompletionRecord } from '../model/completion';
@@ -18,7 +22,7 @@ import { occurrencesBetween } from '../recurrence/occurrences';
 import { addDays, maxDate, minDate } from '../tabs/dates';
 import { metricsPeriod, resolveResetInterval, type MetricsPeriod } from './interval';
 
-export type MetricsCellState = 'completed' | 'skipped' | 'blank' | 'today';
+export type MetricsCellState = 'completed' | 'skipped' | 'skippedForNow' | 'blank' | 'today';
 
 export interface MetricsCell {
   date: LocalDate;
@@ -93,17 +97,20 @@ export function cardMetrics({
     if (!seen || r.recordedAt >= seen.recordedAt) latest.set(r.date, r);
   }
 
+  // Paused days are left out: no squares, not counted (D-136).
   const due = dueDays(card, kind, period.start, last).filter(
-    (date) => date < today || card.status === 'active',
+    (date) => (date < today || card.status === 'active') && !isPausedOn(card, date),
   );
   const dates = [...new Set([...due, ...latest.keys()])].sort();
 
   let completed = 0;
   let skipped = 0;
+  const forNow = kind === 'recurring' ? pendingMove(card, today) : null;
   const cells = dates.map((date): MetricsCell => {
     const outcome = latest.get(date)?.outcome;
     if (outcome === 'completed') completed += 1;
     if (outcome === 'skipped') skipped += 1;
+    if (outcome === 'skipped' && date === forNow) return { date, state: 'skippedForNow' };
     return { date, state: outcome ?? (date === today ? 'today' : 'blank') };
   });
   const tracked = completed + skipped;

@@ -11,17 +11,28 @@
   max-width: 34rem;
 }
 
-/* Wide screens: the type buttons in a column beside the card, the tab rail at the edge. */
+/*
+ * Wide screens: the type buttons in a column beside the card, and a daily card's routines
+ * at the edge. Other cards have no rail: their folders slide out while dragging (D-158).
+ */
 @media (min-width: 52rem) {
   .editor {
+    grid-template-columns: minmax(0, 34rem) 11rem;
+    grid-template-areas:
+      'card types'
+      'filing types'
+      'bar types';
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    max-width: none;
+  }
+
+  .editor[data-rail] {
     grid-template-columns: minmax(0, 34rem) 11rem 9rem;
     grid-template-areas:
       'card types rail'
       'filing types rail'
       'bar types rail';
-    grid-template-rows: auto auto 1fr;
-    align-items: start;
-    max-width: none;
   }
 }
 
@@ -226,24 +237,45 @@
   margin-inline-start: auto;
 }
 
-.types {
+/*
+ * The type buttons and the Color button. On a phone the types sit in rows of five with the
+ * Color swatch at the end of the first row (D-138, D-161); on a wide screen the types are a
+ * column with Color under them.
+ */
+.typeArea {
   grid-area: types;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: var(--space-2);
+  min-width: 0;
+}
+
+.types {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 @media (min-width: 52rem) {
+  .typeArea {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
   .types {
+    display: flex;
     flex-direction: column;
-    flex-wrap: nowrap;
+    gap: var(--space-2);
   }
 }
 
 .type {
-  flex: 1 1 8rem;
+  position: relative;
+  min-width: 0;
   min-height: 48px;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-1);
   border: 1px solid var(--swatch-edge);
   border-radius: var(--radius-control);
   background: var(--swatch-paper);
@@ -251,6 +283,26 @@
   font: inherit;
   font-weight: var(--weight-medium);
   cursor: pointer;
+}
+
+.typeFull {
+  white-space: nowrap;
+}
+
+.typeShort {
+  display: none;
+}
+
+/* Names too wide for their buttons: a letter or two instead, measured (D-161). */
+@media (max-width: 51.99rem) {
+  .types[data-short] .typeFull {
+    position: absolute;
+    visibility: hidden;
+  }
+
+  .types[data-short] .typeShort {
+    display: inline;
+  }
 }
 
 .type[aria-checked='true'] {
@@ -269,7 +321,7 @@
 
 @media (min-width: 52rem) {
   .type {
-    flex: none;
+    padding: var(--space-2) var(--space-3);
   }
 }
 
@@ -346,4 +398,107 @@
 .partOf {
   margin: 0 0 var(--space-2);
   color: var(--color-ink-muted);
+}
+
+/* A paused card (D-139): how long, and Resume now. */
+.pausedNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--color-ink-muted);
+}
+
+.resume {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+/* The card's own color (part 7.2d, D-141): one line until opened. */
+.colorRow {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* On a phone: the swatch ends the first row of types; opened, the chips take a row of
+   their own under all the types (D-161). */
+@media (max-width: 51.99rem) {
+  .colorRow {
+    display: contents;
+  }
+
+  .colorToggle {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .colorPanel {
+    grid-column: 1 / -1;
+  }
+}
+
+.colorToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.colorDot {
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgb(0 0 0 / 14%);
+  border-radius: 50%;
+}
+
+.colorName {
+  color: var(--color-ink-muted);
+}
+
+/* At the end of the type row on a phone there is room for the dot only; the word and the
+   name are still read out (D-161). */
+@media (max-width: 51.99rem) {
+  .colorWord,
+  .colorName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 52rem) {
+  .colorToggle {
+    justify-self: start;
+    min-height: 44px;
+    border-radius: var(--radius-pill);
+  }
+}
+
+.colorChevron {
+  color: var(--color-ink-muted);
+}
+
+.colorPanel {
+  padding: var(--space-1) 0 var(--space-2);
 }

@@ -16,6 +16,10 @@ import {
   redoProject,
   emptyTable,
   fileCard,
+  pullCard,
+  activePause,
+  pauseCard,
+  resumeCard,
   fileNewCard,
   fileNewCardIn,
   fileNewCardInRoutine,
@@ -53,6 +57,8 @@ import {
 import {
   createCard,
   defaultSettings,
+  timestamp,
+  type RecurrenceRule,
   kindOf,
   setChecked,
   toLocalDate,
@@ -61,6 +67,7 @@ import {
   type ChecklistItem,
   type CardKind,
   type CategoryId,
+  type Timestamp,
   type IdGenerator,
   type Category,
   type CompletionRecord,
@@ -70,9 +77,27 @@ import {
   type Settings,
   type TabId,
 } from '@domain/model';
+import {
+  archiveForBulk,
+  colorForBulk,
+  metricsForBulk,
+  moveForBulk,
+  restoreForBulk,
+  retypeForBulk,
+  type LeftOut,
+  type MetricsChoice,
+} from '@domain/cards/bulk';
+import {
+  editCategory,
+  newCategory,
+  type CategoryChanges,
+  type CategoryResult,
+  type NewCategoryInput,
+} from '@domain/cards/categories';
 import { covers, metricsWindow } from '@domain/metrics';
 import { addDays } from '@domain/tabs';
-import type { Repositories } from '@data/repositories';
+import { backupToJson, parseBackup, type ImportError, type ParseResult } from '@data/backup';
+import type { BackupSnapshot, Repositories } from '@data/repositories';
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -188,6 +213,34 @@ export interface AppState {
   removeFromRoutine: (cardId: string) => Promise<Routine | null>;
   /** Deletes a card (or discards a draft); returns what is needed to undo it. */
   deleteCard: (id: string) => Promise<DeletedCard | null>;
+  /**
+   * Bulk actions on the Cards page (part 7.2b, D-135), card by card in the order given.
+   * Each returns one change for one Undo (`undoBulk`).
+   */
+  /** `pause`: the daily and recurring cards to pause (the Move pop-up's answers, D-136). */
+  bulkMove: (
+    ids: readonly string[],
+    target: FileTarget,
+    pause?: ReadonlySet<string>,
+  ) => Promise<BulkChange>;
+  /** A paused card back on its schedule from today (Resume now, D-139); Undo: `undoMoveInBox`. */
+  resumeCard: (id: string) => Promise<SubtaskChange | null>;
+  bulkArchive: (ids: readonly string[]) => Promise<BulkChange>;
+  bulkRestore: (ids: readonly string[]) => Promise<BulkChange>;
+  /** To `categoryId`; for a recurring type, each card's new rule (null: keep its own). */
+  bulkRetype: (
+    ids: readonly string[],
+    categoryId: CategoryId,
+    rules?: Readonly<Record<string, RecurrenceRule | null>>,
+  ) => Promise<BulkChange>;
+  /** The cards' own color, or their type's again (null) (part 7.2d, D-141). */
+  bulkColor: (ids: readonly string[], color: string | null) => Promise<BulkChange>;
+  /** Metrics on, off, or as in Settings for the cards (part 7.2d, D-141). */
+  bulkMetrics: (ids: readonly string[], choice: MetricsChoice) => Promise<BulkChange>;
+  undoBulk: (change: BulkChange) => Promise<void>;
+  /** Deletes the cards (with what each takes along); Undo is `restoreAll`. */
+  deleteAll: (ids: readonly string[]) => Promise<DeletedCard[]>;
+  restoreAll: (deleted: readonly DeletedCard[]) => Promise<void>;
   /** Ticks or unticks a subtask line on a project card; its subtask card follows (6.2b). */
   tickSubtask: (projectId: string, lineId: string, checked: boolean) => Promise<void>;
   /**
@@ -220,7 +273,8 @@ export interface AppState {
   completeInBox: (id: string) => Promise<TableOutcome | null>;
   /**
    * Moves a card from an opened folder to another folder or date (part 6.4). Nothing is
-   * recorded: the card wasn't due today, so it isn't a skip.
+   * recorded: the card wasn't due today, so it isn't a skip. A recurring card is pulled to
+   * an earlier day instead (part 7.1, D-102).
    */
   moveInBox: (id: string, target: FileTarget) => Promise<SubtaskChange | null>;
   /** Undo for `moveInBox`: the card goes back as it was. */
@@ -254,6 +308,27 @@ export interface AppState {
   condense: () => Promise<void>;
   /** Changes some settings and saves them. */
   updateSettings: (changes: Partial<Settings>) => Promise<void>;
+  /** Adds a card type of the user's own (WL 5.9; part 7.3b). */
+  addCategory: (input: NewCategoryInput) => Promise<CategoryResult>;
+  /** Changes a type's name (own types only), color or default frequency (D-152, D-153). */
+  editCategory: (id: string, changes: CategoryChanges) => Promise<CategoryResult>;
+  /** Deletes one of the user's types, moving its cards to `toId` first (D-154). */
+  deleteCategory: (id: string, toId: string) => Promise<CategoryDeletion | null>;
+  /** Undo for `deleteCategory`: the type and its cards come back as they were. */
+  undoDeleteCategory: (deletion: CategoryDeletion) => Promise<void>;
+  /** When the data was last exported (part 7.3c), or null if it never was. */
+  lastExported: Timestamp | null;
+  /** A full backup as a JSON file's name and text; remembers when (D-067, part 7.3c). */
+  exportData: () => Promise<{ fileName: string; json: string }>;
+  /** Checks a backup file before importing it: what's in it, or why it can't be used. */
+  readBackup: (text: string) => ParseResult;
+  /**
+   * Replaces all data with the backup's (D-067), keeping a snapshot of what was there for
+   * Undo (D-156). Everything is loaded again afterwards.
+   */
+  importData: (text: string) => Promise<ImportOutcome>;
+  /** Undo for `importData`: everything goes back to the snapshot. */
+  undoImport: (snapshot: BackupSnapshot) => Promise<void>;
   /** The message shown at the bottom of the screen; it outlives the screen that set it. */
   /**
    * A project just finished (WL 8.6, part 6.5): confetti and congratulations, then the user
@@ -289,6 +364,18 @@ export interface ProjectChange {
   after: Card[];
   /** The table before, when the project was taken off today's done pile. */
   table?: TodayTable;
+}
+
+export type ImportOutcome =
+  | { ok: true; cards: number; exportedAt: Timestamp | null; snapshot: BackupSnapshot }
+  | { ok: false; error: ImportError };
+
+/** A deleted card type and its cards as they were, for Undo (D-154). */
+export interface CategoryDeletion {
+  category: Category;
+  /** Where its cards went. */
+  to: Category;
+  cards: Card[];
 }
 
 export interface ToastMessage {
@@ -340,6 +427,24 @@ export interface DeletedCard {
   subtasks?: { card: Card; records: CompletionRecord[] }[];
   /** A deleted subtask card's project, as it was (with the card's line). */
   project?: Card;
+}
+
+/** Why a bulk action left a card as it was. `noMetrics`: an idea or project (D-141). */
+export type BulkLeftOut = LeftOut | 'unchanged' | 'noMetrics';
+
+/** What a bulk action changed (part 7.2b), with what is needed to undo it in one go. */
+export interface BulkChange {
+  /** The selected cards it changed. */
+  changed: string[];
+  /** The selected cards it left as they were, and why (when there is a reason to say). */
+  left: { id: string; reason: BulkLeftOut }[];
+  /** Every card it changed or removed, as it was (subtask cards and projects included). */
+  cardsBefore: Card[];
+  /** Cards it made (a project's subtask cards). */
+  cardsCreated: string[];
+  /** Every routine it changed or removed, as it was. */
+  routinesBefore: Routine[];
+  routinesCreated: string[];
 }
 
 /** A subtask card scheduled (or sent back to its project), with what is needed to undo it. */
@@ -415,6 +520,50 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       await (await repositories()).cards.save(next);
       set({ cards: upsert(get().cards, next) });
       celebrateIf(project, next, kindOf(next.categoryId, get().categories) ?? 'oneTime');
+    }
+
+    /**
+     * Runs a bulk action over the selected cards one by one (each sees the cards and
+     * routines as the one before left them), then works out what changed for one Undo.
+     */
+    async function bulk(
+      ids: readonly string[],
+      each: (card: Card, kind: CardKind, today: LocalDate) => Promise<BulkLeftOut | null>,
+    ): Promise<BulkChange> {
+      const cardsBefore = get().cards;
+      const routinesBefore = get().routines;
+      const today = toLocalDate(clock.now());
+      const changed: string[] = [];
+      const left: BulkChange['left'] = [];
+      for (const id of ids) {
+        const card = get().cards.find((c) => c.id === id);
+        if (!card) continue;
+        const reason = await each(
+          card,
+          kindOf(card.categoryId, get().categories) ?? 'oneTime',
+          today,
+        );
+        if (reason === null) changed.push(id);
+        else left.push({ id, reason });
+      }
+      set({ today });
+      const cards = diff(cardsBefore, get().cards);
+      const routines = diff(routinesBefore, get().routines);
+      return {
+        changed,
+        left,
+        cardsBefore: cards.old,
+        cardsCreated: cards.created,
+        routinesBefore: routines.old,
+        routinesCreated: routines.created,
+      };
+    }
+
+    /** Saves one card a bulk action changed, keeping subtasks and projects in step. */
+    async function saveBulk(card: Card, today: LocalDate): Promise<void> {
+      const kind = kindOf(card.categoryId, get().categories) ?? 'oneTime';
+      const saved = await saveWithSubtasks(card, kind, today);
+      await followProject(saved);
     }
 
     /** Runs a filing rule for the card's type and saves the result when it succeeds. */
@@ -602,16 +751,25 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
     async function startDay(): Promise<void> {
       const r = await repositories();
       const today = toLocalDate(clock.now());
-      const [settings, categories, stored, lastOpened, catchUpFrom, loaded, routines] =
-        await Promise.all([
-          r.settings.get(),
-          r.categories.list(),
-          r.meta.todayTable(),
-          r.meta.lastOpened(),
-          r.meta.catchUpFrom(),
-          r.cards.list(),
-          r.routines.list(),
-        ]);
+      const [
+        settings,
+        categories,
+        stored,
+        lastOpened,
+        catchUpFrom,
+        loaded,
+        routines,
+        lastExported,
+      ] = await Promise.all([
+        r.settings.get(),
+        r.categories.list(),
+        r.meta.todayTable(),
+        r.meta.lastOpened(),
+        r.meta.catchUpFrom(),
+        r.cards.list(),
+        r.routines.list(),
+        r.meta.lastExported(),
+      ]);
       let cards = loaded;
       const pastFrom = addDays(today, -CATCH_UP_DAYS);
       const yesterday = addDays(today, -1);
@@ -651,6 +809,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         metricsRecords: {},
         catchUpFrom: catchUpFrom ?? (lastOpened === null ? today : null),
         table: tableFor(stored, today),
+        lastExported,
       });
     }
 
@@ -985,6 +1144,114 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         };
       },
 
+      bulkMove(ids, target, pause = new Set()) {
+        return bulk(ids, async (card, kind, today) => {
+          const settings = get().settings;
+          const result = moveForBulk(
+            card,
+            kind,
+            target,
+            today,
+            settings,
+            { clock },
+            pause.has(card.id),
+          );
+          if ('left' in result) return result.left;
+          await saveBulk(result.card, today);
+          return null;
+        });
+      },
+
+      bulkArchive(ids) {
+        return bulk(ids, async (card, _kind, today) => {
+          const after = archiveForBulk(card, today, get().settings, { clock });
+          if (!after) return 'unchanged';
+          await saveBulk(after, today);
+          return null;
+        });
+      },
+
+      bulkRestore(ids) {
+        return bulk(ids, async (card, kind, today) => {
+          const after = restoreForBulk(card, kind, today, get().settings, { clock });
+          if (!after) return 'unchanged';
+          await saveBulk(after, today);
+          return null;
+        });
+      },
+
+      bulkRetype(ids, categoryId, rules = {}) {
+        return bulk(ids, async (card) => {
+          const result = await storeInRoutine(
+            (_kind, today, settings) => {
+              const retyped = retypeForBulk({
+                card,
+                categoryId,
+                categories: get().categories,
+                rule: rules[card.id] ?? null,
+                routines: get().routines,
+                today,
+                settings,
+                ctx: { clock, newId },
+              });
+              return retyped ?? { ok: false, problems: [] };
+            },
+            { ...card, categoryId },
+          );
+          return result.ok ? null : 'unchanged';
+        });
+      },
+
+      bulkColor(ids, color) {
+        return bulk(ids, async (card, _kind, today) => {
+          const after = colorForBulk(card, color, { clock });
+          if (!after) return 'unchanged';
+          await saveBulk(after, today);
+          return null;
+        });
+      },
+
+      bulkMetrics(ids, choice) {
+        return bulk(ids, async (card, kind, today) => {
+          const after = metricsForBulk(card, kind, choice, { clock });
+          if (typeof after === 'string') return after;
+          await saveBulk(after, today);
+          return null;
+        });
+      },
+
+      async undoBulk({ cardsBefore, cardsCreated, routinesBefore, routinesCreated }) {
+        const r = await repositories();
+        await r.cards.change(cardsBefore, cardsCreated);
+        for (const routine of routinesBefore) await r.routines.save(routine);
+        for (const id of routinesCreated) await r.routines.delete(id);
+        const restored = routinesBefore.map((x) => x.id);
+        set({
+          cards: withCards(cardsBefore, cardsCreated),
+          routines: [
+            ...get().routines.filter(
+              (x) => !restored.includes(x.id) && !routinesCreated.includes(x.id),
+            ),
+            ...routinesBefore,
+          ],
+        });
+      },
+
+      async deleteAll(ids) {
+        const deleted: DeletedCard[] = [];
+        for (const id of ids) {
+          // A subtask card deleted with its project earlier in the list is already gone.
+          const gone = await get().deleteCard(id);
+          if (gone) deleted.push(gone);
+        }
+        return deleted;
+      },
+
+      async restoreAll(deleted) {
+        // Last deleted first, so each card comes back to things as they were when it went.
+        for (const one of [...deleted].reverse()) await get().restoreCard(one);
+      },
+
       async tickSubtask(projectId, lineId, checked) {
         const project = get().cards.find((c) => c.id === projectId);
         if (!project?.details.some((b) => b.id === lineId && b.type === 'checklist')) return;
@@ -1047,9 +1314,27 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const { cards, settings, today } = get();
         const before = cards.find((c) => c.id === id);
         if (!before) return null;
-        const after = fileCard(before, target, today, settings, { clock });
+        const kind = kindOf(before.categoryId, get().categories) ?? 'oneTime';
+        // A paused card is paused till the new day, or resumes (D-139); a recurring card is
+        // pulled to an earlier day (part 7.1, D-102); others are filed.
+        const after = activePause(before, today)
+          ? pauseCard(before, kind, target, today, settings, { clock })
+          : kind === 'recurring'
+            ? pullCard(before, target, today, settings, { clock })
+            : fileCard(before, target, today, settings, { clock });
         await (await repositories()).cards.save(after);
         set({ cards: upsert(get().cards, after) });
+        return { before, after };
+      },
+
+      async resumeCard(id) {
+        const before = get().cards.find((c) => c.id === id);
+        const today = toLocalDate(clock.now());
+        if (!before || !activePause(before, today)) return null;
+        const kind = kindOf(before.categoryId, get().categories) ?? 'oneTime';
+        const after = resumeCard(before, kind, today, { clock });
+        await (await repositories()).cards.save(after);
+        set({ cards: upsert(get().cards, after), today });
         return { before, after };
       },
 
@@ -1157,6 +1442,88 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         await (await repositories()).settings.save(settings);
       },
 
+      async addCategory(input) {
+        const result = newCategory(input, get().categories, { clock, newId });
+        if (!result.ok) return result;
+        await (await repositories()).categories.save(result.category);
+        set({ categories: [...get().categories, result.category] });
+        return result;
+      },
+
+      async editCategory(id, changes) {
+        const { categories } = get();
+        const category = categories.find((c) => c.id === id);
+        if (!category) return { ok: false, problem: 'nameRequired' };
+        const result = editCategory(category, changes, categories, { clock, newId });
+        if (!result.ok) return result;
+        // Shown at once, like the other settings (a color chip mustn't lag).
+        set({ categories: get().categories.map((c) => (c.id === id ? result.category : c)) });
+        await (await repositories()).categories.save(result.category);
+        return result;
+      },
+
+      async deleteCategory(id, toId) {
+        const { categories } = get();
+        const category = categories.find((c) => c.id === id);
+        const to = categories.find((c) => c.id === toId);
+        if (!category || !to || category.builtIn || to.kind !== category.kind) return null;
+        const updatedAt = timestamp(clock);
+        const cards = await (
+          await repositories()
+        ).categories.deleteMovingCards(id, toId, updatedAt);
+        const moved = new Map(cards.map((c) => [c.id, { ...c, categoryId: toId, updatedAt }]));
+        set({
+          categories: get().categories.filter((c) => c.id !== id),
+          cards: get().cards.map((c) => moved.get(c.id) ?? c),
+        });
+        return { category, to, cards };
+      },
+
+      lastExported: null,
+
+      async exportData() {
+        const r = await repositories();
+        const backup = await r.backup.export(clock);
+        await r.meta.setLastExported(backup.exportedAt);
+        set({ lastExported: backup.exportedAt });
+        return {
+          fileName: `digital-tickler-backup-${toLocalDate(clock.now())}.json`,
+          json: backupToJson(backup),
+        };
+      },
+
+      readBackup: (text) => parseBackup(text),
+
+      async importData(text) {
+        const r = await repositories();
+        const ctx = { clock, newId };
+        const parsed = parseBackup(text);
+        if (!parsed.ok) return parsed;
+        const snapshot = await r.backup.snapshot(clock);
+        const result = await r.backup.replace(text, ctx);
+        if (!result.ok) return result;
+        recordsVersion += 1;
+        await startDay();
+        return { ok: true, cards: result.counts.cards, exportedAt: parsed.exportedAt, snapshot };
+      },
+
+      async undoImport(snapshot) {
+        await (await repositories()).backup.restore(snapshot, { clock, newId });
+        recordsVersion += 1;
+        await startDay();
+      },
+
+      async undoDeleteCategory({ category, cards }) {
+        await (await repositories()).categories.restore(category, cards);
+        const back = new Map(cards.map((c) => [c.id, c]));
+        set({
+          categories: [...get().categories.filter((c) => c.id !== category.id), category].sort(
+            (a, b) => a.order - b.order,
+          ),
+          cards: get().cards.map((c) => back.get(c.id) ?? c),
+        });
+      },
+
       async restoreCard({ card, records, routine, subtasks = [], project }) {
         const r = await repositories();
         // Back in its routine, in its old place (the routine comes back if it was removed).
@@ -1212,6 +1579,19 @@ function placeBack(before: readonly string[], now: readonly string[], id: string
     .find((x) => rest.includes(x));
   const index = after === undefined ? 0 : rest.indexOf(after) + 1;
   return [...rest.slice(0, index), id, ...rest.slice(index)];
+}
+
+/**
+ * What changed between two lists of the store's items (immutable, so a changed item is a
+ * new object): the ones changed or removed, as they were, and the ids of new ones.
+ */
+function diff<T extends { id: string }>(before: readonly T[], after: readonly T[]) {
+  const now = new Map(after.map((x) => [x.id, x]));
+  const was = new Set(before.map((x) => x.id));
+  return {
+    old: before.filter((x) => now.get(x.id) !== x),
+    created: after.filter((x) => !was.has(x.id)).map((x) => x.id),
+  };
 }
 
 function upsert(cards: readonly Card[], card: Card): Card[] {

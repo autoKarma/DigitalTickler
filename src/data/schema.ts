@@ -96,8 +96,64 @@ const V5: Migration = {
   upgrade: { settings: (settings) => ({ folderView: 'cards', ...settings }) },
 };
 
+/**
+ * Version 6 (part 7.1), no index changes. Cards gain `pulledFrom`, the occurrence a recurring
+ * card was pulled to an earlier day from (D-102): none.
+ */
+const V6: Migration = {
+  version: 6,
+  stores: {},
+  upgrade: { cards: (card) => ({ pulledFrom: null, ...card }) },
+};
+
+/**
+ * Version 7 (part 7.2a), no index changes. Settings gain `cardsView`, how the Cards page
+ * shows every card: a list.
+ */
+const V7: Migration = {
+  version: 7,
+  stores: {},
+  upgrade: { settings: (settings) => ({ cardsView: 'list', ...settings }) },
+};
+
+/**
+ * Version 8 (part 7.2c), no index changes. Cards gain `pauses`, the times a daily or
+ * recurring card was paused (D-136): none.
+ */
+const V8: Migration = {
+  version: 8,
+  stores: {},
+  upgrade: { cards: (card) => ({ pauses: [], ...card }) },
+};
+
+/**
+ * Version 9 (part 7.2d), no index changes. Cards gain `color`, their own paper color
+ * (D-141): none, so they keep their type's color.
+ */
+const V9: Migration = {
+  version: 9,
+  stores: {},
+  upgrade: { cards: (card) => ({ color: null, ...card }) },
+};
+
+/**
+ * Version 10 (part 7.3a), no index changes. Routine cards can follow the card text size
+ * (D-148). Medium was the default and is the same as 100%, so it becomes `asCards`; a small
+ * or large size the user picked stays.
+ */
+const V10: Migration = {
+  version: 10,
+  stores: {},
+  upgrade: {
+    settings: (settings) =>
+      settings.routineTextSize === 'medium'
+        ? { ...settings, routineTextSize: 'asCards' }
+        : settings,
+  },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5];
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);

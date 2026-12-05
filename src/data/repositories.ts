@@ -15,10 +15,14 @@ import {
   type LocalDate,
   type Routine,
   type Settings,
+  type ModelContext,
   type TabId,
+  type Timestamp,
   type Zone,
 } from '@domain/model';
-import { SETTINGS_KEY, type TicklerDb } from './db';
+import type { Clock } from '@domain/clock';
+import { exportBackup, importBackup, type Backup, type ImportResult } from './backup';
+import { SETTINGS_KEY, type Meta, type MetaKey, type TicklerDb } from './db';
 import { assertValid } from './validate';
 
 export type IntegrityCode = 'unknownCategory' | 'unknownCard' | 'categoryInUse' | 'builtInCategory';
@@ -42,6 +46,7 @@ export interface Repositories {
   routines: ReturnType<typeof routinesRepo>;
   zones: ReturnType<typeof zonesRepo>;
   meta: ReturnType<typeof metaRepo>;
+  backup: ReturnType<typeof backupRepo>;
 }
 
 export function createRepositories(db: TicklerDb): Repositories {
@@ -53,6 +58,7 @@ export function createRepositories(db: TicklerDb): Repositories {
     routines: routinesRepo(db),
     zones: zonesRepo(db),
     meta: metaRepo(db),
+    backup: backupRepo(db),
   };
 }
 
@@ -88,6 +94,39 @@ function categoriesRepo(db: TicklerDb) {
           throw new IntegrityError('categoryInUse', id);
         }
         await db.categories.delete(id);
+      });
+    },
+    /**
+     * Deletes a custom category, first moving its cards to `toId` (D-154), all or nothing.
+     * Returns the moved cards as they were, for Undo (`restore`).
+     */
+    async deleteMovingCards(id: string, toId: string, updatedAt: Timestamp): Promise<Card[]> {
+      return db.transaction('rw', db.categories, db.cards, async () => {
+        const category = await db.categories.get(id);
+        if (!category) return [];
+        if (category.builtIn) throw new IntegrityError('builtInCategory', id);
+        if (toId === id || !(await db.categories.get(toId))) {
+          throw new IntegrityError('unknownCategory', toId);
+        }
+        const cards = await db.cards.where('categoryId').equals(id).toArray();
+        const moved = cards.map((card) => ({ ...card, categoryId: toId, updatedAt }));
+        moved.forEach((card) => {
+          assertValid('cards', card);
+        });
+        await db.cards.bulkPut(moved);
+        await db.categories.delete(id);
+        return cards;
+      });
+    },
+    /** Puts a deleted category and its cards back (Undo of `deleteMovingCards`). */
+    async restore(category: Category, cards: readonly Card[]): Promise<void> {
+      assertValid('categories', category);
+      cards.forEach((card) => {
+        assertValid('cards', card);
+      });
+      await db.transaction('rw', db.categories, db.cards, async () => {
+        await db.categories.put(category);
+        await db.cards.bulkPut([...cards]);
       });
     },
   };
@@ -288,6 +327,54 @@ function metaRepo(db: TicklerDb) {
     },
     async setCatchUpFrom(date: LocalDate): Promise<void> {
       await db.meta.put(date, 'catchUpFrom');
+    },
+    /** When the data was last exported (part 7.3c), or null if it never was. */
+    async lastExported(): Promise<Timestamp | null> {
+      return ((await db.meta.get('lastExported')) as Timestamp | undefined) ?? null;
+    },
+    async setLastExported(at: Timestamp): Promise<void> {
+      await db.meta.put(at, 'lastExported');
+    },
+  };
+}
+
+/** Everything stored, with the app's own bookkeeping (Today table, catch-up), for Undo. */
+export interface BackupSnapshot {
+  backup: Backup;
+  meta: [MetaKey, Meta[MetaKey]][];
+}
+
+/** Full backups (D-067; part 7.3c). Import replaces everything, all or nothing. */
+function backupRepo(db: TicklerDb) {
+  async function keepingLastExported<T>(write: () => Promise<T>): Promise<T> {
+    const lastExported = await db.meta.get('lastExported');
+    const result = await write();
+    if (lastExported !== undefined) await db.meta.put(lastExported, 'lastExported');
+    return result;
+  }
+  return {
+    export: (clock: Clock) => exportBackup(db, clock),
+    /** Replaces all data with the backup's; when it was last exported stays. */
+    replace: (input: unknown, ctx: ModelContext): Promise<ImportResult> =>
+      keepingLastExported(() => importBackup(db, input, ctx)),
+    async snapshot(clock: Clock): Promise<BackupSnapshot> {
+      const backup = await exportBackup(db, clock);
+      const keys = await db.meta.toCollection().primaryKeys();
+      const values = await db.meta.bulkGet(keys);
+      const meta = keys.flatMap((key, i): [MetaKey, Meta[MetaKey]][] => {
+        const value = values[i];
+        return value === undefined ? [] : [[key, value]];
+      });
+      return { backup, meta };
+    },
+    /** Puts a snapshot back exactly as it was. */
+    async restore(snapshot: BackupSnapshot, ctx: ModelContext): Promise<void> {
+      const result = await importBackup(db, snapshot.backup, ctx);
+      if (!result.ok) throw new Error(`Could not restore the snapshot: ${result.error.code}`);
+      await db.transaction('rw', db.meta, async () => {
+        await db.meta.clear();
+        for (const [key, value] of snapshot.meta) await db.meta.put(value, key);
+      });
     },
   };
 }

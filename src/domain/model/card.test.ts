@@ -31,6 +31,41 @@ function card(overrides: Partial<Card> = {}): Card {
   return { ...createCard({ categoryId: 'oneTime' }, ctx()), ...overrides };
 }
 
+describe('pauses', () => {
+  const pause = (from: string, until: string | null) => ({
+    from: localDate(from),
+    until: until === null ? null : localDate(until),
+  });
+  const problems = (pauses: unknown) =>
+    cardProblems(card({ pauses: pauses as Card['pauses'] })).map((p) => p.code);
+
+  it('accepts pauses in order, with only the last one open', () => {
+    expect(problems([])).toEqual([]);
+    expect(problems([pause('2026-11-01', '2026-11-05'), pause('2026-11-05', null)])).toEqual([]);
+  });
+
+  it('refuses a pause that ends before it starts, an open one before the last, or out of order', () => {
+    expect(problems([pause('2026-11-05', '2026-11-05')])).toEqual(['invalidPauses']);
+    expect(problems([pause('2026-11-01', null), pause('2026-11-05', null)])).toEqual([
+      'invalidPauses',
+    ]);
+    expect(problems([pause('2026-11-05', '2026-11-08'), pause('2026-11-06', null)])).toEqual([
+      'invalidPauses',
+    ]);
+    expect(problems([{ from: 'nope', until: null }])).toEqual(['invalidPauses']);
+    expect(problems([null])).toEqual(['invalidPauses']);
+    expect(problems('x')).toEqual(['invalidPauses']);
+  });
+});
+
+describe('color (part 7.2d, D-141)', () => {
+  it('starts as the type’s color; a hex color is fine, anything else is a problem', () => {
+    expect(card().color).toBeNull();
+    expect(cardProblems(card({ color: '#a1b2c3' }))).toEqual([]);
+    expect(cardProblems(card({ color: 'pink' })).map((p) => p.code)).toEqual(['invalidCardColor']);
+  });
+});
+
 describe('createCard', () => {
   it('creates an empty draft with defaults and timestamps from the clock', () => {
     expect(createCard({ categoryId: 'oneTime' }, ctx())).toEqual<Card>({
@@ -45,6 +80,7 @@ describe('createCard', () => {
       zoneId: null,
       projectId: null,
       metrics: null,
+      color: null,
       ownerId: null,
       assigneeId: null,
       status: 'draft',
@@ -56,6 +92,8 @@ describe('createCard', () => {
       reviewKeptOn: null,
       metricsResetOn: null,
       movedFrom: null,
+      pulledFrom: null,
+      pauses: [],
     });
   });
 

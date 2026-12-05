@@ -61,7 +61,12 @@ export function CompletedPile({
           >
             {entry.kind === 'card' ? (
               <MotionCard layoutId={`${layoutPrefix}-${entry.card.id}`}>
-                <MiniCard categoryId={entry.card.categoryId} title={entry.card.title} width={64} />
+                <MiniCard
+                  categoryId={entry.card.categoryId}
+                  color={entry.card.color}
+                  title={entry.card.title}
+                  width={64}
+                />
               </MotionCard>
             ) : (
               <MotionCard layoutId={`${layoutPrefix}-${variant}-routine-${entry.routine.id}`}>

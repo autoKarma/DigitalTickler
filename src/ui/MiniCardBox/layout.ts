@@ -16,8 +16,8 @@ export interface CardBoxSection {
   abbr?: string | undefined;
   /** Divider color: a tab color id (day, future, archive), or a category id to borrow its color. */
   colorId: string;
-  /** Cards behind this divider, front to back. Only their categories are drawn. */
-  cards: readonly { categoryId: string }[];
+  /** Cards behind this divider, front to back. Only their colors are drawn. */
+  cards: readonly { categoryId: string; color?: string | null }[];
 }
 
 /**
@@ -71,10 +71,14 @@ export const BOX: BoxGeometry = {
   depth: 64,
   /** Screen y of the front rim. */
   frontRim: 63,
-  /** How far dividers and cards stand above the rim, and the tab height. */
+  /**
+   * How far dividers and cards stand above the rim, and the tab height. Cards stand as tall
+   * as the dividers, so their edges peek up between them, and tabs are short enough that a
+   * sliver of each divider shows below its tab, like a real box (D-130).
+   */
   dividerUp: 8,
-  cardUp: 6,
-  tabHeight: 5.5,
+  cardUp: 8,
+  tabHeight: 3.2,
   /** Finger notch in the front panel. */
   notchRadius: 7,
   /** Thickness (depth units) of one divider / one card before any squeezing. */
@@ -84,7 +88,7 @@ export const BOX: BoxGeometry = {
   backGap: 2,
   /** Most cards drawn per section; more cards still take up their full depth. */
   maxCardsPerSection: 10,
-  labelSize: 5.5 * 0.62,
+  labelSize: 3.2 * 0.75,
 };
 
 interface ShapeBase {
@@ -112,6 +116,8 @@ export interface CardShape extends ShapeBase {
   kind: 'card';
   sectionId: string;
   categoryId: string;
+  /** The card's own color (D-141); none: its type's. */
+  color: string | null;
 }
 
 export type BoxShape = DividerShape | CardShape;
@@ -128,6 +134,15 @@ export interface BoxLayout {
 
 /** Tab cut positions: left, center and right (part 6.4, chosen by the user). */
 export const TAB_POSITIONS = 3;
+
+/** How much darker (lightness points) the back divider is than the front one (D-130). */
+export const DEPTH_SHADE = 8;
+
+/** Lightness points to take off a divider standing at depth z: none at the front (D-130). */
+export function depthShade(z: number, box: BoxGeometry = BOX): number {
+  const share = (z - box.frontGap) / (box.depth - box.frontGap);
+  return DEPTH_SHADE * Math.min(1, Math.max(0, share));
+}
 
 /** Share of the depth the dividers may take before only the cards are squeezed. */
 const DIVIDER_SHARE = 0.6;
@@ -204,6 +219,7 @@ export function layoutCardBox(
         kind: 'card',
         sectionId: section.id,
         categoryId: card.categoryId,
+        color: card.color ?? null,
         z: cz,
         x: edges.left,
         y: cardTop,
@@ -237,20 +253,23 @@ export function viewBoxOf(box: BoxGeometry = BOX) {
 }
 
 /**
- * The box stretched front to back (part 6.4), so that drawn `widthPx` wide, every tab is at
- * least `minTabPx` tall, and no tab hides part of another: tabs in the same position are
- * `positions` dividers apart, so the dividers are spaced at least a tab's height over that.
- * The box is as deep as its dividers and cards need, the cards taking at most 40% of it
- * (more are squeezed), so the dividers keep their spacing however full it is.
+ * The box stretched front to back (part 6.4), so that drawn `widthPx` wide, every tab can be
+ * tapped. A tab is drawn `tabPx` tall (D-130), and its tap area runs on down over the sliver
+ * of its divider below, to the top of the divider in front: dividers are spaced so that the
+ * two together are at least `minTabPx`. Tabs in the same position are `positions` dividers
+ * apart, so a tab never hides part of another. The box is as deep as its dividers and cards
+ * need, the cards taking at most 40% of it (more are squeezed), so the dividers keep their
+ * spacing however full it is.
  */
 export function tallBox(
   sectionCount: number,
   widthPx: number,
-  { minTabPx = 44, positions = TAB_POSITIONS, cardCount = 0 } = {},
+  { minTabPx = 44, tabPx = 28, positions = TAB_POSITIONS, cardCount = 0 } = {},
 ): BoxGeometry {
   const unitPx = widthPx / BOX.width;
-  const tabHeight = Math.max(BOX.tabHeight, minTabPx / unitPx);
-  const rise = Math.max(BOX.rise, (tabHeight / (positions * BOX.dividerThickness)) * 1.05);
+  const tabHeight = Math.max(BOX.tabHeight, Math.min(tabPx, minTabPx) / unitPx);
+  const spacing = Math.max((minTabPx / unitPx - tabHeight) * 1.02, (tabHeight / positions) * 1.05);
+  const rise = Math.max(BOX.rise, spacing / BOX.dividerThickness);
   const dividers = sectionCount * BOX.dividerThickness;
   const cards = Math.min(
     cardCount * BOX.cardThickness,
@@ -281,18 +300,23 @@ export interface TabTarget {
   height: number;
 }
 
-/** The tabs of a laid-out box as boxes in percent of its viewBox, front of the box first. */
+/**
+ * The tabs of a laid-out box as boxes in percent of its viewBox, front of the box first. Each
+ * covers its tab and the sliver of its divider below, down to the top of the divider in front
+ * (the front divider: down to the box's rim), so it is bigger than the tab drawn (D-130).
+ */
 export function tabTargets(layout: BoxLayout, box: BoxGeometry = BOX): TabTarget[] {
   const view = viewBoxOf(box);
-  return layout.shapes
-    .filter((s): s is DividerShape => s.kind === 'divider')
-    .reverse()
-    .map((d) => ({
+  const dividers = layout.shapes.filter((s): s is DividerShape => s.kind === 'divider').reverse();
+  return dividers.map((d, index) => {
+    const front = dividers[index - 1];
+    const bottom = front === undefined ? box.frontRim : front.y;
+    return {
       sectionId: d.sectionId,
       left: (d.tab.x / view.width) * 100,
       top: ((d.tab.y - view.y) / view.height) * 100,
       width: (d.tab.width / view.width) * 100,
-      // The tab itself, down to where its divider stands (the extra unit is tucked behind).
-      height: ((d.tab.height - 1) / view.height) * 100,
-    }));
+      height: ((bottom - d.tab.y) / view.height) * 100,
+    };
+  });
 }

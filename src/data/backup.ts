@@ -67,7 +67,14 @@ export type ImportError =
   | { code: 'brokenLink'; table: ListEntity; id: string; field: string };
 
 export type ParseResult =
-  { ok: true; data: BackupData; fromVersion: number } | { ok: false; error: ImportError };
+  | {
+      ok: true;
+      data: BackupData;
+      fromVersion: number;
+      /** When the backup was made, if the file says (shown before importing, part 7.3c). */
+      exportedAt: Timestamp | null;
+    }
+  | { ok: false; error: ImportError };
 
 export type ImportResult =
   | { ok: true; fromVersion: number; counts: Record<ListEntity, number> }
@@ -173,7 +180,8 @@ export function parseBackup(
   } as unknown as BackupData;
   const broken = brokenLink(data);
   if (broken) return error(broken);
-  return { ok: true, data, fromVersion: version };
+  const exportedAt = typeof raw.exportedAt === 'string' ? raw.exportedAt : null;
+  return { ok: true, data, fromVersion: version, exportedAt };
 }
 
 /** Upgrades one record from `version` to the latest, then checks it. */

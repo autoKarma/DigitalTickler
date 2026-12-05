@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tabLayout } from '../tabs/engine';
 import { advanceBucket, placeCard } from './placement';
-import { active, d, SETTINGS } from './testkit';
+import { active, d, MONTHS_ON, SETTINGS } from './testkit';
 
 describe('placeCard', () => {
   const today = d('2026-12-02'); // Wednesday
@@ -53,6 +53,31 @@ describe('placeCard', () => {
     expect(placeCard(active({ categoryId: 'idea', tabId: 'someday' }), 'idea', today, layout)).toBe(
       'someday',
     );
+  });
+
+  it('shows a card filed behind a month tab behind its season while month tabs are off (D-145)', () => {
+    const place = (tabId: 'mar' | 'jul' | 'oct' | 'jan' | 'dec') =>
+      placeCard(active({ categoryId: 'oneTime', tabId }), 'oneTime', today, layout);
+    expect(place('mar')).toBe('spring');
+    expect(place('jul')).toBe('summer');
+    expect(place('oct')).toBe('fall');
+    expect(place('jan')).toBe('winter');
+    expect(place('dec')).toBe('winter');
+  });
+
+  it('puts the card back behind its month tab when month tabs are on again (D-145)', () => {
+    const monthsOn = tabLayout(today, MONTHS_ON);
+    const card = active({ categoryId: 'oneTime', tabId: 'mar' });
+    expect(placeCard(card, 'oneTime', today, monthsOn)).toBe('mar');
+  });
+
+  it('maps a paused daily card behind a hidden month tab to its season too (D-145)', () => {
+    const card = active({
+      categoryId: 'daily',
+      tabId: 'jul',
+      pauses: [{ from: today, until: null }],
+    });
+    expect(placeCard(card, 'daily', today, layout)).toBe('summer');
   });
 
   it('keeps a skipped one-time card waiting for a reschedule on today (D-061)', () => {

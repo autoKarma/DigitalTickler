@@ -52,7 +52,7 @@ export function routineMetrics(
       const day = days.get(cell.date) ?? { completed: 0, skipped: 0, due: 0 };
       day.due += 1;
       if (cell.state === 'completed') day.completed += 1;
-      if (cell.state === 'skipped') day.skipped += 1;
+      if (cell.state === 'skipped' || cell.state === 'skippedForNow') day.skipped += 1;
       days.set(cell.date, day);
     }
   }

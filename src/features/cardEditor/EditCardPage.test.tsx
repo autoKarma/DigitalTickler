@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { StoreToast } from '@app/shell/StoreToast';
 import { createCard, type Card } from '@domain/model';
 import { StoreProvider } from '@state/index';
+import { carry } from '../../test/carry';
 import { testCtx } from '../../test/db';
 import { testStore } from '../../test/store';
 import EditCardPage from './EditCardPage';
@@ -58,9 +59,11 @@ describe('EditCardPage (the pencil, WL 7.8)', () => {
     expect((await repos.cards.get(card.id))?.title).toBe('Call mom');
   });
 
-  it('moves the card when it is dropped on another tab', async () => {
+  it('moves the card when it is dropped on another folder (7.4)', async () => {
     const { repos, card } = await setup();
-    await userEvent.click(screen.getByRole('button', { name: 'File in Saturday' }));
+    const { menu, drop } = await carry(screen.getByText('Drag the card to a folder'), 'Saturday');
+    expect(menu).toHaveAccessibleName('File “Call mom” in…');
+    await drop();
     await waitFor(async () => {
       expect(await repos.cards.get(card.id)).toMatchObject({ dueDate: '2026-12-05', tabId: null });
     });

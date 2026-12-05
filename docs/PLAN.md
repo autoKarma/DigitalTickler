@@ -223,21 +223,67 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ## Phase 7 — Card box, management and settings · `phase-07-card-management`
 
 ### 7.1 Card box view
-- Full card-box visual: dividers in order, card counts and colors accurately stacked per tab; tap a divider to open that tab's cards. The mini box in the top bar shares this rendering.
-- ⏸ **Pending design decision (D-045):** the look of the tab dividers (`TabDivider`, and the tabs in `MiniCardBox`) is provisional (6.4 settled three tab positions, full names when they fit, and the tall box for tapping, D-124). Before building this part, show the user the dividers in real use and ask how to tweak them (2–4 concrete options). Any part that uses dividers earlier (e.g. 3.3 Filing) uses the current design and flags this as still open.
+- Full card-box visual: dividers in order and card colors stacked per tab, with no card counts (D-124); tap a divider to open that tab's cards (done in 6.4). The mini box in the top bar shares this rendering.
+- ✅ **Divider look (D-045, settled by D-130):** short tabs with a sliver of each divider below, index-card edges peeking up between dividers, dividers a touch darker toward the back; same in the top-bar box. Tap areas stay ≥44px.
 - **Pull a recurring card to an earlier day (added by the user on 2026-12-04, D-102):** open a later tab (e.g. Saturday) and drag a recurring card onto any earlier day tab, Today included (with a tap alternative). On that day:
   - Done: it moves on to its next natural occurrence, and the occurrence it was pulled from counts as done (Saturday's square, not an extra one on the day it was done).
   - Skipped, or left unmarked when the day ends: it goes back to its usual day, with no skip and no blank.
   - Tests: domain test-first (pulled across a week or month boundary, onto Today or another earlier day, done, skipped, untouched at rollover, metrics on the occurrence), store, RTL and E2E.
+  - ✅ On the earlier day it shows a "From Sat" tag (D-131).
 - **WL:** 3.
 
-### 7.2 Cards management
-- List and grid views of all cards regardless of tab: sort/filter by type, tab, zone, routine, project, status and due date; search; bulk move, retype, edit and delete.
+### 7.2a Browsing every card (split from 7.2, D-133)
+- List and grid views of all cards regardless of tab: search, filter chips (type, folder, status, due, routine, project) and sort. The cards in the box by default; rows show where each card is. Zones come with Phase 8 (a Zone filter then).
 - **WL:** 7.10.
 
-### 7.3 Settings
-- Category colors (tabs and cards), custom categories with color and default frequency, font size, cards per view, auto-condense, week start, review day, export/import backup UI (import replaces everything; offer an export of the current data first, then confirm — D-067).
+### 7.2b Bulk actions (split from 7.2, D-133; re-cut by D-135)
+- A **Select** button on the Cards page; checkboxes on rows and card faces; Select all (shown) and Done; a bottom bar with "N selected" and the actions.
+- **Move** (the slide-out folder menu, Pick a date…): one-time cards, ideas and projects go there; done and archived cards go back in the box there, active again. Daily and recurring cards stay put for now, with a note (pausing is 7.2c).
+- **Change type**: the type picker; to a Recurring type, the frequency picker once, for every selected card; if some already have a schedule, a pop-up first: Replace all, Keep theirs, Let me decide for each (one card at a time, Replace / Keep, "Do this for the rest").
+- **Archive / Restore** (Restore puts archived cards where their type normally goes) and **Delete**. Every action has one Undo.
+- Tests: domain test-first (`cards/bulk.ts`), store, RTL, E2E with screenshots.
+- **WL:** 7.10.
+
+### 7.2c Pausing repeating cards (added by the user, D-136)
+- Moving a daily or recurring card (bulk Move first) pauses it and its metrics, after a pop-up: Pause / Don't move, with "Do this for the rest".
+- Moved to a date or a day/month folder: paused until that day, then back on its schedule. Moved to Someday: paused until moved to a date or its schedule is edited.
+- Paused days are left out of the metrics (no squares, not counted). Data change (schema bump), domain test-first (metrics, rollover, Today, filing), store, RTL, E2E.
+- ✅ Built as D-140. Looks and resuming (D-139): a dashed tag with a pause icon ("⏸ till Dec 19"); the icon on the Cards row; Resume now in the editor; moving to Today resumes; paused cards move from their folder too.
+- **WL:** 7.10, 7.5.
+
+### 7.2d Metrics and colors in bulk (D-135)
+- Bulk: turn metrics on or off for the selected cards; give them a color of their own from a large palette of color chips (not a full color picker). A card's own color overrides its type's color everywhere it is drawn. Data change (schema bump).
+- ✅ Built as D-142. The user's choices (D-141): 36 chips plus Type's color (now 12 pastels and 24 bolder, neons included: D-143); set from the Cards page (More → Color) and in the editor (a Color button by the type buttons); shown everywhere the card is drawn; metrics On / Off / As in Settings.
+- **WL:** 7.10, 5.9.
+
+### 7.3 Settings (split into 7.3a–c on 2026-12-05)
 - **WL:** 5.9, 8.1, 8.9.
+
+#### 7.3a Page layout and preferences ✅
+- One scrolling page with headings (D-146): Today (cards on one screen, gaps, routine text size), Cards (text size slider with a sample card, handwriting), Calendar (week start, review day, Jan–Dec tabs), Metrics.
+- Cards behind month tabs show behind their season while the month tabs are off (D-145).
+- Tests: domain, theme, RTL, E2E (`e2e/settings.spec.ts`).
+
+#### 7.3b Colors and categories ✅
+- A color for each type (its tab and its cards; a card's own color wins, D-141), custom categories with a name, color and default frequency; the editor pre-fills a new card's frequency from its category.
+- Settled (D-152–D-155): cards keep their own colors (no clear-all); a Card types list with sheets and a Tab colors list; the 36 card chips plus Default; built-in names fixed; default frequency = a simple rule from today; delete moves the cards to a type that works the same way, with Undo.
+- Tests: domain (category rules, deleting a category that has cards), repositories, RTL, E2E.
+
+#### 7.3c Backup ✅
+- Export and import (import replaces everything; offer an export of the current data first, then confirm — D-067).
+- Tests: RTL, integration round trip, E2E download and upload.
+- Settled (D-156, D-157): a Backup section last; one summary sheet with Export my data first / Replace my data / Cancel; Undo after an import; Last exported date.
+
+### 7.4 Slide-out folders in the card editor (added by the user on 2026-12-05, D-134) ✅
+- When a card (or a subtask line) is dragged in the card editor, the folders slide out from the right, as on Today and in the card box, instead of the tab rail along the bottom.
+- ✅ Settled (D-158): the rail goes away entirely. Tapping files through the quick dates and the Date field. Built as D-159. Someday is pinned below the folders for every card, everywhere (D-160).
+- Tests: RTL and E2E for dragging onto the slide-out folders from the editor (new card, editing, a subtask line), updated screenshots.
+
+### 7.5 Card types on one row in the editor (added by the user on 2026-12-05, D-138) ✅
+- On the card editor (new card and editing), the card type buttons fit on **one row**, even if that means shrinking each to a one-letter abbreviation of its type (e.g. D, R, O, I, P). Today they can wrap onto three rows on a phone, which takes too much room.
+- ✅ Settled (D-161): full names when they fit, else short labels (D R O I P, more letters when shared); rows of five on a phone with the built-in types first and custom types on a second row; the Color swatch ends the first row.
+- Tests: RTL (every type still reachable and named for screen readers), E2E at phone and desktop widths (one row, no sideways scroll), updated screenshots.
+- **WL:** 7.4.6.
 
 ---
 
@@ -312,6 +358,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ## Phase 12+ — Future (outline; detail when reached)
 - **Follow-up tasks (added by the user on 2026-12-04, D-116; WISHLIST "Added later" 1):** finishing a one-time task that needs a follow-up (e.g. "called the doctor, left a message") makes a new follow-up card that is easy to create, easy to schedule, and clearly linked to the card it came from. Not scheduled yet; the user may move it earlier. Design questions for then: where it starts (e.g. a "Done, needs a follow-up" choice when completing), how the link shows on both cards, and whether follow-ups chain.
+- **Top, middle and bottom of Today (added by the user on 2026-12-05, D-149; WISHLIST "Added later" 2):** the Today table in three areas; dragging a card into one moves it there, and a daily or recurring card remembers the area for next time (each drag updates it). Condense keeps areas; no blank space marks the breaks. One-time, idea, project and routine cards start in the middle area (D-150, D-151); a one-time card dragged to another area stays there for the rest of the day (D-151). Goal: cards lie in the rough order of the day. Not scheduled yet; the user may move it earlier. Ideas to offer when designed (D-149): call the areas Morning / Afternoon / Evening (or let the user name them); set the area in the editor too (a tap alternative to dragging, CLAUDE.md §9); a faint label or thin rule at each area's first card so the order is visible without wasted space; and maybe order within an area by drag too.
 - Cloud sync and accounts (data already has `ownerId`).
 - Family groups and roles; Delegate tab.
 - Assigning cards: auto-accepted for kids, accept/reject for adults, rejection returns ownership to the originator.

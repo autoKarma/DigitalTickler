@@ -181,16 +181,9 @@
   touch-action: manipulation;
 }
 
-.card[data-text='small'] .check {
-  font-size: 0.8125rem;
-}
-
-.card[data-text='medium'] .check {
-  font-size: 0.9375rem;
-}
-
-.card[data-text='large'] .check {
-  font-size: 1.1875rem;
+/* The item text size: the routine's own size, or the card text size (D-148). */
+.check {
+  font-size: var(--routine-font, 0.9375rem);
 }
 
 .box {

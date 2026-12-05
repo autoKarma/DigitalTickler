@@ -1,6 +1,7 @@
 import {
   DndContext,
   DragOverlay,
+  MeasuringStrategy,
   useDraggable,
   pointerWithin,
   type DragEndEvent,
@@ -11,6 +12,7 @@ import {
   filingPreview,
   quickFileChips,
   SUBTASK_CATEGORY,
+  subtaskMenuTabs,
   subtaskTitle,
   type RoutineChoice,
   type RoutineFileProblemCode,
@@ -31,7 +33,6 @@ import {
   type Settings,
   type TabId,
 } from '@domain/model';
-import { tabsForMode } from '@domain/tabs';
 import { Button } from '@ui/Button/Button';
 import { ChecklistIcon, GripIcon, RepeatIcon, TrashIcon } from '@ui/icons/icons';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
@@ -45,10 +46,12 @@ import { CARD_DRAG_ID, centreUnderPointer, useCardSensors } from './dragToTab';
 import { FILE_PROBLEM_TEXT } from './messages';
 import { QuickDates } from './QuickDates';
 import { RecurrencePicker } from './RecurrencePicker';
+import { typeChange } from '@domain/cards/categories';
 import { RoutineRail } from './RoutineRail';
 import { LINE_DRAG } from './SubtaskLineEnd';
 import { routineDropTarget } from './routineDrop';
-import { TabRail } from './TabRail';
+import { FolderMenu } from '@features/today/FolderMenu';
+import { ColorRow } from './ColorRow';
 import { TypePicker } from './TypePicker';
 import styles from './CardEditor.module.css';
 
@@ -65,7 +68,7 @@ export interface CardEditorProps {
   onChange: (card: Card) => void;
   /** Presses File (or Save); resolves to what is still missing, or null when it was filed. */
   onFile: () => Promise<Missing>;
-  /** Drops the card on a tab, or taps the tab: files it there at once (D-078). */
+  /** Drops the card on a slide-out folder, or taps a quick date: files it there at once. */
   onFileIn: (tabId: TabId) => Promise<Missing>;
   /** The routines, for a daily card (part 5.1). */
   routines?: readonly Routine[];
@@ -82,11 +85,11 @@ export interface CardEditorProps {
   metricsPanel?: ReactNode;
   /** The end of each checklist line: a project subtask's place and Open (D-117). */
   lineEnd?: DetailsEditorProps['lineEnd'];
-  /** A project's subtask line dropped on a tab (its line end's button, 6.3b, D-121). */
+  /** A project's subtask line dropped on a folder (its line end's button, 6.3b, D-121). */
   onDropLine?: (lineId: string, tabId: TabId) => void;
 }
 
-/** The card, as something to pick up and drop on a tab. */
+/** The card, as something to pick up and drop on a folder or a routine. */
 function DraggableCard({
   enabled,
   target,
@@ -111,7 +114,7 @@ function DraggableCard({
       {enabled && (
         <div className={styles.grip} aria-hidden="true">
           <GripIcon size={18} />
-          {target === 'tab' ? 'Drag the card to a tab' : 'Drag the card to a routine'}
+          {target === 'tab' ? 'Drag the card to a folder' : 'Drag the card to a routine'}
         </div>
       )}
     </div>
@@ -161,13 +164,8 @@ export function CardEditor({
   const kind = kindOf(card.categoryId, categories) ?? 'oneTime';
   const filable = kind === 'oneTime' || kind === 'idea' || kind === 'project';
   const routinable = kind === 'daily' && onFileInRoutine !== undefined;
-  const tabs = useMemo(
-    () =>
-      tabsForMode(settings)
-        .filter((t) => t.id !== 'archive')
-        .sort((a, b) => a.order - b.order),
-    [settings],
-  );
+  /** The folders that slide out while the card or a line is carried (7.4, D-158). */
+  const tabs = useMemo(() => subtaskMenuTabs(today, settings), [today, settings]);
   const previewId = filingPreview(card, kind, today, settings);
   const preview = tabs.find((t) => t.id === previewId);
   /** What is being carried: the card, or one of its subtask lines (`LINE_DRAG`). */
@@ -183,6 +181,9 @@ export function CardEditor({
       ? blocks.find((b) => b.id === dragging.slice(LINE_DRAG.length))
       : undefined;
   const category = categories.find((c) => c.id === card.categoryId);
+  /** What the slide-out folders are about: open while the card or a line is carried to a tab. */
+  const folderCard =
+    dragging === null || (!draggedLine && (!filable || dragging !== CARD_DRAG_ID)) ? null : card;
 
   const update = (changes: Partial<Card>) => {
     setProblems([]);
@@ -266,6 +267,8 @@ export function CardEditor({
     <DndContext
       sensors={sensors}
       collisionDetection={pointerWithin}
+      // The folders slide in after the drag starts: keep measuring where they are.
+      measuring={{ droppable: { strategy: MeasuringStrategy.WhileDragging, frequency: 100 } }}
       onDragStart={({ active }: DragStartEvent) => {
         setDragging(String(active.id));
       }}
@@ -274,7 +277,7 @@ export function CardEditor({
       }}
       onDragEnd={dragEnd}
     >
-      <div className={styles.editor} data-mode={mode}>
+      <div className={styles.editor} data-mode={mode} data-rail={routinable || undefined}>
         <div className={styles.cardArea}>
           <DraggableCard
             enabled={(filable || routinable) && !filing}
@@ -282,6 +285,7 @@ export function CardEditor({
           >
             <IndexCard
               categoryId={card.categoryId}
+              color={card.color}
               categoryLabel={category?.name ?? ''}
               title={card.title}
               headingLevel={2}
@@ -428,17 +432,6 @@ export function CardEditor({
           )}
         </div>
 
-        {filable && (
-          <div className={styles.rail}>
-            <TabRail
-              tabs={tabs}
-              current={previewId}
-              disabled={filing}
-              onFile={(tabId) => void file(tabId)}
-            />
-          </div>
-        )}
-
         {routinable && (
           <div className={styles.rail}>
             <RoutineRail
@@ -456,15 +449,43 @@ export function CardEditor({
           </div>
         )}
 
-        <TypePicker
-          categories={categories}
-          value={card.categoryId}
-          onChange={(categoryId: CategoryId) => {
-            setNaming(false);
-            update({ categoryId });
-          }}
-        />
+        <div className={styles.typeArea}>
+          <TypePicker
+            categories={categories}
+            value={card.categoryId}
+            onChange={(categoryId: CategoryId) => {
+              setNaming(false);
+              const picked = categories.find((c) => c.id === categoryId);
+              // A type with a default frequency fills in the repeat (D-153).
+              update(
+                picked ? typeChange(card, picked, today, settings.weekStartsOn) : { categoryId },
+              );
+            }}
+          />
+          <ColorRow
+            card={card}
+            onChange={(color) => {
+              update({ color });
+            }}
+          />
+        </div>
       </div>
+      {/* Carrying the card or a subtask line slides the folders out (7.4, D-134, D-158). */}
+      <FolderMenu
+        card={folderCard}
+        kind={draggedLine ? 'oneTime' : kind}
+        tabs={tabs}
+        mode="drag"
+        today={today}
+        offersToday
+        title={
+          draggedLine
+            ? `Schedule “${draggedLine.text.trim()}”`
+            : `File “${card.title.trim() || 'New card'}” in…`
+        }
+        onFile={() => undefined}
+        onClose={() => undefined}
+      />
       <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
         {dragging !== null && (
           <div className={styles.overlay}>
@@ -477,6 +498,7 @@ export function CardEditor({
             ) : (
               <MiniCard
                 categoryId={card.categoryId}
+                color={card.color}
                 title={card.title.trim() || 'New card'}
                 width={120}
               />

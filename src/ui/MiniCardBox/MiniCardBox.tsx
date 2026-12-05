@@ -1,8 +1,10 @@
 import { useId } from 'react';
-import { categorySwatch, type Swatch } from '@ui/theme/theme';
+import { cardSwatch, categorySwatch, type Swatch } from '@ui/theme/theme';
+import { adjust, isHexColor } from '@ui/tokens/color';
 import { useTheme } from '@ui/theme/useTheme';
 import {
   BOX,
+  depthShade,
   itemSpan,
   layoutCardBox,
   rimY,
@@ -103,7 +105,7 @@ export function MiniCardBox({
         <path d={inner} fill="var(--color-box-shade)" />
         {layout.shapes.map((shape, index) => {
           if (shape.kind === 'card') {
-            const swatch = categorySwatch(theme, shape.categoryId);
+            const swatch = cardSwatch(theme, shape);
             return (
               <rect
                 key={index}
@@ -121,6 +123,9 @@ export function MiniCardBox({
           }
           const swatch = tabSwatch(shape.colorId);
           const { tab } = shape;
+          // A touch darker toward the back of the box (D-130).
+          const shade = depthShade(shape.z, box);
+          const tint = (color: string) => (isHexColor(color) ? adjust(color, -shade) : color);
           return (
             <g key={index} data-tab={shape.sectionId}>
               <path
@@ -133,8 +138,8 @@ export function MiniCardBox({
                   `Q${String(shape.x + shape.width)} ${String(shape.y)} ${String(shape.x + shape.width)} ${String(shape.y + 1)} ` +
                   `V${String(shape.y + shape.height)} Z`
                 }
-                fill={swatch.paper}
-                stroke={swatch.edge}
+                fill={tint(swatch.paper)}
+                stroke={tint(swatch.edge)}
                 {...STROKE}
               />
               {labels && (

@@ -78,6 +78,50 @@ describe('categories', () => {
     expect(await repos.categories.get(unused.id)).toBeUndefined();
     expect(await repos.categories.get(garden.id)).toBeDefined();
   });
+
+  it('moves a custom category’s cards to another one and deletes it in one go (D-154)', async () => {
+    const garden = custom();
+    await repos.categories.save(garden);
+    const mine = [card({ categoryId: garden.id }), card({ categoryId: garden.id })];
+    const other = card({ categoryId: 'oneTime' });
+    await repos.cards.saveMany([...mine, other]);
+
+    const moved = await repos.categories.deleteMovingCards(
+      garden.id,
+      'recurring',
+      '2026-12-06T09:00:00.000Z',
+    );
+    expect(moved.map((c) => c.id).sort()).toEqual(mine.map((c) => c.id).sort());
+    expect(moved.every((c) => c.categoryId === garden.id)).toBe(true);
+    expect(await repos.categories.get(garden.id)).toBeUndefined();
+    for (const c of mine) {
+      expect(await repos.cards.get(c.id)).toMatchObject({
+        categoryId: 'recurring',
+        updatedAt: '2026-12-06T09:00:00.000Z',
+      });
+    }
+    expect(await repos.cards.get(other.id)).toEqual(other);
+
+    // Undo: the category and its cards come back as they were.
+    await repos.categories.restore(garden, moved);
+    expect(await repos.categories.get(garden.id)).toEqual(garden);
+    expect(await repos.cards.get(mine[0]?.id ?? '')).toEqual(mine[0]);
+  });
+
+  it('will not move cards to a missing category or delete a built-in one', async () => {
+    const garden = custom();
+    await repos.categories.save(garden);
+    const kept = card({ categoryId: garden.id });
+    await repos.cards.save(kept);
+    await expect(
+      repos.categories.deleteMovingCards(garden.id, 'nope', '2026-12-06T09:00:00.000Z'),
+    ).rejects.toMatchObject({ code: 'unknownCategory' });
+    await expect(
+      repos.categories.deleteMovingCards('daily', 'oneTime', '2026-12-06T09:00:00.000Z'),
+    ).rejects.toMatchObject({ code: 'builtInCategory' });
+    expect(await repos.cards.get(kept.id)).toEqual(kept);
+    expect(await repos.categories.get(garden.id)).toEqual(garden);
+  });
 });
 
 describe('cards', () => {

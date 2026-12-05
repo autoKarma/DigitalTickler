@@ -4,7 +4,7 @@ import type { CardKind, CategoryId } from './category';
 import { timestamp, type ModelContext, type Timestamp } from './ids';
 import { isLocalDate, type LocalDate } from './localDate';
 import { metricsOverrideProblems, type MetricsOverride } from './metrics';
-import { hasDuplicates, isFilled, problem, type Problem } from './problem';
+import { hasDuplicates, isFilled, isHexColor, problem, type Problem } from './problem';
 import { recurrenceProblems, type RecurrenceRule } from './recurrence';
 import type { TabId } from './tab';
 
@@ -37,6 +37,16 @@ export interface ChecklistItem {
 
 export type DetailBlock = TextBlock | ChecklistItem;
 
+/**
+ * A time a daily or recurring card was paused (part 7.2c, D-136): from `from` up to, not
+ * including, `until`, the day it is back on its schedule. `until` null: paused until the
+ * user moves it to a day (in Someday). Paused days are left out of its metrics.
+ */
+export interface Pause {
+  from: LocalDate;
+  until: LocalDate | null;
+}
+
 export interface Card {
   id: string;
   /** Required to finish the card (WL 7.4.3). */
@@ -54,12 +64,24 @@ export interface Card {
    * that was skipped by the move. Done by then, that skip becomes a completion (D-091).
    */
   movedFrom: LocalDate | null;
+  /**
+   * Recurring cards pulled to an earlier day (D-102): the occurrence they were pulled from.
+   * Done, it counts on that occurrence; skipped or left unmarked, the card goes back to it.
+   */
+  pulledFrom: LocalDate | null;
+  /** Daily and recurring cards: the times it was paused, oldest first (D-136). */
+  pauses: Pause[];
   routineId: string | null;
   zoneId: string | null;
   /** Subtask cards: the project card they belong to. */
   projectId: string | null;
   /** Card-level overrides of the global metrics settings. */
   metrics: MetricsOverride | null;
+  /**
+   * The card's own paper color (part 7.2d, D-141), shown everywhere the card is drawn.
+   * Null = its type's color.
+   */
+  color: string | null;
   /** The day the user last reset this card's metrics (WL 7.5; D-090). Null = never. */
   metricsResetOn: LocalDate | null;
   /** Forward-compatible for family sharing (D-003). Null = the local user. */
@@ -89,11 +111,14 @@ export function createCard(input: CardInput, ctx: ModelContext): Card {
     dueDate: null,
     recurrence: null,
     movedFrom: null,
+    pulledFrom: null,
+    pauses: [],
     routineId: null,
     zoneId: null,
     projectId: null,
     metrics: null,
     metricsResetOn: null,
+    color: null,
     ownerId: null,
     assigneeId: null,
     status: 'draft',
@@ -189,9 +214,28 @@ export type CardProblemCode =
   | 'invalidReviewKeptOn'
   | 'invalidMetricsResetOn'
   | 'invalidMovedFrom'
+  | 'invalidPulledFrom'
+  | 'invalidPauses'
+  | 'invalidCardColor'
   | 'invalidColor'
   | 'invalidResetInterval'
   | 'invalidMetricsDisplay';
+
+/** Pauses in order, each with a start before its end; only the last may be open. */
+function pausesValid(pauses: unknown): boolean {
+  if (!Array.isArray(pauses)) return false;
+  let previous: LocalDate | null = null;
+  for (const [i, p] of (pauses as unknown[]).entries()) {
+    if (typeof p !== 'object' || p === null) return false;
+    const { from, until } = p as { from: unknown; until: unknown };
+    if (!isLocalDate(from)) return false;
+    if (until !== null && (!isLocalDate(until) || until <= from)) return false;
+    if (until === null && i !== pauses.length - 1) return false;
+    if (previous !== null && from < previous) return false;
+    previous = until ?? from;
+  }
+  return true;
+}
 
 /** Data-integrity checks for any stored card, finished or not. */
 export function cardProblems(card: Card): Problem<CardProblemCode>[] {
@@ -217,8 +261,15 @@ export function cardProblems(card: Card): Problem<CardProblemCode>[] {
   if (card.movedFrom !== null && !isLocalDate(card.movedFrom)) {
     problems.push(problem('invalidMovedFrom', 'movedFrom'));
   }
+  if (card.pulledFrom !== null && !isLocalDate(card.pulledFrom)) {
+    problems.push(problem('invalidPulledFrom', 'pulledFrom'));
+  }
+  if (!pausesValid(card.pauses)) problems.push(problem('invalidPauses', 'pauses'));
   if (card.metricsResetOn !== null && !isLocalDate(card.metricsResetOn)) {
     problems.push(problem('invalidMetricsResetOn', 'metricsResetOn'));
+  }
+  if (card.color !== null && !isHexColor(card.color)) {
+    problems.push(problem('invalidCardColor', 'color'));
   }
   problems.push(...metricsOverrideProblems(card.metrics));
   return problems;

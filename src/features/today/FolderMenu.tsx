@@ -37,6 +37,16 @@ export interface FolderMenuProps {
   fromBox?: boolean;
   /** A heading of its own, e.g. "Do “Kitchen remodel” again in…" (part 6.5). */
   title?: string | undefined;
+  /**
+   * Pulling a recurring card to an earlier day (part 7.1, D-102): only the day tabs given
+   * are offered, with no date to pick.
+   */
+  pull?: boolean;
+  /**
+   * Filing from the card editor (part 7.4, D-158): today's folder is offered too, as on
+   * the tab rail it replaces.
+   */
+  offersToday?: boolean;
 }
 
 export interface SubtaskSchedule {
@@ -81,6 +91,8 @@ export function FolderMenu({
   schedule,
   fromBox = false,
   title,
+  pull = false,
+  offersToday = false,
 }: FolderMenuProps) {
   const reduced = useReducedMotion() ?? false;
   return (
@@ -119,6 +131,8 @@ export function FolderMenu({
               schedule={schedule}
               fromBox={fromBox}
               title={title}
+              pull={pull}
+              offersToday={offersToday}
             />
           </motion.div>
         </>
@@ -139,6 +153,8 @@ function MenuBody({
   schedule,
   fromBox = false,
   title,
+  pull = false,
+  offersToday: alsoToday = false,
 }: FolderMenuProps & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -148,9 +164,9 @@ function MenuBody({
   const [date, setDate] = useState('');
   // A subtask, or a card from the card box, can go to today; a card moved off Today goes to
   // a later day.
-  const offersToday = schedule !== undefined || fromBox;
+  const offersToday = schedule !== undefined || fromBox || alsoToday;
   const earliest = offersToday ? today : addDays(today, 1);
-  const shown = menuFolders(tabs, kind, fits, offersToday ? MENU_ALWAYS + 1 : MENU_ALWAYS);
+  const shown = menuFolders(tabs, fits, offersToday ? MENU_ALWAYS + 1 : MENU_ALWAYS);
 
   // How many folders fit; `menuFolders` keeps the fixed eight, and pins Someday (D-115).
   useLayoutEffect(() => {
@@ -196,16 +212,21 @@ function MenuBody({
       tabIndex={-1}
     >
       <h2 id={headingId} className={styles.menuTitle}>
-        {title ?? menuHeading(card, kind, pastDay, schedule, fromBox)}
+        {title ??
+          (pull ? `Pull “${card.title}” to…` : menuHeading(card, kind, pastDay, schedule, fromBox))}
       </h2>
       <p className={styles.menuHint}>
-        {kind === 'daily' && !schedule && !fromBox
-          ? pastDay === undefined
-            ? 'Drop it on any folder. It’s back tomorrow.'
-            : 'Drop it on any folder. It carries on as usual.'
-          : mode === 'drag'
-            ? 'Drop it on a folder.'
-            : 'Tap a folder.'}
+        {pull
+          ? mode === 'drag'
+            ? 'Drop it on an earlier day.'
+            : 'Tap an earlier day.'
+          : kind === 'daily' && !schedule && !fromBox
+            ? pastDay === undefined
+              ? 'Drop it on any folder. It’s back tomorrow.'
+              : 'Drop it on any folder. It carries on as usual.'
+            : mode === 'drag'
+              ? 'Drop it on a folder.'
+              : 'Tap a folder.'}
       </p>
       <div ref={list} className={styles.menuList}>
         <TabRail
@@ -231,7 +252,7 @@ function MenuBody({
       )}
       {mode === 'tap' && (
         <div className={styles.menuFooter}>
-          {picking ? (
+          {pull ? null : picking ? (
             <form className={styles.dateRow} onSubmit={submit}>
               <label className={styles.dateField}>
                 <span>Date</span>

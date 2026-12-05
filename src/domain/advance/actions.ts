@@ -17,6 +17,7 @@ import { nextOccurrence } from '../recurrence/occurrences';
 import { maxDate } from '../tabs/dates';
 import { DAY_TAB_IDS } from '../tabs/daysSeasons';
 import { dateRangeForTab, type TabSettings } from '../tabs/engine';
+import { unpull } from './pull';
 
 export interface ActionResult {
   card: Card;
@@ -50,14 +51,15 @@ function actOnRecurring(
   ctx: ModelContext,
 ): ActionResult {
   if (!card.recurrence) throw new Error(`Recurring card ${card.id} has no recurrence`);
-  const occurrence = card.dueDate ?? today;
+  // A card pulled to an earlier day stands for the occurrence it was pulled from (D-102).
+  const occurrence = card.pulledFrom ?? card.dueDate ?? today;
   const recordOn = pendingMove(card, today) ?? occurrence;
   const next = nextOccurrence(card.recurrence, maxDate(occurrence, today));
   const now = timestamp(ctx.clock);
   const updated: Card =
     next === null
-      ? { ...card, status: 'done', doneAt: now, movedFrom: null, updatedAt: now } // ended
-      : { ...card, dueDate: next, movedFrom: null, updatedAt: now };
+      ? { ...card, status: 'done', doneAt: now, movedFrom: null, pulledFrom: null, updatedAt: now } // ended
+      : { ...card, dueDate: next, movedFrom: null, pulledFrom: null, updatedAt: now };
   return { card: updated, records: [record(card, recordOn, outcome, ctx)] };
 }
 
@@ -89,7 +91,11 @@ export function skipCard(
   ctx: ModelContext,
 ): ActionResult {
   if (kind === 'idea' || kind === 'project') throw new Error(`A ${kind} card cannot be skipped`);
-  if (kind === 'recurring') return actOnRecurring(card, today, 'skipped', ctx);
+  if (kind === 'recurring') {
+    // Pulled to an earlier day (D-102): it just goes back to its usual day, with no skip.
+    if (card.pulledFrom !== null) return { card: unpull(card, ctx), records: [] };
+    return actOnRecurring(card, today, 'skipped', ctx);
+  }
   const records = [record(card, today, 'skipped', ctx)];
   if (kind === 'daily') return { card, records };
   return {
@@ -115,6 +121,7 @@ export function fileCard(
     ...card,
     filedOn: today,
     movedFrom: null,
+    pulledFrom: null,
     needsReschedule: false,
     reviewKeptOn: null,
     updatedAt: timestamp(ctx.clock),

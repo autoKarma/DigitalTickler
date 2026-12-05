@@ -137,3 +137,12 @@ export function OpenIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Paused (part 7.2c, D-139): two upright bars. */
+export function PauseIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M9 6v12M15 6v12" strokeWidth={2.5} />
+    </Icon>
+  );
+}

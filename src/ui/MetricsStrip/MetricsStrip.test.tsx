@@ -4,7 +4,7 @@ import { MetricsStrip, type StripCellState, type StripGrid } from './MetricsStri
 
 function grid(states: StripCellState[]): StripGrid {
   const completed = states.filter((s) => s === 'completed').length;
-  const skipped = states.filter((s) => s === 'skipped').length;
+  const skipped = states.filter((s) => s === 'skipped' || s === 'skippedForNow').length;
   return {
     type: 'grid',
     cells: states.map((state) => ({ state })),
@@ -30,6 +30,14 @@ describe('MetricsStrip', () => {
     expect(squares(container)).toEqual(['completed', 'skipped', 'blank', 'completed', 'today']);
     expect(screen.getByText('2/3')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '2 done, 1 skipped, this month' })).toBeInTheDocument();
+  });
+
+  it('draws a skip that is only for now as its own square, counted as a skip (D-132)', () => {
+    const { container } = render(
+      <MetricsStrip metrics={grid(['completed', 'skippedForNow'])} periodLabel="this month" />,
+    );
+    expect(squares(container)).toEqual(['completed', 'skippedForNow']);
+    expect(screen.getByRole('img', { name: '1 done, 1 skipped, this month' })).toBeInTheDocument();
   });
 
   it('shades a partly done day by its share, dashed while today is still open (D-110)', () => {

@@ -142,3 +142,11 @@ Make family groups, assign roles to group members. Yams are assigned to a differ
    1. easy to create,
    2. easy to schedule, and
    3. easy to see is linked to, or spawned from, the original task.
+
+2. **Top, middle and bottom of the Today table** (2026-12-05, D-149). Divide the Today table into three areas: top, middle and bottom.
+   1. The user can drag a card into any of the three areas.
+   2. For a daily or recurring card, the app remembers the area the user chose and puts the card there by default the next time it comes up. Dragging it to another area updates that default every time.
+   3. Condense doesn't change a card's area, and no extra blank space is needed to mark a break between the areas.
+   4. One-time, idea, project and routine cards appear in the middle area by default (added 2026-12-05).
+   5. A one-time card dragged to another area stays there for the rest of that day. The idea is to get the day organized the way the user wants to see it for the rest of the day.
+   6. Why: when the user opens Today, the cards should be in the rough order the day's tasks need doing, so a card for right before bed isn't first on the table while a morning card is last and off the screen. The user is open to better ways of doing this.

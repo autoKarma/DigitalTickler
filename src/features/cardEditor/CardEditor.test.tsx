@@ -1,19 +1,22 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   createCard,
+  createCustomCategory,
   defaultCategories,
   defaultSettings,
   localDate,
   problem,
   sequentialIds,
   type Card,
+  type Category,
   type FinishProblemCode,
   type Problem,
   type TabId,
 } from '@domain/model';
+import { carry } from '../../test/carry';
 import { testCtx } from '../../test/db';
 import { CardEditor } from './CardEditor';
 
@@ -31,7 +34,9 @@ function Harness({
   onFileIn = () => Promise.resolve(null),
   onDelete = () => undefined,
   onChange,
+  types = categories,
 }: {
+  types?: Category[];
   initial?: Partial<Card>;
   mode?: 'new' | 'edit';
   onFile?: () => Promise<Problem<FinishProblemCode>[] | null>;
@@ -44,7 +49,7 @@ function Harness({
   return (
     <CardEditor
       card={card}
-      categories={categories}
+      categories={types}
       newId={newId}
       onChange={(next) => {
         setCard(next);
@@ -70,7 +75,7 @@ describe('CardEditor', () => {
     render(<Harness />);
     expect(card()).toHaveAttribute('data-category', 'oneTime');
     expect(card()).toHaveAccessibleName('New card');
-    expect(screen.getByText('One-time', { selector: 'span' })).toBeVisible();
+    expect(within(card()).getByText('One-time')).toBeVisible();
     expect(title()).toHaveFocus();
     expect(screen.getByRole('textbox', { name: 'Details' })).toHaveAttribute(
       'placeholder',
@@ -82,7 +87,7 @@ describe('CardEditor', () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     const types = screen.getAllByRole('radio');
-    expect(types.map((t) => t.textContent)).toEqual([
+    expect(types.map((t) => t.getAttribute('aria-label'))).toEqual([
       'Daily',
       'Recurring',
       'One-time',
@@ -202,44 +207,59 @@ describe('CardEditor', () => {
   });
 });
 
-describe('CardEditor: filing (part 3.3)', () => {
-  const rail = () => screen.getByRole('group', { name: 'File in a tab' });
+const grip = () => screen.getByText('Drag the card to a folder');
 
-  it('shows the date picker and the tab rail for one-time, idea and project cards only', async () => {
+describe('CardEditor: type buttons on one row (part 7.5, D-161)', () => {
+  const pets = createCustomCategory(
+    { name: 'Pets', kind: 'oneTime', color: '#c8e6c9', order: -1 },
+    ctx,
+  );
+
+  it('names every type for screen readers and on hover, with a short label ready', () => {
+    render(<Harness types={[...categories, pets]} />);
+    const types = screen.getAllByRole('radio');
+    expect(types.map((t) => t.getAttribute('title'))).toEqual([
+      'Daily',
+      'Recurring',
+      'One-time',
+      'Idea',
+      'Project',
+      'Pets',
+    ]);
+    // Each button holds its full name and its short label; CSS shows one of them.
+    expect(types.map((t) => t.lastElementChild?.textContent)).toEqual([
+      'D',
+      'R',
+      'O',
+      'I',
+      'Pr',
+      'Pe',
+    ]);
+  });
+
+  it('puts the built-in types first, so custom ones start the second row', () => {
+    render(<Harness types={[pets, ...categories]} />);
+    expect(screen.getAllByRole('radio').at(-1)).toHaveAccessibleName('Pets');
+  });
+
+  it('every type is still picked by its name', async () => {
+    render(<Harness types={[...categories, pets]} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Pets' }));
+    expect(screen.getByRole('radio', { name: 'Pets' })).toHaveAttribute('aria-checked', 'true');
+  });
+});
+
+describe('CardEditor: filing (parts 3.3, 7.4)', () => {
+  it('shows the date picker for one-time, idea and project cards only, with no tab rail', async () => {
     render(<Harness />);
     expect(screen.getByLabelText('Date')).toBeVisible();
-    expect(
-      within(rail())
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual([
-      'Sunday',
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Next week',
-      'This month',
-      'Next month',
-      'Spring',
-      'Summer',
-      'Fall',
-      'Winter',
-      'Someday',
-    ]);
-    expect(screen.getByText('Pick a date, or drop the card on a tab.')).toBeVisible();
+    expect(screen.queryByRole('group', { name: 'File in a tab' })).not.toBeInTheDocument();
+    expect(screen.getByText('Pick a date, or drag the card to a folder.')).toBeVisible();
 
     await userEvent.click(screen.getByRole('radio', { name: 'Daily' }));
     expect(screen.queryByLabelText('Date')).not.toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'File in a tab' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'Idea' }));
     expect(screen.getByText('Goes in Someday unless you pick a date or a tab.')).toBeVisible();
-    expect(within(rail()).getByRole('button', { name: 'File in Someday' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
   });
 
   it('picking a date shows the tab File will use', async () => {
@@ -251,24 +271,90 @@ describe('CardEditor: filing (part 3.3)', () => {
       expect.objectContaining({ dueDate: '2026-12-05', tabId: null }),
     );
     expect(screen.getByText(/Dec 5 → files in Saturday/)).toBeVisible();
-    expect(within(rail()).getByRole('button', { name: 'File in Saturday' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: 'Clear date' })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Clear date' }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ dueDate: null }));
   });
 
-  it('tapping a tab files the card there at once (D-078)', async () => {
+  it('carrying the card slides the folders out, today first (D-134, D-158)', async () => {
+    render(<Harness initial={{ title: 'Return library books' }} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const { menu, drop } = await carry(grip());
+    expect(menu).toHaveAccessibleName('File “Return library books” in…');
+    expect(within(menu).getByText('Drop it on a folder.')).toBeVisible();
+    const folders = within(menu)
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+    // Today (Thursday) is offered too, then the days after it, as on the rail it replaces.
+    expect(folders.slice(0, 9)).toEqual([
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Next week',
+      'This month',
+    ]);
+    await drop();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
+  it('dropping the card on a folder files it there at once', async () => {
+    const onFileIn = vi.fn(() => Promise.resolve(null));
+    render(<Harness onFileIn={onFileIn} initial={{ title: 'Call mom' }} />);
+    const { drop } = await carry(grip(), 'Next week');
+    await drop();
+    await waitFor(() => {
+      expect(onFileIn).toHaveBeenCalledWith('nextWeek');
+    });
+  });
+
+  it('a one-time card gets Someday pinned under the folders too (D-160)', async () => {
+    render(<Harness initial={{ title: 'Learn Italian' }} />);
+    const { menu, drop } = await carry(grip());
+    const [list] = within(menu).getAllByRole('group');
+    const someday = within(menu).getByRole('button', { name: 'File in Someday' });
+    expect(list).not.toContainElement(someday);
+    await drop();
+  });
+
+  it('an idea or project gets Someday pinned under the folders', async () => {
+    const onFileIn = vi.fn(() => Promise.resolve(null));
+    render(<Harness onFileIn={onFileIn} initial={{ categoryId: 'idea', title: 'Pottery' }} />);
+    const { menu, drop } = await carry(grip(), 'Someday');
+    expect(within(menu).getAllByRole('button', { name: 'File in Someday' })).toHaveLength(1);
+    await drop();
+    await waitFor(() => {
+      expect(onFileIn).toHaveBeenCalledWith('someday');
+    });
+  });
+
+  it('dropping the card off the folders files nothing', async () => {
     const onFileIn = vi.fn(() => Promise.resolve(null));
     render(<Harness onFileIn={onFileIn} />);
-    await userEvent.click(screen.getByRole('button', { name: 'File in Next week' }));
+    const { drop } = await carry(grip());
+    await drop();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(onFileIn).not.toHaveBeenCalled();
+  });
+
+  it('tapping a quick date files the card there at once (D-078, D-103)', async () => {
+    const onFileIn = vi.fn(() => Promise.resolve(null));
+    render(<Harness onFileIn={onFileIn} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Next week' }));
     expect(onFileIn).toHaveBeenCalledWith('nextWeek');
   });
 
-  it('says what is missing when a tab cannot take the card', async () => {
+  it('says what is missing when a folder cannot take the card', async () => {
     render(<Harness onFileIn={() => Promise.resolve([problem('titleRequired', 'title')])} />);
-    await userEvent.click(screen.getByRole('button', { name: 'File in Monday' }));
+    const { drop } = await carry(grip(), 'Monday');
+    await drop();
     expect(await screen.findByRole('alert')).toHaveTextContent('Give the card a title first.');
   });
 
@@ -294,16 +380,43 @@ describe('CardEditor: filing (part 3.3)', () => {
     expect(screen.getByRole('button', { name: 'File' })).toHaveFocus();
   });
 
-  it('shows a drag handle only when the card can be dropped on a tab', async () => {
+  it('shows a drag handle only when the card can be dropped on a folder', async () => {
     render(<Harness />);
-    expect(screen.getByText('Drag the card to a tab')).toBeInTheDocument();
+    expect(grip()).toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'Recurring' }));
-    expect(screen.queryByText('Drag the card to a tab')).not.toBeInTheDocument();
+    expect(screen.queryByText('Drag the card to a folder')).not.toBeInTheDocument();
   });
 });
 
 describe('CardEditor: repeat schedule (part 3.3)', () => {
   const repeats = () => screen.getByRole('combobox', { name: 'Repeats' });
+
+  it('starts a card of a type with a default frequency on that repeat (D-153)', async () => {
+    const recurring = categories.map((c) =>
+      c.id === 'recurring' ? { ...c, defaultFrequency: 'weekly' as const } : c,
+    );
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} types={recurring} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Recurring' }));
+    const last = onChange.mock.lastCall?.[0] as Card | undefined;
+    expect(last).toMatchObject({
+      categoryId: 'recurring',
+      recurrence: { freq: 'weekly', byWeekday: [4], start: '2026-12-03' },
+    });
+    expect(repeats()).toHaveDisplayValue('Weekly on Thu');
+  });
+
+  it('keeps a repeat the card already has when its type changes', async () => {
+    const recurring = categories.map((c) =>
+      c.id === 'recurring' ? { ...c, defaultFrequency: 'yearly' as const } : c,
+    );
+    render(<Harness types={recurring} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Recurring' }));
+    await userEvent.selectOptions(repeats(), 'Daily');
+    await userEvent.click(screen.getByRole('radio', { name: 'One-time' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Recurring' }));
+    expect(repeats()).toHaveDisplayValue('Daily');
+  });
 
   it('offers quick choices based on today, and fills in Start on', async () => {
     const onChange = vi.fn();

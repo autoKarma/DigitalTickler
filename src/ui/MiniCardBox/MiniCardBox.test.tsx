@@ -43,6 +43,10 @@ describe('MiniCardBox', () => {
     expect(tabs[2]?.querySelector('path')).toHaveAttribute('fill', theme.tabs.day.paper);
     const recurring = container.querySelector('[data-category="recurring"]');
     expect(recurring).toHaveAttribute('fill', theme.categories.recurring.paper);
+    // Dividers further back are a touch darker (D-130); the front one keeps its own color.
+    const archive = tabs[0]?.querySelector('path');
+    expect(archive?.getAttribute('fill')).not.toBe(theme.tabs.archive.paper);
+    expect(archive?.getAttribute('fill')).toMatch(/^#[0-9a-f]{6}$/);
   });
 
   it('shows tab names only on a large box, unless asked', () => {

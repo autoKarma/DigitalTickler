@@ -79,6 +79,30 @@ describe('completing and moving cards from the card box (part 6.4)', () => {
     expect(store.getState().cards.find((c) => c.id === card.id)?.tabId).toBe('nextMonth');
   });
 
+  it('pulls a recurring card to an earlier day instead, with no skip, and Undo (D-102)', async () => {
+    const {
+      store,
+      repos,
+      first: card,
+    } = await setup({
+      categoryId: 'recurring',
+      recurrence: saturdays,
+      dueDate: localDate('2026-12-05'),
+    });
+    const change = await store.getState().moveInBox(card.id, { tabId: 'thu' });
+    expect(await repos.cards.get(card.id)).toMatchObject({
+      dueDate: '2026-12-03',
+      pulledFrom: '2026-12-05',
+    });
+    expect(await repos.completions.forCard(card.id)).toEqual([]);
+    // It is on Today now; done there, it counts as Saturday’s.
+    await store.getState().completeOnTable(card.id);
+    expect((await repos.completions.forCard(card.id)).map((r) => r.date)).toEqual(['2026-12-05']);
+    if (!change) throw new Error('no change');
+    await store.getState().undoMoveInBox(change);
+    expect((await repos.cards.get(card.id))?.pulledFrom).toBeNull();
+  });
+
   it('ignores a card that no longer exists', async () => {
     const { store } = await setup({});
     expect(await store.getState().completeInBox('gone')).toBeNull();
