@@ -14,6 +14,7 @@ import { nextOccurrence } from '../recurrence/occurrences';
 import { addDays } from '../tabs/dates';
 import { catchUpItems, type CatchUpItem } from './catchUp';
 import { advanceBucket } from './placement';
+import { unpull } from './pull';
 import { seasonsEndedBetween } from './seasons';
 
 export interface RolloverInput {
@@ -48,6 +49,11 @@ export function rollover(input: RolloverInput, ctx: ModelContext): RolloverResul
     if (original.status !== 'active') continue;
     const kind = kindOf(original.categoryId, input.categories);
     let card = original;
+
+    // Pulled to an earlier day that ended unmarked: back to its usual day, no record (D-102).
+    if (kind === 'recurring' && card.pulledFrom !== null && card.dueDate !== null) {
+      if (card.dueDate < today) card = unpull(card, ctx);
+    }
 
     if (kind === 'recurring' && card.recurrence && card.dueDate !== null && card.dueDate < today) {
       const next = nextOccurrence(card.recurrence, today, { inclusive: true });

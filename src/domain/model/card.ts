@@ -54,6 +54,11 @@ export interface Card {
    * that was skipped by the move. Done by then, that skip becomes a completion (D-091).
    */
   movedFrom: LocalDate | null;
+  /**
+   * Recurring cards pulled to an earlier day (D-102): the occurrence they were pulled from.
+   * Done, it counts on that occurrence; skipped or left unmarked, the card goes back to it.
+   */
+  pulledFrom: LocalDate | null;
   routineId: string | null;
   zoneId: string | null;
   /** Subtask cards: the project card they belong to. */
@@ -89,6 +94,7 @@ export function createCard(input: CardInput, ctx: ModelContext): Card {
     dueDate: null,
     recurrence: null,
     movedFrom: null,
+    pulledFrom: null,
     routineId: null,
     zoneId: null,
     projectId: null,
@@ -189,6 +195,7 @@ export type CardProblemCode =
   | 'invalidReviewKeptOn'
   | 'invalidMetricsResetOn'
   | 'invalidMovedFrom'
+  | 'invalidPulledFrom'
   | 'invalidColor'
   | 'invalidResetInterval'
   | 'invalidMetricsDisplay';
@@ -216,6 +223,9 @@ export function cardProblems(card: Card): Problem<CardProblemCode>[] {
   }
   if (card.movedFrom !== null && !isLocalDate(card.movedFrom)) {
     problems.push(problem('invalidMovedFrom', 'movedFrom'));
+  }
+  if (card.pulledFrom !== null && !isLocalDate(card.pulledFrom)) {
+    problems.push(problem('invalidPulledFrom', 'pulledFrom'));
   }
   if (card.metricsResetOn !== null && !isLocalDate(card.metricsResetOn)) {
     problems.push(problem('invalidMetricsResetOn', 'metricsResetOn'));

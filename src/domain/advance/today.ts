@@ -9,6 +9,7 @@ import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
 import type { Tab } from '../model/tab';
 import { nextOccurrence } from '../recurrence/occurrences';
+import { pullCard, unpull } from './pull';
 import { tabLayout, type TabSettings } from '../tabs/engine';
 import { fileCard, pendingMove, skipCard, type ActionResult, type FileTarget } from './actions';
 import { placeCard } from './placement';
@@ -295,6 +296,16 @@ export function moveFromToday(
     const date = 'date' in target ? target.date : layout.ranges.get(target.tabId)?.start;
     if (date === undefined)
       throw new RangeError(`Tab ${'tabId' in target ? target.tabId : ''} has no dates`);
+    // Pulled to today (D-102): to an earlier day than its usual one, it is pulled there
+    // instead; to its usual day, it goes back; later, its usual day's occurrence moves on.
+    if (card.pulledFrom !== null) {
+      if (date < card.pulledFrom) {
+        return { card: pullCard(card, { date }, today, settings, ctx), records: [] };
+      }
+      const back = unpull(card, ctx);
+      if (date === back.dueDate) return { card: back, records: [] };
+      return moveFromToday(back, kind, { date }, today, settings, ctx);
+    }
     // Moved again before its next regular day: still the same skipped occurrence (D-091).
     const occurrence = pendingMove(card, today) ?? card.dueDate ?? today;
     const skipped = skipCard({ ...card, dueDate: occurrence, movedFrom: null }, kind, today, ctx);

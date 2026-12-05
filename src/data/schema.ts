@@ -96,8 +96,18 @@ const V5: Migration = {
   upgrade: { settings: (settings) => ({ folderView: 'cards', ...settings }) },
 };
 
+/**
+ * Version 6 (part 7.1), no index changes. Cards gain `pulledFrom`, the occurrence a recurring
+ * card was pulled to an earlier day from (D-102): none.
+ */
+const V6: Migration = {
+  version: 6,
+  stores: {},
+  upgrade: { cards: (card) => ({ pulledFrom: null, ...card }) },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5];
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);

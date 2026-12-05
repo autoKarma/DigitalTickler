@@ -168,7 +168,7 @@ describe('migrations', () => {
     await v4.settings.put({ ...old, routineTextSize: 'large' } as never, SETTINGS_KEY);
     v4.close();
 
-    const v5 = await freshDb({ dexie });
+    const v5 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 5) });
     expect(v5.verno).toBe(5);
     const settings = await v5.settings.get(SETTINGS_KEY);
     expect(settings).toMatchObject({
@@ -201,6 +201,21 @@ describe('migrations', () => {
       id: 'c',
       metricsResetOn: '2026-12-01',
       movedFrom: null,
+      pulledFrom: null,
     });
+  });
+
+  it('v6 gives existing cards no pulled-from date (D-102)', async () => {
+    const dexie = memoryIdb();
+    const v5 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 5) });
+    const card = createCard({ categoryId: 'recurring', title: 'Laundry' }, testCtx());
+    const oldCard: Record<string, unknown> = { ...card };
+    delete oldCard.pulledFrom;
+    await v5.cards.add(oldCard as never);
+    v5.close();
+
+    const v6 = await freshDb({ dexie });
+    expect(v6.verno).toBe(6);
+    expect(await v6.cards.get(card.id)).toMatchObject({ title: 'Laundry', pulledFrom: null });
   });
 });

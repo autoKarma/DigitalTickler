@@ -56,6 +56,7 @@ describe('createCard', () => {
       reviewKeptOn: null,
       metricsResetOn: null,
       movedFrom: null,
+      pulledFrom: null,
     });
   });
 

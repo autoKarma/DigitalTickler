@@ -28,8 +28,8 @@ describe('defaultSettings', () => {
     expect(settingsProblems(defaultSettings())).toEqual([]);
   });
 
-  it('is at schema version 4', () => {
-    expect(SCHEMA_VERSION).toBe(5);
+  it('is at schema version 6', () => {
+    expect(SCHEMA_VERSION).toBe(6);
   });
 
   it('returns a fresh object each time', () => {
