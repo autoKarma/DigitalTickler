@@ -1,4 +1,11 @@
-import { render, screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+  waitFor,
+  waitForElementToBeRemoved,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StoreToast } from '@app/shell/StoreToast';
@@ -463,6 +470,25 @@ describe('Finished today: reviewing and putting back finished cards (D-100)', ()
     expect(
       screen.getByRole('button', { name: '2 done: show what’s finished today' }),
     ).toHaveFocus();
+  });
+
+  it('a card completed from the card box shows on the pile, and goes back to its folder (part 6.4)', async () => {
+    const { store, repos } = await setup([
+      { title: 'Learn piano', categoryId: 'idea', dueDate: null, tabId: 'someday' },
+    ]);
+    await act(async () => {
+      await store.getState().completeInBox('c0');
+    });
+    // No gap on the table: it was never on it.
+    expect(screen.queryByRole('list', { name: 'Today’s cards' })).not.toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole('button', { name: '1 done: show what’s finished today' }),
+    );
+    await userEvent.click(
+      within(sheet()).getByRole('button', { name: 'Put “Learn piano” back in Someday' }),
+    );
+    expect(await screen.findByText('Back in Someday: “Learn piano”')).toBeInTheDocument();
+    expect(await repos.cards.get('c0')).toMatchObject({ status: 'active', tabId: 'someday' });
   });
 
   it('says when a section is empty, and closes with Close', async () => {

@@ -33,18 +33,24 @@ test('the top bar reaches every screen', async ({ page }, testInfo) => {
   await page.goto('/');
   await finishFirstRun(page);
   const nav = page.getByRole('navigation', { name: 'Main' });
+  // The box appears without its grow animation, for the screenshot.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
 
   await page
     .getByRole('banner')
     .getByRole('button', { name: /^Card box/ })
     .click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Card box' })).toBeVisible();
-  // The box shows the user's own dividers: the day tabs, the future tabs and Archive.
-  const box = page.getByRole('img', { name: /^Your card box/ });
+  // The box blows up front and center (part 6.4) and shows the user's own dividers: the
+  // day tabs, the future tabs and Archive.
+  const box = page
+    .getByRole('dialog', { name: 'Card box' })
+    .getByRole('group', { name: 'Card box' });
   await expect(box.locator('[data-tab]')).toHaveCount(16);
   await expect(box.locator('[data-tab="archive"]')).toHaveCount(1);
   await noSidewaysScroll(page);
   await captureScreen(page, testInfo, 'card-box');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog', { name: 'Card box' })).toHaveCount(0);
 
   await nav.getByRole('link', { name: 'Cards' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Cards' })).toBeVisible();

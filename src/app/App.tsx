@@ -19,6 +19,7 @@ const PAGES: Record<Exclude<Route, 'styleguide'>, ComponentType> = {
   routine: lazy(() => import('@features/routines/RoutinePage')),
   cards: lazy(() => import('@features/cards/CardsPage')),
   box: lazy(() => import('@features/cardBox/CardBoxPage')),
+  folder: lazy(() => import('@features/cardBox/FolderPage')),
   settings: lazy(() => import('@features/settings/SettingsPage')),
   'catch-up': lazy(() => import('@features/catchUp/CatchUpPage')),
 };
@@ -91,7 +92,9 @@ function Screens() {
     <div className={styles.shell}>
       <TopBar route={route} />
       <Suspense fallback={null}>
-        <Current key={route === 'card' || route === 'routine' ? hash : route} />
+        <Current
+          key={route === 'card' || route === 'routine' || route === 'folder' ? hash : route}
+        />
       </Suspense>
       <StoreToast />
     </div>

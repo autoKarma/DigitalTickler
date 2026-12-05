@@ -50,7 +50,9 @@ test('an idea is yellow, has no metrics, and File puts it in Someday with no ext
   await expect(page.getByRole('radio', { name: 'Idea' })).toHaveAttribute('aria-checked', 'true');
   await expect(boxButton(page, 1)).toBeVisible();
   await boxButton(page, 1).click();
-  const box = page.getByRole('img', { name: /^Your card box/ });
+  const box = page
+    .getByRole('dialog', { name: 'Card box' })
+    .getByRole('group', { name: 'Card box' });
   await expect(box.locator('[data-category="idea"]')).toHaveCount(1);
 });
 

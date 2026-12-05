@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fixedClock } from '@domain/clock';
@@ -98,8 +98,43 @@ describe('App shell', () => {
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Card box, empty' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Card box' })).toBeVisible();
-    expect(screen.getByRole('img', { name: 'Your card box, empty' })).toBeVisible();
+    expect(await screen.findByRole('dialog', { name: 'Card box' })).toBeVisible();
+  });
+
+  it('blows the card box up from the top bar to open a folder (part 6.4)', async () => {
+    await openApp({ firstRunDone: true });
+    const banner = await screen.findByRole('banner');
+    await userEvent.click(within(banner).getByRole('button', { name: 'Card box, empty' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Card box' });
+    const box = within(dialog).getByRole('group', { name: 'Card box' });
+    // Every folder, named only (no card counts).
+    expect(within(box).getByRole('button', { name: 'Someday' })).toBeVisible();
+    expect(within(box).getByRole('button', { name: 'Archive' })).toBeVisible();
+
+    await userEvent.click(within(box).getByRole('button', { name: 'Someday' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Someday' })).toBeVisible();
+    expect(screen.getByText('No cards behind Someday.')).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    // Escape closes it without opening anything.
+    await userEvent.click(within(banner).getByRole('button', { name: 'Card box, empty' }));
+    await screen.findByRole('dialog', { name: 'Card box' });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('heading', { level: 1, name: 'Someday' })).toBeVisible();
+  });
+
+  it('opens Today from today’s own tab in the card box (part 6.4)', async () => {
+    window.location.hash = '#/box';
+    await openApp({ firstRunDone: true });
+    const box = await screen.findByRole('group', { name: 'Card box' });
+    // The test clock is on Thursday.
+    await userEvent.click(within(box).getByRole('button', { name: 'Thursday' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
   });
 
   it('opens a new card from the top bar', async () => {

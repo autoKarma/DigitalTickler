@@ -13,12 +13,13 @@ export const ROUTES = [
   'catch-up',
   'styleguide',
 ] as const;
-export type Route = (typeof ROUTES)[number] | 'card' | 'routine';
+export type Route = (typeof ROUTES)[number] | 'card' | 'routine' | 'folder';
 /** Routes with no id in them, for links and the top bar. */
-export type PlainRoute = Exclude<Route, 'card' | 'routine'>;
+export type PlainRoute = Exclude<Route, 'card' | 'routine' | 'folder'>;
 
 const CARD_PATH = /^card\/(.+)$/i;
 const ROUTINE_PATH = /^routine\/(.+)$/i;
+const FOLDER_PATH = /^box\/(.+)$/i;
 
 function pathOf(hash: string): string {
   return hash.replace(/^#\/?/, '').replace(/\/+$/, '');
@@ -28,6 +29,7 @@ export function routeFromHash(hash: string): Route {
   const path = pathOf(hash);
   if (CARD_PATH.test(path)) return 'card';
   if (ROUTINE_PATH.test(path)) return 'routine';
+  if (FOLDER_PATH.test(path)) return 'folder';
   const lower = path.toLowerCase();
   return (ROUTES as readonly string[]).includes(lower) ? (lower as Route) : 'today';
 }
@@ -42,6 +44,16 @@ export function cardIdFromHash(hash: string): string | null {
 export function routineIdFromHash(hash: string): string | null {
   const match = ROUTINE_PATH.exec(pathOf(hash));
   return match?.[1] === undefined ? null : decodeURIComponent(match[1]);
+}
+
+/** The folder opened from the card box on `#/box/<tab id>` (part 6.4), or null. */
+export function folderIdFromHash(hash: string): string | null {
+  const match = FOLDER_PATH.exec(pathOf(hash));
+  return match?.[1] === undefined ? null : decodeURIComponent(match[1]);
+}
+
+export function hrefForFolder(tabId: string): string {
+  return `#/box/${encodeURIComponent(tabId)}`;
 }
 
 export function hrefForRoutine(id: string): string {

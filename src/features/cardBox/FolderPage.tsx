@@ -1,0 +1,300 @@
+import { DndContext } from '@dnd-kit/core';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { folderIdFromHash, hrefForCard, useHash } from '@app/router';
+import {
+  folderCards,
+  projectLines,
+  routineSpan,
+  subtaskMenuTabs,
+  type FileTarget,
+  type ProjectLine,
+  type SubtaskTarget,
+} from '@domain/advance';
+import { kindOf, type Card, type CardKind, type FolderView } from '@domain/model';
+import { tabLayout } from '@domain/tabs';
+import { useCardSensors } from '@features/cardEditor/dragToTab';
+import { formatShortDate } from '@features/cardEditor/formatShortDate';
+import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
+import { FolderMenu } from '@features/today/FolderMenu';
+import { ProjectLines } from '@features/today/ProjectLines';
+import { projectTag } from '@features/today/projectTag';
+import { subtaskScheduledMessage } from '@features/today/subtaskMessages';
+import { TodayCard } from '@features/today/TodayCard';
+import { useProjectCapacity } from '@features/today/useRoutineCapacity';
+import { useTableFit } from '@features/today/useTableFit';
+import { useAppStore } from '@state/index';
+import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
+import { Page } from '@ui/Page/Page';
+import { categorySwatch, swatchVars } from '@ui/theme/theme';
+import { useTheme } from '@ui/theme/useTheme';
+import styles from './CardBox.module.css';
+
+const edit = (card: Card) => {
+  window.location.hash = hrefForCard(card.id);
+};
+
+interface Moving {
+  card: Card;
+  kind: CardKind;
+  /** A project's subtask being scheduled from its line (6.3a); `card` is its card. */
+  subtask?: ProjectLine;
+}
+
+/**
+ * One folder of the card box, opened by tapping its tab (part 6.4, D-117): the cards behind
+ * it, as card faces like on Today or as a compact list (remembered). The left half of a card
+ * completes it wherever it is: it goes to today's done pile, and a repeating card counts as
+ * the day it was filed for. The right half moves it to another folder, with no skip.
+ */
+export default function FolderPage() {
+  const hash = useHash();
+  const tabId = folderIdFromHash(hash);
+  const settings = useAppStore((s) => s.settings);
+  const categories = useAppStore((s) => s.categories);
+  const cards = useAppStore((s) => s.cards);
+  const today = useAppStore((s) => s.today);
+  const updateSettings = useAppStore((s) => s.updateSettings);
+  const completeInBox = useAppStore((s) => s.completeInBox);
+  const undoOnTable = useAppStore((s) => s.undoOnTable);
+  const moveInBox = useAppStore((s) => s.moveInBox);
+  const undoMoveInBox = useAppStore((s) => s.undoMoveInBox);
+  const tickSubtask = useAppStore((s) => s.tickSubtask);
+  const scheduleSubtask = useAppStore((s) => s.scheduleSubtask);
+  const undoScheduleSubtask = useAppStore((s) => s.undoScheduleSubtask);
+  const showToast = useAppStore((s) => s.showToast);
+  const dismissToast = useAppStore((s) => s.dismissToast);
+
+  const tab = useMemo(
+    () => tabLayout(today, settings).tabs.find((t) => t.id === tabId) ?? null,
+    [today, settings, tabId],
+  );
+  const inFolder = useMemo(
+    () => (tab ? folderCards({ cards, categories, today, settings }, tab.id) : []),
+    [tab, cards, categories, today, settings],
+  );
+  const [moving, setMoving] = useState<Moving | null>(null);
+  const busy = useRef(new Set<string>());
+  const area = useRef<HTMLDivElement>(null);
+  const fit = useTableFit(area, settings.cardsPerView);
+  // Subtask lines are draggable on Today; here they only need their taps, so a press must
+  // not start a drag (which would swallow the next click).
+  const sensors = useCardSensors();
+  const projectCapacity = useProjectCapacity(fit?.cardWidth);
+  const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
+  const categoryName = (card: Card) => categories.find((c) => c.id === card.categoryId)?.name ?? '';
+  const view = settings.folderView;
+
+  const once = async (id: string, action: () => Promise<void>) => {
+    if (busy.current.has(id)) return;
+    busy.current.add(id);
+    try {
+      await action();
+    } finally {
+      busy.current.delete(id);
+    }
+  };
+
+  const complete = (card: Card) =>
+    void once(card.id, async () => {
+      const outcome = await completeInBox(card.id);
+      if (!outcome) return;
+      showToast({
+        message: `Done: “${card.title}”`,
+        actionLabel: 'Undo',
+        onAction: () => void undoOnTable(outcome),
+      });
+    });
+
+  const where = (target: FileTarget) =>
+    'date' in target
+      ? formatShortDate(target.date)
+      : (tabLayout(today, settings).tabs.find((t) => t.id === target.tabId)?.label ?? target.tabId);
+
+  const move = (card: Card, target: FileTarget) =>
+    void once(card.id, async () => {
+      const change = await moveInBox(card.id, target);
+      if (!change) return;
+      showToast({
+        message: `Moved “${card.title}” → ${where(target)}`,
+        actionLabel: 'Undo',
+        onAction: () => void undoMoveInBox(change),
+      });
+    });
+
+  const schedule = (row: ProjectLine, target: SubtaskTarget) => {
+    const card = row.card;
+    if (!card) return;
+    void once(card.id, async () => {
+      const change = await scheduleSubtask(card.id, target);
+      if (!change) return;
+      showToast({
+        message: subtaskScheduledMessage(row.line.text.trim(), target, today, settings),
+        actionLabel: 'Undo',
+        onAction: () => void undoScheduleSubtask(change),
+      });
+    });
+  };
+
+  const closeMenu = useCallback(() => {
+    setMoving(null);
+  }, []);
+
+  const setView = (next: FolderView) => {
+    if (next !== view) void updateSettings({ folderView: next });
+  };
+
+  if (!tab) {
+    return (
+      <Page title="Card box">
+        <p className={styles.empty}>This folder isn’t in your card box.</p>
+      </Page>
+    );
+  }
+
+  return (
+    <Page
+      title={tab.label}
+      actions={
+        <div className={styles.viewSwitch} role="group" aria-label="Show cards as">
+          {(['cards', 'list'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              className={styles.viewOption}
+              aria-pressed={view === option}
+              onClick={() => {
+                setView(option);
+              }}
+            >
+              {option === 'cards' ? 'Cards' : 'List'}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      <DndContext sensors={sensors}>
+        <div ref={area} className={styles.folder}>
+          {inFolder.length === 0 && <p className={styles.empty}>No cards behind {tab.label}.</p>}
+          {inFolder.length > 0 && view === 'list' && (
+            <FolderList cards={inFolder} categoryName={categoryName} />
+          )}
+          {inFolder.length > 0 && view === 'cards' && (
+            <CardSlotGrid label={`Cards behind ${tab.label}`} fit={fit}>
+              {inFolder.map((card) => {
+                const kind = kindFor(card);
+                const lines =
+                  kind === 'project'
+                    ? projectLines(
+                        card,
+                        cards.filter((c) => c.projectId === card.id),
+                        today,
+                        settings,
+                      )
+                    : null;
+                const span = lines ? routineSpan(lines.length, projectCapacity) : 1;
+                return (
+                  <CardSlot key={card.id} span={span}>
+                    <div className={styles.slotCard}>
+                      <TodayCard
+                        card={card}
+                        kind={kind}
+                        categoryLabel={categoryName(card)}
+                        onComplete={() => {
+                          complete(card);
+                        }}
+                        onSkip={() => {
+                          dismissToast();
+                          setMoving({ card, kind });
+                        }}
+                        onEdit={() => {
+                          edit(card);
+                        }}
+                        inBox
+                        project={projectTag(card, cards)}
+                        fill={span > 1}
+                        body={
+                          lines && (
+                            <ProjectLines
+                              lines={lines}
+                              overflowing={lines.length > projectCapacity[2]}
+                              onTick={(row, checked) =>
+                                void tickSubtask(card.id, row.line.id, checked)
+                              }
+                              onOpen={(row) => {
+                                if (row.card) edit(row.card);
+                              }}
+                              onSchedule={(row) => {
+                                if (!row.card) return;
+                                dismissToast();
+                                setMoving({ card: row.card, kind: 'oneTime', subtask: row });
+                              }}
+                            />
+                          )
+                        }
+                        metrics={<CardMetricsStrip card={card} />}
+                      />
+                    </div>
+                  </CardSlot>
+                );
+              })}
+            </CardSlotGrid>
+          )}
+        </div>
+        <FolderMenu
+          card={moving?.card ?? null}
+          kind={moving?.kind ?? 'oneTime'}
+          tabs={moving ? subtaskMenuTabs(today, settings) : []}
+          mode="tap"
+          today={today}
+          fromBox={!moving?.subtask}
+          onFile={(target) => {
+            const current = moving;
+            setMoving(null);
+            if (!current) return;
+            if (current.subtask) schedule(current.subtask, target);
+            else move(current.card, target);
+          }}
+          onClose={closeMenu}
+          schedule={
+            moving?.subtask && {
+              name: moving.subtask.line.text.trim(),
+              scheduled: moving.subtask.place !== null,
+              onBack: () => {
+                const row = moving.subtask;
+                setMoving(null);
+                if (row) schedule(row, 'project');
+              },
+            }
+          }
+        />
+      </DndContext>
+    </Page>
+  );
+}
+
+/** The compact list: one row per card, its color down the left; a tap opens its editor. */
+function FolderList({
+  cards,
+  categoryName,
+}: {
+  cards: readonly Card[];
+  categoryName: (card: Card) => string;
+}) {
+  const theme = useTheme();
+  return (
+    <ul className={styles.list} aria-label="Cards">
+      {cards.map((card) => (
+        <li key={card.id}>
+          <a
+            className={styles.row}
+            href={hrefForCard(card.id)}
+            style={swatchVars(categorySwatch(theme, card.categoryId))}
+          >
+            <span className={styles.rowTitle}>{card.title}</span>
+            <span className={styles.rowKind}>{categoryName(card)}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -138,6 +138,8 @@ test('a project card can be filed without subtasks; it goes to Someday', async (
   await page.getByRole('button', { name: 'File', exact: true }).click();
   await expect(page.getByText('Filed “Clean out the garage”')).toBeVisible();
   await page.getByRole('banner').getByRole('button', { name: 'Card box, 1 card' }).click();
-  const box = page.getByRole('img', { name: /^Your card box/ });
+  const box = page
+    .getByRole('dialog', { name: 'Card box' })
+    .getByRole('group', { name: 'Card box' });
   await expect(box.locator('[data-category="project"]')).toHaveCount(1);
 });

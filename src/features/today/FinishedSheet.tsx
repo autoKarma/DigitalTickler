@@ -18,6 +18,11 @@ export interface FinishedSheetProps {
   canPutBack: ReadonlySet<string>;
   onPutBack: (card: Card) => void;
   onClose: () => void;
+  /**
+   * The folder a card goes back to when it wasn't on Today (it was completed from the card
+   * box, part 6.4), e.g. "Someday"; undefined for a card that goes back on Today.
+   */
+  backTo?: (card: Card) => string | undefined;
 }
 
 /**
@@ -57,7 +62,15 @@ export function FinishedSheet(props: FinishedSheetProps) {
   );
 }
 
-function SheetBody({ section, done, skipped, canPutBack, onPutBack, onClose }: FinishedSheetProps) {
+function SheetBody({
+  section,
+  done,
+  skipped,
+  canPutBack,
+  onPutBack,
+  onClose,
+  backTo,
+}: FinishedSheetProps) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
   const skippedSection = useRef<HTMLElement>(null);
@@ -85,22 +98,26 @@ function SheetBody({ section, done, skipped, canPutBack, onPutBack, onClose }: F
       <p className={styles.sheetNone}>{none}</p>
     ) : (
       <ul className={styles.sheetList}>
-        {[...cards].reverse().map((card) => (
-          <li key={card.id} className={styles.sheetItem}>
-            <MiniCard categoryId={card.categoryId} title={card.title} width={96} />
-            {canPutBack.has(card.id) && (
-              <Button
-                size="small"
-                aria-label={`Put “${card.title}” back on Today`}
-                onClick={() => {
-                  onPutBack(card);
-                }}
-              >
-                Put back on Today
-              </Button>
-            )}
-          </li>
-        ))}
+        {[...cards].reverse().map((card) => {
+          const folder = backTo?.(card);
+          const where = folder === undefined ? 'on Today' : `in ${folder}`;
+          return (
+            <li key={card.id} className={styles.sheetItem}>
+              <MiniCard categoryId={card.categoryId} title={card.title} width={96} />
+              {canPutBack.has(card.id) && (
+                <Button
+                  size="small"
+                  aria-label={`Put “${card.title}” back ${where}`}
+                  onClick={() => {
+                    onPutBack(card);
+                  }}
+                >
+                  Put back {where}
+                </Button>
+              )}
+            </li>
+          );
+        })}
       </ul>
     );
 

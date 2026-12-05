@@ -30,6 +30,11 @@ export interface FolderMenuProps {
    * is offered too, and a scheduled subtask can go back to its project.
    */
   schedule?: SubtaskSchedule | undefined;
+  /**
+   * Moving a card from an opened folder in the card box (part 6.4): it is moved, never
+   * skipped, and can go to today too.
+   */
+  fromBox?: boolean;
 }
 
 export interface SubtaskSchedule {
@@ -45,9 +50,10 @@ function menuHeading(
   kind: CardKind,
   pastDay: string | undefined,
   schedule: SubtaskSchedule | undefined,
+  fromBox: boolean,
 ): string {
   if (schedule) return `Schedule “${schedule.name}”`;
-  if (kind === 'idea' || kind === 'project') return `Move “${card.title}” to…`;
+  if (fromBox || kind === 'idea' || kind === 'project') return `Move “${card.title}” to…`;
   if (kind === 'daily') {
     return pastDay === undefined
       ? `Skip “${card.title}” for today`
@@ -71,6 +77,7 @@ export function FolderMenu({
   onClose,
   pastDay,
   schedule,
+  fromBox = false,
 }: FolderMenuProps) {
   const reduced = useReducedMotion() ?? false;
   return (
@@ -107,6 +114,7 @@ export function FolderMenu({
               onClose={onClose}
               pastDay={pastDay}
               schedule={schedule}
+              fromBox={fromBox}
             />
           </motion.div>
         </>
@@ -125,6 +133,7 @@ function MenuBody({
   onClose,
   pastDay,
   schedule,
+  fromBox = false,
 }: FolderMenuProps & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -132,9 +141,11 @@ function MenuBody({
   const [fits, setFits] = useState(tabs.length);
   const [picking, setPicking] = useState(false);
   const [date, setDate] = useState('');
-  // A subtask can be scheduled for today; a card moved off Today goes to a later day.
-  const earliest = schedule ? today : addDays(today, 1);
-  const shown = menuFolders(tabs, kind, fits, schedule ? MENU_ALWAYS + 1 : MENU_ALWAYS);
+  // A subtask, or a card from the card box, can go to today; a card moved off Today goes to
+  // a later day.
+  const offersToday = schedule !== undefined || fromBox;
+  const earliest = offersToday ? today : addDays(today, 1);
+  const shown = menuFolders(tabs, kind, fits, offersToday ? MENU_ALWAYS + 1 : MENU_ALWAYS);
 
   // How many folders fit; `menuFolders` keeps the fixed eight, and pins Someday (D-115).
   useLayoutEffect(() => {
@@ -180,10 +191,10 @@ function MenuBody({
       tabIndex={-1}
     >
       <h2 id={headingId} className={styles.menuTitle}>
-        {menuHeading(card, kind, pastDay, schedule)}
+        {menuHeading(card, kind, pastDay, schedule, fromBox)}
       </h2>
       <p className={styles.menuHint}>
-        {kind === 'daily' && !schedule
+        {kind === 'daily' && !schedule && !fromBox
           ? pastDay === undefined
             ? 'Drop it on any folder. It’s back tomorrow.'
             : 'Drop it on any folder. It carries on as usual.'
@@ -252,7 +263,7 @@ function MenuBody({
             </Button>
           )}
           <Button variant="quiet" onClick={onClose}>
-            {schedule ? 'Cancel' : 'Keep it for today'}
+            {offersToday ? 'Cancel' : 'Keep it for today'}
           </Button>
         </div>
       )}

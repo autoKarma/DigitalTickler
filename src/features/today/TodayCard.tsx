@@ -38,6 +38,11 @@ export interface TodayCardProps {
   /** The metrics strip, for the card's bottom fifth (WL 7.5). */
   metrics?: ReactNode;
   disabled?: boolean;
+  /**
+   * In an opened folder of the card box (part 6.4) the right half moves any card, never
+   * skips it; a repeating card can't be moved from there yet, so its right half is off.
+   */
+  inBox?: boolean;
 }
 
 /** Two taps on the Skip half within this long count as a double tap. */
@@ -67,9 +72,12 @@ export function TodayCard({
   fill = false,
   metrics,
   disabled = false,
+  inBox = false,
 }: TodayCardProps) {
   const theme = useTheme();
-  const moves = movesInstead(kind);
+  const noMetrics = movesInstead(kind);
+  const moves = inBox || noMetrics;
+  const noMove = inBox && kind === 'recurring';
   const pending = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -113,8 +121,8 @@ export function TodayCard({
           </button>
         )
       }
-      metrics={moves ? undefined : metrics}
-      noMetrics={moves}
+      metrics={noMetrics ? undefined : metrics}
+      noMetrics={noMetrics}
       fill={fill}
       overlay={
         <>
@@ -137,10 +145,10 @@ export function TodayCard({
             data-drag-handle
             data-hints={body ? 'title' : undefined}
             aria-label={`${moves ? 'Move' : 'Skip'}: ${card.title}`}
-            disabled={disabled}
+            disabled={disabled || noMove}
             onClick={moves ? onSkip : skipTap}
           >
-            <SkipIcon size="1.1em" className={styles.hint} />
+            {!noMove && <SkipIcon size="1.1em" className={styles.hint} />}
           </button>
         </>
       }

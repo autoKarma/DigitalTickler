@@ -1,22 +1,13 @@
-import { useMemo } from 'react';
 import { Page } from '@ui/Page/Page';
-import { boxSections, useAppStore } from '@state/index';
-import { MiniCardBox } from '@ui/MiniCardBox/MiniCardBox';
+import { CardBoxPicker } from './CardBoxPicker';
+import styles from './CardBox.module.css';
 
-/** The whole card box (WL 3). Opening tabs and moving cards arrive in part 7.1. */
+/** The whole card box (WL 3): tap a tab to open that folder (part 6.4). */
 export default function CardBoxPage() {
-  const settings = useAppStore((s) => s.settings);
-  const categories = useAppStore((s) => s.categories);
-  const cards = useAppStore((s) => s.cards);
-  const today = useAppStore((s) => s.today);
-  const sections = useMemo(
-    () => boxSections(settings, categories, cards, today),
-    [settings, categories, cards, today],
-  );
   return (
     <Page title="Card box">
-      <MiniCardBox label="Your card box" sections={sections} width={340} showLabels />
-      <p>Opening a tab to see its cards is coming soon.</p>
+      <p className={styles.hint}>Tap a tab to open it.</p>
+      <CardBoxPicker margin={32} />
     </Page>
   );
 }

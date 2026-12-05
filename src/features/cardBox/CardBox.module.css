@@ -1,0 +1,157 @@
+/* The card box and its opened folders (part 6.4). */
+
+.folder {
+  padding-bottom: var(--space-6);
+}
+
+.empty {
+  padding: var(--space-6) 0;
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+.slotCard {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Cards / List: a two-part switch beside the folder's name. */
+.viewSwitch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+.viewOption {
+  min-width: 56px;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.viewOption[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+/* The compact list: one row per card, its color down the left edge. */
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--swatch-edge);
+  border-left-width: 8px;
+  border-radius: var(--radius-control);
+  background: var(--swatch-paper);
+  color: var(--swatch-ink);
+  text-decoration: none;
+}
+
+.rowTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowKind {
+  flex: none;
+  font-size: var(--text-sm);
+  opacity: 0.75;
+}
+
+/* The box blown up front and center, to open a folder. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(0 0 0 / 35%);
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: var(--space-4);
+  pointer-events: none;
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 100%;
+  margin: auto 0;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-table);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 25%);
+  pointer-events: auto;
+  transform-origin: top left;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  padding-inline-start: var(--space-2);
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: rgb(0 0 0 / 6%);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}

@@ -4,6 +4,8 @@ import {
   cardIdFromHash,
   hrefForRoutine,
   routineIdFromHash,
+  folderIdFromHash,
+  hrefForFolder,
   hrefFor,
   hrefForCard,
   navigate,
@@ -40,6 +42,14 @@ describe('routeFromHash', () => {
     expect(routineIdFromHash(hrefForRoutine('r 1/x'))).toBe('r 1/x');
     expect(routineIdFromHash('#/routine/')).toBeNull();
     expect(routeFromHash('#/routine')).toBe('today');
+  });
+
+  it('routes #/box/<tab> to an opened folder, and #/box to the card box (part 6.4)', () => {
+    expect(routeFromHash(hrefForFolder('someday'))).toBe('folder');
+    expect(folderIdFromHash(hrefForFolder('someday'))).toBe('someday');
+    expect(folderIdFromHash('#/box')).toBeNull();
+    expect(routeFromHash('#/box')).toBe('box');
+    expect(routeFromHash('#/box/')).toBe('box');
   });
 
   it('routes #/card/<id> to the card editor, keeping the id as written', () => {

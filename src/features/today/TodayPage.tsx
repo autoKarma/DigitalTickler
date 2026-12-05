@@ -11,6 +11,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { hrefForCard, hrefForRoutine } from '@app/router';
 import {
   menuTabs,
+  placeCard,
   projectLines,
   routineSpan,
   subtaskMenuTabs,
@@ -20,7 +21,7 @@ import {
   type TableEntry,
 } from '@domain/advance';
 import { kindOf, type Card, type CardKind, type Routine } from '@domain/model';
-import { findTab } from '@domain/tabs';
+import { findTab, tabLayout } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
@@ -279,6 +280,16 @@ export default function TodayPage() {
       ? `Due ${formatShortDate(card.dueDate)}`
       : undefined;
 
+  /** Where a finished card goes back to, when that isn't Today (part 6.4). */
+  const backTo = (card: Card): string | undefined => {
+    const before = table.finished[card.id]?.before;
+    if (!before) return undefined;
+    const layout = tabLayout(today, settings);
+    const tabId = placeCard(before, kindFor(before), today, layout);
+    if (tabId === null || tabId === layout.tabFor(today)) return undefined;
+    return findTab(tabId, settings)?.label ?? tabId;
+  };
+
   const closeSheet = () => {
     (sheet === 'skipped' ? skippedPile : donePile).current?.focus();
     setSheet(null);
@@ -292,8 +303,12 @@ export default function TodayPage() {
     try {
       const change = await putBackOnTable(card.id);
       if (!change) return;
+      const folder = backTo(card);
       showToast({
-        message: `Back on Today: “${card.title}”`,
+        message:
+          folder === undefined
+            ? `Back on Today: “${card.title}”`
+            : `Back in ${folder}: “${card.title}”`,
         actionLabel: 'Undo',
         onAction: () => void undoPutBack(change),
       });
@@ -519,6 +534,7 @@ export default function TodayPage() {
           canPutBack={view.canPutBack}
           onPutBack={(card) => void putBack(card)}
           onClose={closeSheet}
+          backTo={backTo}
         />
         <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
           {moving?.mode === 'drag' && (

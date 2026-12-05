@@ -1,0 +1,187 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import { hrefForFolder } from '@app/router';
+import { StoreToast } from '@app/shell/StoreToast';
+import {
+  checklistItem,
+  createCard,
+  localDate as d,
+  type CardInput,
+  type RecurrenceRule,
+  type Settings,
+} from '@domain/model';
+import { StoreProvider } from '@state/index';
+import { testCtx } from '../../test/db';
+import { testStore } from '../../test/store';
+import FolderPage from './FolderPage';
+
+afterEach(() => {
+  window.location.hash = '';
+});
+
+// The test store's clock is Thursday, Dec 3 2026, at noon.
+const saturdays: RecurrenceRule = {
+  freq: 'weekly',
+  interval: 1,
+  byWeekday: [6],
+  start: d('2026-11-07'),
+  end: { type: 'never' },
+};
+
+async function setup(
+  folder: string,
+  cards: Partial<CardInput>[],
+  settings: Partial<Settings> = {},
+) {
+  const { store, repos } = await testStore({ firstRunDone: true, ...settings });
+  const saved = cards.map((input, i) => ({
+    ...createCard(
+      {
+        categoryId: 'idea',
+        title: `Card ${String(i)}`,
+        status: 'active',
+        tabId: 'someday',
+        ...input,
+      },
+      testCtx(),
+    ),
+    id: `c${String(i)}`,
+    createdAt: `2026-12-01T0${String(i)}:00:00.000Z`,
+  }));
+  await repos.cards.saveMany(saved);
+  await store.getState().load();
+  window.location.hash = hrefForFolder(folder);
+  render(
+    <StoreProvider store={store}>
+      <FolderPage />
+      <StoreToast />
+    </StoreProvider>,
+  );
+  return { store, repos };
+}
+
+const grid = (name = 'Someday') => screen.getByRole('list', { name: `Cards behind ${name}` });
+const titles = (name?: string) =>
+  within(grid(name))
+    .queryAllByRole('article')
+    .map((card) => within(card).getByRole('heading').textContent);
+
+describe('FolderPage: a folder opened from the card box (part 6.4)', () => {
+  it('shows the folder’s cards as card faces, in table order', async () => {
+    await setup('someday', [
+      { title: 'Learn piano' },
+      { title: 'Kitchen remodel', categoryId: 'project' },
+      { title: 'Next month', categoryId: 'oneTime', tabId: 'nextMonth' },
+    ]);
+    expect(screen.getByRole('heading', { level: 1, name: 'Someday' })).toBeVisible();
+    expect(titles()).toEqual(['Kitchen remodel', 'Learn piano']);
+  });
+
+  it('says so when the folder is empty, and when it isn’t in the box', async () => {
+    await setup('nextWeek', []);
+    expect(screen.getByText('No cards behind Next week.')).toBeVisible();
+  });
+
+  it('says so for a folder that isn’t in the box', async () => {
+    await setup('nowhere', []);
+    expect(screen.getByText('This folder isn’t in your card box.')).toBeVisible();
+  });
+
+  it('completes an idea from its left half: it leaves the folder for today’s done pile, with Undo', async () => {
+    const { store, repos } = await setup('someday', [{ title: 'Learn piano' }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Done: Learn piano' }));
+    expect(await screen.findByText('Done: “Learn piano”')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('No cards behind Someday.')).toBeVisible();
+    });
+    expect((await repos.cards.get('c0'))?.status).toBe('done');
+    expect(store.getState().table).toMatchObject({ done: ['c0'], gaps: [] });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByRole('heading', { name: 'Learn piano' })).toBeVisible();
+    expect((await repos.cards.get('c0'))?.status).toBe('active');
+  });
+
+  it('completes a repeating card in Saturday as Saturday’s, and it moves to the next Saturday', async () => {
+    const { repos } = await setup('sat', [
+      {
+        title: 'Water plants',
+        categoryId: 'recurring',
+        recurrence: saturdays,
+        tabId: null,
+        dueDate: d('2026-12-05'),
+      },
+    ]);
+    expect(titles('Saturday')).toEqual(['Water plants']);
+    // A repeating card can't be moved from a folder yet.
+    expect(screen.getByRole('button', { name: 'Move: Water plants' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Done: Water plants' }));
+    await waitFor(() => {
+      expect(screen.getByText('No cards behind Saturday.')).toBeVisible();
+    });
+    expect((await repos.cards.get('c0'))?.dueDate).toBe('2026-12-12');
+    expect((await repos.completions.forCard('c0')).map((r) => r.date)).toEqual(['2026-12-05']);
+  });
+
+  it('moves a card to another folder from its right half, with no skip, and Undo', async () => {
+    const { repos, store } = await setup('someday', [{ title: 'Learn piano' }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Learn piano' }));
+    const menu = await screen.findByRole('dialog', { name: 'Move “Learn piano” to…' });
+    // Today is offered too.
+    await userEvent.click(within(menu).getByRole('button', { name: /Next week/ }));
+    expect(await screen.findByText('Moved “Learn piano” → Next week')).toBeInTheDocument();
+    expect((await repos.cards.get('c0'))?.tabId).toBe('nextWeek');
+    expect(await repos.completions.forCard('c0')).toEqual([]);
+    expect(store.getState().table.skipped).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => {
+      expect((await repos.cards.get('c0'))?.tabId).toBe('someday');
+    });
+  });
+
+  it('shows a project’s subtasks, and ticks one', async () => {
+    const ctx = testCtx();
+    const { store } = await setup('someday', [
+      {
+        title: 'Kitchen remodel',
+        categoryId: 'project',
+        details: [checklistItem('Pick tiles', ctx)],
+      },
+    ]);
+    // The store makes the subtask cards when the project is saved.
+    const project = store.getState().cards.find((c) => c.id === 'c0');
+    if (!project) throw new Error('no project');
+    await store.getState().saveEdits(project);
+    const box = await screen.findByRole('checkbox', { name: /Pick tiles/ });
+    await userEvent.click(box);
+    await waitFor(() => {
+      expect(screen.getByRole('checkbox', { name: /Pick tiles/ })).toBeChecked();
+    });
+  });
+
+  it('switches to a compact list and remembers it', async () => {
+    const { repos } = await setup('someday', [
+      { title: 'Learn piano' },
+      { title: 'Kitchen remodel', categoryId: 'project' },
+    ]);
+    const switcher = screen.getByRole('group', { name: 'Show cards as' });
+    expect(within(switcher).getByRole('button', { name: 'Cards' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await userEvent.click(within(switcher).getByRole('button', { name: 'List' }));
+    const list = await screen.findByRole('list', { name: 'Cards' });
+    const links = within(list).getAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual(['Kitchen remodelProject', 'Learn pianoIdea']);
+    expect(links[1]).toHaveAttribute('href', '#/card/c0');
+    expect((await repos.settings.get()).folderView).toBe('list');
+  });
+
+  it('opens in the list when that was chosen before', async () => {
+    await setup('someday', [{ title: 'Learn piano' }], { folderView: 'list' });
+    expect(screen.getByRole('link', { name: /Learn piano/ })).toBeVisible();
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+  });
+});
