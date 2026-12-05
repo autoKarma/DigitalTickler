@@ -115,7 +115,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - The review day is saved, but nothing uses it until the weekly review (Phase 9). Its hint says so.
 - Tests: domain (`placement.test.ts`), theme, selectors, RTL (`Stepper.test.tsx`, `SettingsPage.test.tsx`), E2E (`e2e/settings.spec.ts`; screenshots `settings`, `settings-text-size`).
 - Follow-up (D-148): routine text size gets **Same as card text** (the new default; schema v10 turns the old default medium into it), which follows the card text slider. When routines keep their own size, moving the slider shows a note with **Use card text size for routines too**. Tests: schema v10, `routineCardSize.test.ts`, RTL (Settings note, routine card), E2E (`settings-routine-note` screenshot).
-- Logged for later (D-149, D-150): top, middle and bottom areas on Today, with one-time cards in the middle by default (WISHLIST "Added later" 2, PLAN Phase 12+).
+- Logged for later (D-149–D-151): top, middle and bottom areas on Today; one-time, idea, project and routine cards start in the middle; a dragged one-time card stays put for the day (WISHLIST "Added later" 2, PLAN Phase 12+).
 - Next: 7.3b.
 
 ### 2026-12-05 — Part 7.2d
