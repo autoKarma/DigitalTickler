@@ -4,6 +4,7 @@ import { recurrenceSummary } from '@domain/recurrence';
 import { Button } from '@ui/Button/Button';
 import { Sheet } from '@ui/Sheet/Sheet';
 import { cardCount } from './bulkMessages';
+import { ChoiceButton } from './ChoiceButton';
 import styles from './Cards.module.css';
 
 export interface ScheduleConflictDialogProps {
@@ -151,29 +152,5 @@ export function ScheduleConflictDialog({
         </Button>
       </div>
     </Sheet>
-  );
-}
-
-function ChoiceButton({
-  label,
-  detail,
-  primary = false,
-  onClick,
-}: {
-  label: string;
-  detail: string;
-  primary?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={styles.choice}
-      data-primary={primary || undefined}
-      onClick={onClick}
-    >
-      <span className={styles.choiceLabel}>{label}</span>
-      <span className={styles.choiceDetail}>{detail}</span>
-    </button>
   );
 }

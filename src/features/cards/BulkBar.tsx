@@ -11,6 +11,8 @@ export interface BulkBarProps {
   onChangeType: () => void;
   onArchive: () => void;
   onRestore: () => void;
+  /** Color and Metrics (part 7.2d). */
+  onMore: () => void;
   onDelete: () => void;
 }
 
@@ -22,6 +24,7 @@ export function BulkBar({
   onChangeType,
   onArchive,
   onRestore,
+  onMore,
   onDelete,
 }: BulkBarProps) {
   const bar = useRef<HTMLDivElement>(null);
@@ -46,6 +49,9 @@ export function BulkBar({
           onClick={archived ? onRestore : onArchive}
         >
           {archived ? 'Restore' : 'Archive'}
+        </button>
+        <button type="button" className={styles.bulkAction} disabled={none} onClick={onMore}>
+          More
         </button>
         <button
           type="button"

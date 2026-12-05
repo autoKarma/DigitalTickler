@@ -78,3 +78,31 @@ export function retypeMessage(change: BulkChange, typeName: string): string {
 export function deleteMessage(n: number): string {
   return `Deleted ${cardCount(n)}.`;
 }
+
+/** After Color: "Changed 3 cards to Seafoam." or "… back to their type’s color." */
+export function colorMessage(change: BulkChange, colorName: string | null): string {
+  const n = change.changed.length;
+  if (n === 0) return 'Nothing changed.';
+  if (colorName !== null) return `Changed ${cardCount(n)} to ${colorName}.`;
+  return `Changed ${cardCount(n)} back to ${n === 1 ? 'its' : 'their'} type’s color.`;
+}
+
+/** After Metrics: "Turned metrics off for 2 cards. 1 idea or project has no metrics." */
+export function metricsMessage(change: BulkChange, choice: 'on' | 'off' | 'settings'): string {
+  const n = change.changed.length;
+  const none = count(change, 'noMetrics');
+  const done =
+    n === 0
+      ? 'Nothing changed.'
+      : choice === 'settings'
+        ? `Metrics on ${cardCount(n)} now follow Settings.`
+        : `Turned metrics ${choice} for ${cardCount(n)}.`;
+  return join(
+    done,
+    none === 0
+      ? ''
+      : none === 1
+        ? '1 idea or project has no metrics.'
+        : `${String(none)} ideas or projects have no metrics.`,
+  );
+}

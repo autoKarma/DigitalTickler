@@ -49,6 +49,7 @@ import { RoutineRail } from './RoutineRail';
 import { LINE_DRAG } from './SubtaskLineEnd';
 import { routineDropTarget } from './routineDrop';
 import { TabRail } from './TabRail';
+import { ColorRow } from './ColorRow';
 import { TypePicker } from './TypePicker';
 import styles from './CardEditor.module.css';
 
@@ -282,6 +283,7 @@ export function CardEditor({
           >
             <IndexCard
               categoryId={card.categoryId}
+              color={card.color}
               categoryLabel={category?.name ?? ''}
               title={card.title}
               headingLevel={2}
@@ -456,14 +458,22 @@ export function CardEditor({
           </div>
         )}
 
-        <TypePicker
-          categories={categories}
-          value={card.categoryId}
-          onChange={(categoryId: CategoryId) => {
-            setNaming(false);
-            update({ categoryId });
-          }}
-        />
+        <div className={styles.typeArea}>
+          <TypePicker
+            categories={categories}
+            value={card.categoryId}
+            onChange={(categoryId: CategoryId) => {
+              setNaming(false);
+              update({ categoryId });
+            }}
+          />
+          <ColorRow
+            card={card}
+            onChange={(color) => {
+              update({ color });
+            }}
+          />
+        </div>
       </div>
       <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
         {dragging !== null && (
@@ -477,6 +487,7 @@ export function CardEditor({
             ) : (
               <MiniCard
                 categoryId={card.categoryId}
+                color={card.color}
                 title={card.title.trim() || 'New card'}
                 width={120}
               />

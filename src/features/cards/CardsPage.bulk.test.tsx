@@ -274,3 +274,79 @@ describe('bulk actions (part 7.2b)', () => {
     expect((await repos.cards.get('c2'))?.recurrence?.freq).toBe('daily');
   });
 });
+
+describe('color and metrics in bulk (part 7.2d, D-141)', () => {
+  it('More → Color: a chip colors the selected cards everywhere, with Undo', async () => {
+    const { store, repos } = await setup(SOME);
+    await select('Call mom', 'Learn pottery');
+    await userEvent.click(action('More'));
+    await userEvent.click(
+      within(screen.getByRole('dialog', { name: 'More for 2 cards' })).getByRole('button', {
+        name: /Color/,
+      }),
+    );
+    const sheet = screen.getByRole('dialog', { name: 'Color for 2 cards' });
+    // Both still have their type's color, though the types differ.
+    expect(within(sheet).getByRole('radio', { name: 'Type’s color' })).toBeChecked();
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Seafoam' }));
+    await waitFor(() => {
+      expect(store.getState().toast?.message).toBe('Changed 2 cards to Seafoam.');
+    });
+    expect((await repos.cards.get('c2'))?.color).toBe('#cdeee2');
+    const row = screen.getByRole('link', { name: /Learn pottery/ });
+    expect(row.style.getPropertyValue('--swatch-paper')).toBe('#cdeee2');
+    store.getState().toast?.onAction?.();
+    await waitFor(async () => {
+      expect((await repos.cards.get('c2'))?.color).toBeNull();
+    });
+  });
+
+  it('Color: Type’s color takes the cards’ own colors away', async () => {
+    const { store, repos } = await setup([
+      { title: 'Call mom', tabId: 'someday', color: '#5359b8' },
+    ]);
+    await select('Call mom');
+    await userEvent.click(action('More'));
+    await userEvent.click(screen.getByRole('button', { name: /Color/ }));
+    expect(screen.getByRole('radio', { name: 'Indigo' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Type’s color' }));
+    await waitFor(() => {
+      expect(store.getState().toast?.message).toBe('Changed 1 card back to its type’s color.');
+    });
+    expect((await repos.cards.get('c0'))?.color).toBeNull();
+  });
+
+  it('More → Metrics: off for the cards that have metrics; says which have none', async () => {
+    const { store, repos } = await setup(SOME);
+    await select('Call mom', 'Learn pottery');
+    await userEvent.click(action('More'));
+    await userEvent.click(screen.getByRole('button', { name: /Metrics/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Metrics for 2 cards' });
+    expect(within(sheet).getByRole('button', { name: /As in Settings/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(sheet).toHaveTextContent('Do what Settings says (now on).');
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Off/ }));
+    await waitFor(() => {
+      expect(store.getState().toast?.message).toBe(
+        'Turned metrics off for 1 card. 1 idea or project has no metrics.',
+      );
+    });
+    expect((await repos.cards.get('c0'))?.metrics).toEqual({ enabled: false });
+  });
+
+  it('Cancel and Escape close the sheets without changing anything', async () => {
+    const { store } = await setup(SOME);
+    await select('Call mom');
+    await userEvent.click(action('More'));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(action('More'));
+    await userEvent.click(screen.getByRole('button', { name: /Metrics/ }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(bar()).toHaveTextContent('1 card selected');
+    expect(store.getState().toast).toBeNull();
+  });
+});

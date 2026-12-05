@@ -1,0 +1,105 @@
+/* A card's own color (part 7.2d, D-141). */
+.picker {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Six to a row: four rows of soft colors, then two of bolder ones. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, 36px);
+  gap: var(--space-2);
+}
+
+.radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch,
+.typeChip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  border: 1px solid rgb(0 0 0 / 14%);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.swatch {
+  width: 36px;
+}
+
+.typeChip {
+  justify-self: start;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+.dot {
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgb(0 0 0 / 14%);
+  border-radius: 50%;
+}
+
+/* Selected: a ring in the ink color, clear on any color. */
+.swatch:has(.radio:checked),
+.typeChip:has(.radio:checked) {
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 0 0 4px var(--color-ink);
+}
+
+.typeChip:has(.radio:checked) {
+  font-weight: var(--weight-medium);
+}
+
+.swatch:has(.radio:focus-visible),
+.typeChip:has(.radio:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+/* In a narrow column (the editor's type buttons on a wide screen): smaller chips, still six. */
+@container (max-width: 17rem) {
+  .grid {
+    grid-template-columns: repeat(6, 24px);
+    gap: 5px;
+  }
+
+  .swatch {
+    width: 24px;
+    min-height: 24px;
+  }
+}

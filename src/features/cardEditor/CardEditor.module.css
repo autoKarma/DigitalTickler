@@ -226,17 +226,35 @@
   margin-inline-start: auto;
 }
 
-.types {
+/*
+ * The type buttons and the Color button. On a phone they share one wrapping row, so Color
+ * sits beside the last type (no extra height between the card and the tab rail); on a wide
+ * screen the types are a column with Color under them.
+ */
+.typeArea {
   grid-area: types;
   display: flex;
   flex-wrap: wrap;
+  align-content: start;
   gap: var(--space-2);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.types {
+  display: contents;
 }
 
 @media (min-width: 52rem) {
+  .typeArea {
+    display: grid;
+    gap: var(--space-3);
+  }
+
   .types {
+    display: flex;
     flex-direction: column;
-    flex-wrap: nowrap;
+    gap: var(--space-2);
   }
 }
 
@@ -368,4 +386,73 @@
   font: inherit;
   font-weight: var(--weight-medium);
   cursor: pointer;
+}
+
+/* The card's own color (part 7.2d, D-141): one line until opened. */
+.colorRow {
+  flex: 1 1 8rem;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Open, the chips take a row of their own. */
+.colorRow[data-open] {
+  flex-basis: 100%;
+}
+
+.colorToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.colorDot {
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgb(0 0 0 / 14%);
+  border-radius: 50%;
+}
+
+.colorName {
+  color: var(--color-ink-muted);
+}
+
+/* Beside a type button on a phone there is room for the dot and "Color" only; the name
+   is still read out. */
+@media (max-width: 51.99rem) {
+  .colorName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 52rem) {
+  .colorToggle {
+    justify-self: start;
+    min-height: 44px;
+    border-radius: var(--radius-pill);
+  }
+}
+
+.colorChevron {
+  color: var(--color-ink-muted);
+}
+
+.colorPanel {
+  padding: var(--space-1) 0 var(--space-2);
 }

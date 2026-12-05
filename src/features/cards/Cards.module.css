@@ -190,7 +190,8 @@
   cursor: pointer;
 }
 
-.choice[data-primary] {
+.choice[data-primary],
+.choice[aria-pressed='true'] {
   border-color: var(--color-ink);
   border-width: 2px;
 }
@@ -257,7 +258,7 @@
 
 .bulkActions {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-1);
   max-width: 40rem;
   width: 100%;
@@ -274,7 +275,9 @@
   font: inherit;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  white-space: nowrap;
+  /* Five actions on a phone: a long label ("Change type") takes two lines. */
+  line-height: 1.15;
+  overflow-wrap: normal;
   cursor: pointer;
 }
 

@@ -3,7 +3,9 @@ import type { BulkChange } from '@state/appStore';
 import {
   archiveMessage,
   cardCount,
+  colorMessage,
   deleteMessage,
+  metricsMessage,
   moveMessage,
   restoreMessage,
   retypeMessage,
@@ -79,5 +81,22 @@ describe('bulk messages', () => {
     expect(retypeMessage(change(3), 'Idea')).toBe('Changed 3 cards to Idea.');
     expect(retypeMessage(change(0), 'Idea')).toBe('Nothing changed.');
     expect(deleteMessage(1)).toBe('Deleted 1 card.');
+  });
+
+  it('says what color the cards are now (part 7.2d)', () => {
+    expect(colorMessage(change(2), 'Seafoam')).toBe('Changed 2 cards to Seafoam.');
+    expect(colorMessage(change(1), null)).toBe('Changed 1 card back to its type’s color.');
+    expect(colorMessage(change(3), null)).toBe('Changed 3 cards back to their type’s color.');
+    expect(colorMessage(change(0), 'Seafoam')).toBe('Nothing changed.');
+  });
+
+  it('says what metrics do now, and which cards have none (part 7.2d)', () => {
+    expect(metricsMessage(change(2), 'on')).toBe('Turned metrics on for 2 cards.');
+    expect(metricsMessage(change(1), 'settings')).toBe('Metrics on 1 card now follow Settings.');
+    const none = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ id: `n${String(i)}`, reason: 'noMetrics' as const }));
+    expect(metricsMessage(change(0, none(2)), 'off')).toBe(
+      'Nothing changed. 2 ideas or projects have no metrics.',
+    );
   });
 });

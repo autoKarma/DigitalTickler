@@ -31,7 +31,10 @@ import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
 import { PauseIcon } from '@ui/icons/icons';
 import { Page } from '@ui/Page/Page';
-import { categorySwatch, swatchVars } from '@ui/theme/theme';
+import { Button } from '@ui/Button/Button';
+import { Sheet } from '@ui/Sheet/Sheet';
+import { cardSwatch, swatchVars } from '@ui/theme/theme';
+import { cardColorPresets } from '@ui/tokens/palette';
 import { useTheme } from '@ui/theme/useTheme';
 import boxStyles from '@features/cardBox/CardBox.module.css';
 import { BulkBar } from './BulkBar';
@@ -41,9 +44,14 @@ import {
   deleteMessage,
   moveMessage,
   restoreMessage,
+  colorMessage,
+  metricsMessage,
   retypeMessage,
 } from './bulkMessages';
 import { ChangeTypeSheet } from './ChangeTypeSheet';
+import { ChoiceButton } from './ChoiceButton';
+import { ColorSheet } from './ColorSheet';
+import { MetricsSheet } from './MetricsSheet';
 import { FilterChip, type ChipOption } from './FilterChip';
 import { PauseDialog } from './PauseDialog';
 import styles from './Cards.module.css';
@@ -92,7 +100,7 @@ export default function CardsPage() {
   const [query, setQuery] = useState<CardQuery>(DEFAULT_QUERY);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<readonly string[]>([]);
-  const [sheet, setSheet] = useState<'move' | 'type' | null>(null);
+  const [sheet, setSheet] = useState<'move' | 'type' | 'more' | 'color' | 'metrics' | null>(null);
   const [pausing, setPausing] = useState<{ target: FileTarget; ask: Card[] } | null>(null);
   const view = settings.cardsView;
 
@@ -133,6 +141,9 @@ export default function CardsPage() {
   const stopSelecting = () => {
     setSelecting(false);
     setSelected([]);
+    setSheet(null);
+  };
+  const closeSheet = () => {
     setSheet(null);
   };
   const where = (target: FileTarget) =>
@@ -419,6 +430,9 @@ export default function CardsPage() {
             }}
             onArchive={() => void run(store.bulkArchive(ids), archiveMessage)}
             onRestore={() => void run(store.bulkRestore(ids), restoreMessage)}
+            onMore={() => {
+              setSheet('more');
+            }}
             onDelete={() => void remove()}
           />
         </>
@@ -448,6 +462,49 @@ export default function CardsPage() {
           onCancel={() => {
             setPausing(null);
           }}
+        />
+      )}
+      {sheet === 'more' && (
+        <Sheet title={`More for ${cardCount(picked.length)}`} onClose={closeSheet}>
+          <div className={styles.choiceList}>
+            <ChoiceButton
+              label="Color"
+              detail="Give the cards a color of their own, or their type’s again."
+              onClick={() => {
+                setSheet('color');
+              }}
+            />
+            <ChoiceButton
+              label="Metrics"
+              detail="Turn the cards’ metrics on or off."
+              onClick={() => {
+                setSheet('metrics');
+              }}
+            />
+            <Button variant="quiet" onClick={closeSheet}>
+              Cancel
+            </Button>
+          </div>
+        </Sheet>
+      )}
+      {sheet === 'color' && (
+        <ColorSheet
+          cards={picked}
+          onApply={(color) => {
+            const name = cardColorPresets.find((p) => p.color === color)?.name ?? null;
+            void run(store.bulkColor(ids, color), (change) => colorMessage(change, name));
+          }}
+          onClose={closeSheet}
+        />
+      )}
+      {sheet === 'metrics' && (
+        <MetricsSheet
+          cards={picked}
+          settingsOn={settings.metrics.enabled}
+          onApply={(choice) => {
+            void run(store.bulkMetrics(ids, choice), (change) => metricsMessage(change, choice));
+          }}
+          onClose={closeSheet}
         />
       )}
       {sheet === 'type' && (
@@ -490,7 +547,7 @@ function CardList({
     <ul className={boxStyles.list} aria-label="Cards">
       {rows.map((row) => {
         const title = row.card.title || 'Untitled';
-        const style = swatchVars(categorySwatch(theme, row.card.categoryId));
+        const style = swatchVars(cardSwatch(theme, row.card));
         const content = (
           <>
             <span className={boxStyles.rowTitle}>{title}</span>
@@ -556,6 +613,7 @@ function CardGrid({
             <div className={boxStyles.slotCard}>
               <IndexCard
                 categoryId={row.card.categoryId}
+                color={row.card.color}
                 categoryLabel={categoryName(row)}
                 title={row.card.title || 'Untitled'}
                 metrics={<CardMetricsStrip card={row.card} />}

@@ -147,3 +147,66 @@ test('move repeating cards to pause them; the tag shows it; Resume now brings on
     page.getByRole('list', { name: 'Today’s cards' }).getByRole('article', { name: /Stretch/ }),
   ).toBeVisible();
 });
+
+test('give cards their own color, in bulk and in the editor; turn metrics off (part 7.2d)', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  await finishFirstRun(page);
+  await fileCard(page, 'Stretch', 'Daily');
+  await fileCard(page, 'Call mom', 'One-time', '2026-12-03');
+  await fileCard(page, 'Learn pottery', 'Idea');
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await page.getByRole('link', { name: 'Cards', exact: true }).click();
+
+  // Bulk: More → Color.
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await page.getByRole('checkbox', { name: /Stretch/ }).check();
+  await page.getByRole('checkbox', { name: /Call mom/ }).check();
+  await bar(page).getByRole('button', { name: 'More' }).click();
+  await page
+    .getByRole('dialog', { name: 'More for 2 cards' })
+    .getByRole('button', { name: /Color/ })
+    .click();
+  const colors = page.getByRole('dialog', { name: 'Color for 2 cards' });
+  await expect(colors.getByRole('radio')).toHaveCount(37);
+  await captureScreen(page, testInfo, 'cards-bulk-color', false);
+  await colors.getByRole('radio', { name: 'Seafoam' }).click();
+  await expect(toast(page, 'Changed 2 cards to Seafoam.')).toBeVisible();
+  await page.getByRole('button', { name: 'Grid' }).click();
+  await expect(page.getByRole('article', { name: /Stretch/ })).toHaveCSS(
+    'background-color',
+    'rgb(205, 238, 226)',
+  );
+  await captureScreen(page, testInfo, 'cards-colored-grid');
+  await page.getByRole('button', { name: 'List' }).click();
+
+  // Bulk: More → Metrics → Off.
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await page.getByRole('checkbox', { name: /Stretch/ }).check();
+  await bar(page).getByRole('button', { name: 'More' }).click();
+  await page.getByRole('button', { name: /Metrics/ }).click();
+  const metrics = page.getByRole('dialog', { name: 'Metrics for 1 card' });
+  await captureScreen(page, testInfo, 'cards-bulk-metrics', false);
+  await metrics.getByRole('button', { name: /^Off/ }).click();
+  await expect(toast(page, 'Turned metrics off for 1 card.')).toBeVisible();
+
+  // The editor: a bold color, with white text.
+  await rows(page).filter({ hasText: 'Learn pottery' }).getByRole('link').click();
+  await page.getByRole('button', { name: /Color: Type’s color/ }).click();
+  await page.getByRole('radio', { name: 'Indigo' }).check();
+  await expect(page.getByRole('article', { name: /Learn pottery/ })).toHaveCSS(
+    'color',
+    'rgb(255, 255, 255)',
+  );
+  await captureScreen(page, testInfo, 'editor-color');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  // Today: the colored card, without its metrics strip.
+  await page.getByRole('link', { name: 'Today', exact: true }).click();
+  const stretch = page
+    .getByRole('list', { name: 'Today’s cards' })
+    .getByRole('article', { name: /Stretch/ });
+  await expect(stretch).toHaveCSS('background-color', 'rgb(205, 238, 226)');
+  await captureScreen(page, testInfo, 'today-colored');
+});
