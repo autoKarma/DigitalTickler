@@ -272,7 +272,8 @@
   right: 0;
   bottom: 0;
   z-index: 20;
-  width: min(15rem, 62vw);
+  /* Narrow enough to leave most of the screen in view (D-127). */
+  width: min(11.5rem, 48vw);
   padding-right: env(safe-area-inset-right);
   background: var(--color-surface);
   border-left: 1px solid var(--color-line);

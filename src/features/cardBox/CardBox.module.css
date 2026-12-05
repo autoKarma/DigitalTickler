@@ -65,6 +65,9 @@
   background: var(--swatch-paper);
   color: var(--swatch-ink);
   text-decoration: none;
+  /* Holding a row picks it up: no link preview or text selection on touch. */
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .rowTitle {

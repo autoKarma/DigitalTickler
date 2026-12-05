@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { carryTo } from './drag';
+import { carryFrom, carryTo } from './drag';
 import { finishFirstRun } from './firstRun';
 import { captureScreen } from './screenshot';
 
@@ -20,11 +20,18 @@ async function fileCard(page: Page, title: string, type: 'Idea' | 'Project' | 'O
 }
 
 async function openBox(page: Page) {
-  await page
-    .getByRole('banner')
-    .getByRole('button', { name: /^Card box/ })
-    .click();
-  return page.getByRole('dialog', { name: 'Card box' }).getByRole('group', { name: 'Card box' });
+  const dialog = page.getByRole('dialog', { name: 'Card box' });
+  // A tap right after letting go of a dragged card is ignored on purpose (D-083): tap again.
+  await expect(async () => {
+    if (!(await dialog.isVisible())) {
+      await page
+        .getByRole('banner')
+        .getByRole('button', { name: /^Card box/ })
+        .click();
+    }
+    await expect(dialog).toBeVisible({ timeout: 500 });
+  }).toPass();
+  return dialog.getByRole('group', { name: 'Card box' });
 }
 
 async function openFolder(page: Page, name: string) {
@@ -143,4 +150,36 @@ test('a card is dragged from a folder onto another folder in the slide-out menu 
   await openFolder(page, 'Next month');
   await expect(folderCards(page)).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'Learn pottery' })).toBeVisible();
+});
+
+test('a row of the compact list is dragged onto another folder too (D-127)', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  await finishFirstRun(page);
+  await fileCard(page, 'Learn pottery', 'Idea');
+  await fileCard(page, 'Clean out the garage', 'Project');
+
+  await openFolder(page, 'Someday');
+  await page
+    .getByRole('group', { name: 'Show cards as' })
+    .getByRole('button', { name: 'List' })
+    .click();
+  const row = page.getByRole('link', { name: /Learn pottery/ });
+  const { drop } = await carryFrom(page, row, 'Next week');
+  await captureScreen(page, testInfo, 'folder-list-drag', false);
+  await drop();
+
+  await expect(page.getByText('Moved “Learn pottery” → Next week')).toBeVisible();
+  // Letting go doesn't open the card.
+  await expect(page.getByRole('heading', { level: 1, name: 'Someday' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Learn pottery/ })).toHaveCount(0);
+  // A tap still opens it, once the moment after letting go has passed.
+  const editor = page.getByRole('heading', { level: 1, name: 'Edit card' });
+  await expect(async () => {
+    if (!(await editor.isVisible())) {
+      await page.getByRole('link', { name: /Clean out the garage/ }).click();
+    }
+    await expect(editor).toBeVisible({ timeout: 500 });
+  }).toPass();
 });

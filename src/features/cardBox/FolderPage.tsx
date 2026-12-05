@@ -6,7 +6,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import { folderIdFromHash, hrefForCard, useHash } from '@app/router';
 import {
   folderCards,
@@ -239,7 +239,12 @@ export default function FolderPage() {
         <div ref={area} className={styles.folder}>
           {inFolder.length === 0 && <p className={styles.empty}>No cards behind {tab.label}.</p>}
           {inFolder.length > 0 && view === 'list' && (
-            <FolderList cards={inFolder} categoryName={categoryName} />
+            <FolderList
+              cards={inFolder}
+              categoryName={categoryName}
+              canDrag={(card) => kindFor(card) !== 'recurring'}
+              justDragged={justDragged}
+            />
           )}
           {inFolder.length > 0 && view === 'cards' && (
             <CardSlotGrid label={`Cards behind ${tab.label}`} fit={fit}>
@@ -350,23 +355,37 @@ export default function FolderPage() {
 function FolderList({
   cards,
   categoryName,
+  canDrag,
+  justDragged,
 }: {
   cards: readonly Card[];
   categoryName: (card: Card) => string;
+  /** A repeating card can't be moved from a folder yet (D-125). */
+  canDrag: (card: Card) => boolean;
+  /** Set for a moment after a drag ends, so letting go doesn't also open the card. */
+  justDragged: RefObject<boolean>;
 }) {
   const theme = useTheme();
   return (
     <ul className={styles.list} aria-label="Cards">
       {cards.map((card) => (
         <li key={card.id}>
-          <a
-            className={styles.row}
-            href={hrefForCard(card.id)}
-            style={swatchVars(categorySwatch(theme, card.categoryId))}
-          >
-            <span className={styles.rowTitle}>{card.title}</span>
-            <span className={styles.rowKind}>{categoryName(card)}</span>
-          </a>
+          {/* Hold a row to drag it onto a folder in the slide-out menu (D-127). */}
+          <Draggable id={card.id} disabled={!canDrag(card)}>
+            <a
+              className={styles.row}
+              href={hrefForCard(card.id)}
+              style={swatchVars(categorySwatch(theme, card.categoryId))}
+              data-drag-handle
+              draggable={false}
+              onClick={(event) => {
+                if (justDragged.current) event.preventDefault();
+              }}
+            >
+              <span className={styles.rowTitle}>{card.title}</span>
+              <span className={styles.rowKind}>{categoryName(card)}</span>
+            </a>
+          </Draggable>
         </li>
       ))}
     </ul>
