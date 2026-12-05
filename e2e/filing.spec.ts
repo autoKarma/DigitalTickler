@@ -63,6 +63,15 @@ test('drag a card onto a slide-out folder to file it; the pencil edits it later'
   await expect(page.getByRole('heading', { level: 1, name: 'New card' })).toBeVisible();
 });
 
+test('Someday is pinned in view while a one-time card is dragged (D-160)', async ({ page }) => {
+  await openEditor(page);
+  await page.getByRole('textbox', { name: 'Title' }).fill('Learn Italian');
+  const { menu, drop } = await dragCardTo(page, 'Someday');
+  await expect(menu.getByRole('button', { name: 'File in Someday' })).toBeInViewport({ ratio: 1 });
+  await drop();
+  await expect(page.getByText('Filed “Learn Italian”')).toBeVisible();
+});
+
 test('pick a date and press File, or tap a quick date, without dragging', async ({
   page,
 }, testInfo) => {

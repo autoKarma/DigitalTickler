@@ -389,8 +389,8 @@ describe('moveFromToday (drag to a folder, D-083)', () => {
 describe('menuFolders with more fixed folders (a subtask also offers today, 6.3a)', () => {
   it('always keeps that many', () => {
     const tabs = menuTabs('oneTime', today, SETTINGS);
-    expect(menuFolders(tabs, 'oneTime', 3).folders).toHaveLength(MENU_ALWAYS);
-    expect(menuFolders(tabs, 'oneTime', 3, MENU_ALWAYS + 1).folders).toHaveLength(MENU_ALWAYS + 1);
+    expect(menuFolders(tabs, 3).folders).toHaveLength(MENU_ALWAYS);
+    expect(menuFolders(tabs, 3, MENU_ALWAYS + 1).folders).toHaveLength(MENU_ALWAYS + 1);
   });
 });
 
@@ -437,33 +437,34 @@ describe('menuTabs (the slide-out folders, D-083)', () => {
   });
 });
 
-describe('menuFolders (what fits in the menu; ideas and projects get Someday pinned, D-115)', () => {
+describe('menuFolders (what fits in the menu; Someday is pinned for every card, D-115, D-160)', () => {
   const all = menuTabs('oneTime', today, SETTINGS);
   const ids = (tabs: readonly { id: string }[]) => tabs.map((t) => t.id);
   const withoutSomeday = all.filter((t) => t.id !== 'someday');
 
   it('shows as many folders as fit, never fewer than the days, Next week and This month', () => {
-    const shown = (fits: number) => menuFolders(all, 'oneTime', fits);
-    expect(ids(shown(10).folders)).toEqual(ids(all.slice(0, 10)));
-    expect(ids(shown(3).folders)).toEqual(ids(all.slice(0, 8)));
-    expect(ids(shown(99).folders)).toEqual(ids(all));
-    expect(shown(10).pinned).toBeNull();
+    const shown = (fits: number) => menuFolders(withoutSomeday, fits);
+    expect(ids(shown(10).folders)).toEqual(ids(withoutSomeday.slice(0, 10)));
+    expect(ids(shown(3).folders)).toEqual(ids(withoutSomeday.slice(0, 8)));
+    expect(ids(shown(99).folders)).toEqual(ids(withoutSomeday));
   });
 
-  it('pins Someday below the list for ideas and projects, whatever fits', () => {
-    for (const kind of ['idea', 'project'] as const) {
-      for (const fits of [2, 8, 10, 99]) {
-        const { folders, pinned } = menuFolders(all, kind, fits);
-        expect(pinned?.id).toBe('someday');
-        expect(ids(folders)).not.toContain('someday');
-        expect(ids(folders)).toEqual(ids(withoutSomeday.slice(0, Math.max(8, fits))));
-      }
+  it('pins Someday below the list, whatever fits', () => {
+    for (const fits of [2, 8, 10, 99]) {
+      const { folders, pinned } = menuFolders(all, fits);
+      expect(pinned?.id).toBe('someday');
+      expect(ids(folders)).not.toContain('someday');
+      expect(ids(folders)).toEqual(ids(withoutSomeday.slice(0, Math.max(8, fits))));
     }
   });
 
-  it('pins nothing for other kinds, or when there is no Someday tab', () => {
-    expect(menuFolders(all, 'daily', 10).pinned).toBeNull();
-    expect(menuFolders(withoutSomeday, 'idea', 9)).toEqual({
+  it('pins Someday for recurring cards too, which are offered it', () => {
+    const recurring = menuTabs('recurring', today, SETTINGS);
+    expect(menuFolders(recurring, 10).pinned?.id).toBe('someday');
+  });
+
+  it('pins nothing when Someday is not offered', () => {
+    expect(menuFolders(withoutSomeday, 9)).toEqual({
       folders: withoutSomeday.slice(0, 9),
       pinned: null,
     });

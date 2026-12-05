@@ -272,6 +272,15 @@ describe('CardEditor: filing (parts 3.3, 7.4)', () => {
     });
   });
 
+  it('a one-time card gets Someday pinned under the folders too (D-160)', async () => {
+    render(<Harness initial={{ title: 'Learn Italian' }} />);
+    const { menu, drop } = await carry(grip());
+    const [list] = within(menu).getAllByRole('group');
+    const someday = within(menu).getByRole('button', { name: 'File in Someday' });
+    expect(list).not.toContainElement(someday);
+    await drop();
+  });
+
   it('an idea or project gets Someday pinned under the folders', async () => {
     const onFileIn = vi.fn(() => Promise.resolve(null));
     render(<Harness onFileIn={onFileIn} initial={{ categoryId: 'idea', title: 'Pottery' }} />);

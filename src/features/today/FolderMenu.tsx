@@ -166,7 +166,7 @@ function MenuBody({
   // a later day.
   const offersToday = schedule !== undefined || fromBox || alsoToday;
   const earliest = offersToday ? today : addDays(today, 1);
-  const shown = menuFolders(tabs, kind, fits, offersToday ? MENU_ALWAYS + 1 : MENU_ALWAYS);
+  const shown = menuFolders(tabs, fits, offersToday ? MENU_ALWAYS + 1 : MENU_ALWAYS);
 
   // How many folders fit; `menuFolders` keeps the fixed eight, and pins Someday (D-115).
   useLayoutEffect(() => {
