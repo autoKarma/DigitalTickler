@@ -12,6 +12,7 @@
  * - One-time cards count their skips only. Ideas, projects and drafts have no metrics.
  */
 import { pendingMove } from '../advance/actions';
+import { isPausedOn } from '../advance/pause';
 import type { Card } from '../model/card';
 import type { CardKind } from '../model/category';
 import type { CompletionRecord } from '../model/completion';
@@ -96,8 +97,9 @@ export function cardMetrics({
     if (!seen || r.recordedAt >= seen.recordedAt) latest.set(r.date, r);
   }
 
+  // Paused days are left out: no squares, not counted (D-136).
   const due = dueDays(card, kind, period.start, last).filter(
-    (date) => date < today || card.status === 'active',
+    (date) => (date < today || card.status === 'active') && !isPausedOn(card, date),
   );
   const dates = [...new Set([...due, ...latest.keys()])].sort();
 

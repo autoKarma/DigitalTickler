@@ -15,6 +15,7 @@ import {
   restoreForBulk,
   retypeForBulk,
   scheduleConflicts,
+  wouldPause,
 } from './bulk';
 
 const today = d('2026-12-03');
@@ -82,7 +83,7 @@ describe('moveForBulk', () => {
     });
   });
 
-  it('leaves daily and recurring cards where they are (pausing comes in 7.2c)', () => {
+  it('leaves daily and recurring cards where they are unless told to pause them', () => {
     const daily = active({ categoryId: 'daily', filedOn: today });
     const recurring = active({
       categoryId: 'recurring',
@@ -95,6 +96,49 @@ describe('moveForBulk', () => {
     expect(
       moveForBulk(recurring, 'recurring', { tabId: 'someday' }, today, SETTINGS, ctx()),
     ).toEqual({ left: 'repeating' });
+  });
+
+  it('pauses daily and recurring cards when told to (D-136)', () => {
+    const daily = active({ categoryId: 'daily', filedOn: today });
+    const paused = moved(
+      moveForBulk(daily, 'daily', { tabId: 'someday' }, today, SETTINGS, ctx(), true),
+    );
+    expect(paused).toMatchObject({ tabId: 'someday', pauses: [{ from: today, until: null }] });
+    const recurring = active({
+      categoryId: 'recurring',
+      recurrence: weekly,
+      dueDate: d('2026-12-05'),
+    });
+    const later = moved(
+      moveForBulk(recurring, 'recurring', { date: d('2026-12-20') }, today, SETTINGS, ctx(), true),
+    );
+    expect(later).toMatchObject({
+      dueDate: '2026-12-20',
+      pauses: [{ from: today, until: '2026-12-20' }],
+    });
+  });
+
+  it('a paused card moves without asking: paused till the new day, or back on today', () => {
+    const card = active({
+      categoryId: 'daily',
+      filedOn: d('2026-11-01'),
+      tabId: 'someday',
+      pauses: [{ from: d('2026-12-01'), until: null }],
+    });
+    const later = moved(moveForBulk(card, 'daily', { tabId: 'sat' }, today, SETTINGS, ctx()));
+    expect(later).toMatchObject({
+      dueDate: '2026-12-05',
+      pauses: [{ from: '2026-12-01', until: '2026-12-05' }],
+    });
+    const back = moved(moveForBulk(card, 'daily', { date: today }, today, SETTINGS, ctx()));
+    expect(back).toMatchObject({ tabId: null, pauses: [{ from: '2026-12-01', until: today }] });
+  });
+
+  it('a repeating card that isn’t paused, moved to today, stays on its schedule', () => {
+    const daily = active({ categoryId: 'daily', filedOn: today });
+    expect(moveForBulk(daily, 'daily', { date: today }, today, SETTINGS, ctx(), true)).toEqual({
+      left: 'repeating',
+    });
   });
 
   it('a subtask card of a project being written stays a draft; one that was done reopens', () => {
@@ -112,6 +156,20 @@ describe('moveForBulk', () => {
     const card = active({ categoryId: 'oneTime', tabId: 'someday' });
     const after = moved(moveForBulk(card, 'oneTime', { tabId: 'archive' }, today, SETTINGS, ctx()));
     expect(after).toMatchObject({ status: 'archived', tabId: 'archive' });
+  });
+});
+
+describe('wouldPause', () => {
+  it('asks about daily and recurring cards moved to a later day or Someday', () => {
+    const daily = active({ categoryId: 'daily', filedOn: today });
+    expect(wouldPause(daily, 'daily', { tabId: 'someday' }, today, SETTINGS)).toBe(true);
+    expect(wouldPause(daily, 'daily', { tabId: 'sat' }, today, SETTINGS)).toBe(true);
+    expect(wouldPause(daily, 'daily', { tabId: 'thu' }, today, SETTINGS)).toBe(false);
+    expect(wouldPause(daily, 'daily', { tabId: 'archive' }, today, SETTINGS)).toBe(false);
+    const paused = { ...daily, pauses: [{ from: today, until: null }] };
+    expect(wouldPause(paused, 'daily', { tabId: 'sat' }, today, SETTINGS)).toBe(false);
+    const idea = active({ categoryId: 'idea', tabId: 'someday' });
+    expect(wouldPause(idea, 'idea', { tabId: 'fall' }, today, SETTINGS)).toBe(false);
   });
 });
 
@@ -165,6 +223,16 @@ describe('restoreForBulk', () => {
       const after = restoreForBulk(archived({ categoryId }), categoryId, today, SETTINGS, ctx());
       expect(after).toMatchObject({ status: 'active', tabId: 'someday', dueDate: null });
     }
+  });
+
+  it('a paused card’s pause ends when it is restored', () => {
+    const card = archived({
+      categoryId: 'daily',
+      pauses: [{ from: d('2026-11-20'), until: null }],
+    });
+    expect(restoreForBulk(card, 'daily', today, SETTINGS, ctx())?.pauses).toEqual([
+      { from: '2026-11-20', until: today },
+    ]);
   });
 
   it('a subtask card travels with its project again', () => {

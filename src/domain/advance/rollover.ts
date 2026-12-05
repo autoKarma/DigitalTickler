@@ -14,6 +14,7 @@ import { nextOccurrence } from '../recurrence/occurrences';
 import { addDays } from '../tabs/dates';
 import { catchUpItems, type CatchUpItem } from './catchUp';
 import { advanceBucket } from './placement';
+import { activePause } from './pause';
 import { unpull } from './pull';
 import { seasonsEndedBetween } from './seasons';
 
@@ -53,6 +54,11 @@ export function rollover(input: RolloverInput, ctx: ModelContext): RolloverResul
     // Pulled to an earlier day that ended unmarked: back to its usual day, no record (D-102).
     if (kind === 'recurring' && card.pulledFrom !== null && card.dueDate !== null) {
       if (card.dueDate < today) card = unpull(card, ctx);
+    }
+
+    // A daily card back from its pause: the day it was paused till has done its job (D-136).
+    if (kind === 'daily' && card.dueDate !== null && !activePause(card, today)) {
+      card = { ...card, dueDate: null, tabId: null, updatedAt: timestamp(ctx.clock) };
     }
 
     if (kind === 'recurring' && card.recurrence && card.dueDate !== null && card.dueDate < today) {

@@ -4,6 +4,7 @@
  * store runs it over the selection. Pure: no clock but the injected one.
  */
 import { fileCard, type FileTarget } from '../advance/actions';
+import { activePause, endPause, pauseCard, pauseDate } from '../advance/pause';
 import { saveCardEditsInRoutine, moveToRoutine, type RoutineFileResult } from '../advance/routines';
 import { scheduleSubtask } from '../advance/subtasks';
 import type { Card } from '../model/card';
@@ -17,7 +18,7 @@ import type { TabSettings } from '../tabs/engine';
 
 /** Why Move left a card where it was. */
 export type LeftOut =
-  /** Daily and recurring cards keep to their schedule (pausing them is part 7.2c, D-136). */
+  /** A daily or recurring card the user chose not to pause (D-136), or moved to today. */
   | 'repeating'
   /** A draft with no title can't be filed. */
   | 'untitled';
@@ -31,9 +32,29 @@ const reopened = (card: Card, before: Card): Card =>
   before.status === 'done' ? { ...card, status: 'active', doneAt: null } : card;
 
 /**
+ * A daily or recurring card moved to `target` would be paused (D-136): it isn't paused yet,
+ * and the target is a later day or an undated folder (not today, and not the Archive). These
+ * are the cards the Move pop-up asks about.
+ */
+export function wouldPause(
+  card: Card,
+  kind: CardKind,
+  target: FileTarget,
+  today: LocalDate,
+  settings: TabSettings,
+): boolean {
+  if (!isRepeating(kind) || activePause(card, today)) return false;
+  if ('tabId' in target && target.tabId === 'archive') return false;
+  const date = pauseDate(target, today, settings);
+  return date === null || date > today;
+}
+
+/**
  * Move: one-time cards, ideas and projects go to the folder or date picked; done, archived
  * and titled draft cards go back in the box there, active again (D-135). A subtask card of a
  * project still being written stays a draft, as when it is scheduled from the project.
+ * Daily and recurring cards: one already paused is paused till the new day (or resumes on
+ * today); another is paused only if `pause` says so (the pop-up's answer), otherwise left.
  */
 export function moveForBulk(
   card: Card,
@@ -42,8 +63,18 @@ export function moveForBulk(
   today: LocalDate,
   settings: TabSettings,
   ctx: Pick<ModelContext, 'clock'>,
+  pause = false,
 ): BulkMove {
-  if (isRepeating(kind)) return { left: 'repeating' };
+  if (isRepeating(kind)) {
+    const archive = 'tabId' in target && target.tabId === 'archive';
+    const go =
+      archive ||
+      activePause(card, today) !== null ||
+      (pause && wouldPause(card, kind, target, today, settings));
+    return go
+      ? { card: pauseCard(card, kind, target, today, settings, ctx) }
+      : { left: 'repeating' };
+  }
   if (
     card.status === 'draft' &&
     card.projectId !== null &&
@@ -80,7 +111,7 @@ export function restoreForBulk(
 ): Card | null {
   if (card.status !== 'archived') return null;
   const base: Card = {
-    ...card,
+    ...endPause(card, today),
     status: 'active',
     doneAt: null,
     filedOn: today,

@@ -202,6 +202,7 @@ describe('migrations', () => {
       metricsResetOn: '2026-12-01',
       movedFrom: null,
       pulledFrom: null,
+      pauses: [],
     });
   });
 
@@ -227,12 +228,26 @@ describe('migrations', () => {
     await v6.settings.put({ ...old, folderView: 'list' } as never, SETTINGS_KEY);
     v6.close();
 
-    const v7 = await freshDb({ dexie });
+    const v7 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 7) });
     expect(v7.verno).toBe(7);
     expect(await v7.settings.get(SETTINGS_KEY)).toMatchObject({
       schemaVersion: 7,
       cardsView: 'list',
       folderView: 'list',
     });
+  });
+
+  it('v8 gives existing cards no pauses (D-136)', async () => {
+    const dexie = memoryIdb();
+    const v7 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 7) });
+    const card = createCard({ categoryId: 'daily', title: 'Stretch' }, testCtx());
+    const oldCard: Record<string, unknown> = { ...card };
+    delete oldCard.pauses;
+    await v7.cards.add(oldCard as never);
+    v7.close();
+
+    const v8 = await freshDb({ dexie });
+    expect(v8.verno).toBe(8);
+    expect(await v8.cards.get(card.id)).toMatchObject({ title: 'Stretch', pauses: [] });
   });
 });

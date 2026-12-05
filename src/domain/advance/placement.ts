@@ -10,6 +10,7 @@ import type { LocalDate } from '../model/localDate';
 import type { TabId } from '../model/tab';
 import { addMonths, parts, startOfMonth } from '../tabs/dates';
 import { MONTH_TAB_IDS } from '../tabs/daysSeasons';
+import { activePause } from './pause';
 import type { TabLayout } from '../tabs/engine';
 
 /** The tab the card is behind today, or null if it is not in the box (draft, done, unfiled). */
@@ -21,6 +22,10 @@ export function placeCard(
 ): TabId | null {
   if (card.status === 'archived') return 'archive';
   if (card.status !== 'active') return null;
+  // A paused daily card waits on its day, or behind its folder (D-136).
+  if (kind === 'daily' && activePause(card, today)) {
+    return card.dueDate !== null ? layout.tabFor(card.dueDate) : card.tabId;
+  }
   if (kind === 'daily' || card.needsReschedule) return layout.tabFor(today);
   if (card.dueDate !== null) return layout.tabFor(card.dueDate);
   return card.tabId;

@@ -116,8 +116,18 @@ const V7: Migration = {
   upgrade: { settings: (settings) => ({ cardsView: 'list', ...settings }) },
 };
 
+/**
+ * Version 8 (part 7.2c), no index changes. Cards gain `pauses`, the times a daily or
+ * recurring card was paused (D-136): none.
+ */
+const V8: Migration = {
+  version: 8,
+  stores: {},
+  upgrade: { cards: (card) => ({ pauses: [], ...card }) },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6, V7];
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6, V7, V8];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);

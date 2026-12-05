@@ -37,6 +37,16 @@ export interface ChecklistItem {
 
 export type DetailBlock = TextBlock | ChecklistItem;
 
+/**
+ * A time a daily or recurring card was paused (part 7.2c, D-136): from `from` up to, not
+ * including, `until`, the day it is back on its schedule. `until` null: paused until the
+ * user moves it to a day (in Someday). Paused days are left out of its metrics.
+ */
+export interface Pause {
+  from: LocalDate;
+  until: LocalDate | null;
+}
+
 export interface Card {
   id: string;
   /** Required to finish the card (WL 7.4.3). */
@@ -59,6 +69,8 @@ export interface Card {
    * Done, it counts on that occurrence; skipped or left unmarked, the card goes back to it.
    */
   pulledFrom: LocalDate | null;
+  /** Daily and recurring cards: the times it was paused, oldest first (D-136). */
+  pauses: Pause[];
   routineId: string | null;
   zoneId: string | null;
   /** Subtask cards: the project card they belong to. */
@@ -95,6 +107,7 @@ export function createCard(input: CardInput, ctx: ModelContext): Card {
     recurrence: null,
     movedFrom: null,
     pulledFrom: null,
+    pauses: [],
     routineId: null,
     zoneId: null,
     projectId: null,
@@ -196,9 +209,26 @@ export type CardProblemCode =
   | 'invalidMetricsResetOn'
   | 'invalidMovedFrom'
   | 'invalidPulledFrom'
+  | 'invalidPauses'
   | 'invalidColor'
   | 'invalidResetInterval'
   | 'invalidMetricsDisplay';
+
+/** Pauses in order, each with a start before its end; only the last may be open. */
+function pausesValid(pauses: unknown): boolean {
+  if (!Array.isArray(pauses)) return false;
+  let previous: LocalDate | null = null;
+  for (const [i, p] of (pauses as unknown[]).entries()) {
+    if (typeof p !== 'object' || p === null) return false;
+    const { from, until } = p as { from: unknown; until: unknown };
+    if (!isLocalDate(from)) return false;
+    if (until !== null && (!isLocalDate(until) || until <= from)) return false;
+    if (until === null && i !== pauses.length - 1) return false;
+    if (previous !== null && from < previous) return false;
+    previous = until ?? from;
+  }
+  return true;
+}
 
 /** Data-integrity checks for any stored card, finished or not. */
 export function cardProblems(card: Card): Problem<CardProblemCode>[] {
@@ -227,6 +257,7 @@ export function cardProblems(card: Card): Problem<CardProblemCode>[] {
   if (card.pulledFrom !== null && !isLocalDate(card.pulledFrom)) {
     problems.push(problem('invalidPulledFrom', 'pulledFrom'));
   }
+  if (!pausesValid(card.pauses)) problems.push(problem('invalidPauses', 'pauses'));
   if (card.metricsResetOn !== null && !isLocalDate(card.metricsResetOn)) {
     problems.push(problem('invalidMetricsResetOn', 'metricsResetOn'));
   }

@@ -2,6 +2,7 @@
  * Browsing every card (part 7.2a, WL 7.10): where each card is, whatever its status, and
  * the search, filters and sort of the Cards page. Pure: cards and a query in, rows out.
  */
+import { activePause } from '../advance/pause';
 import { placeCard } from '../advance/placement';
 import type { Card, CardStatus } from '../model/card';
 import {
@@ -63,6 +64,8 @@ export interface CardRow {
   /** The tab the box puts it behind (null when it isn't in the box). */
   tabId: TabId | null;
   where: CardWhere;
+  /** A daily or recurring card that is paused (D-136, D-139). */
+  paused: boolean;
 }
 
 export interface BrowseInput {
@@ -89,7 +92,7 @@ function whereIn(
   if (card.status === 'done') return { where: { type: 'done' }, tabId: null };
   if (card.status === 'archived') return { where: { type: 'archive' }, tabId: 'archive' };
   const tabId = placeCard(card, kind, today, layout);
-  if (kind === 'daily') return { where: { type: 'daily' }, tabId };
+  if (kind === 'daily' && !activePause(card, today)) return { where: { type: 'daily' }, tabId };
   if (tabId === null) return { where: { type: 'draft' }, tabId };
   if (tabId === layout.tabFor(today)) return { where: { type: 'today' }, tabId };
   if (card.dueDate !== null && !singleDay(layout, tabId)) {
@@ -135,7 +138,8 @@ export function browseCards({ cards, categories, today, settings, query }: Brows
     const kind = kindOf(card.categoryId, categories);
     if (kind === undefined) continue;
     const { where, tabId } = whereIn(card, kind, today, layout);
-    rows.push({ card, kind, tabId, where });
+    const paused = card.status === 'active' && activePause(card, today) !== null;
+    rows.push({ card, kind, tabId, where, paused });
   }
 
   const due = (row: CardRow): boolean => {

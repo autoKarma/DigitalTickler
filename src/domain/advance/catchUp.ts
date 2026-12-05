@@ -18,6 +18,7 @@ import {
 import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
 import { occurrencesBetween } from '../recurrence/occurrences';
+import { isPausedOn } from './pause';
 import { addDays, maxDate } from '../tabs/dates';
 import type { ActionResult, FileTarget } from './actions';
 import type { TabSettings } from '../tabs/engine';
@@ -59,6 +60,8 @@ export function catchUpItems({
   const items: CatchUpItem[] = [];
   const offer = (card: Card, dates: readonly LocalDate[]) => {
     for (const date of dates) {
+      // Paused days aren't offered (D-136).
+      if (isPausedOn(card, date)) continue;
       if (!answered.has(`${card.id}|${date}`)) items.push({ cardId: card.id, date });
     }
   };

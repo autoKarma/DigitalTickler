@@ -190,3 +190,22 @@ describe('browseCards', () => {
     expect(matchesSearch(active({ categoryId: 'idea', title: 'Anything' }), '   ')).toBe(true);
   });
 });
+
+describe('paused cards (part 7.2c)', () => {
+  it('a paused daily card shows where it waits, and the row says it is paused', () => {
+    const card = active({
+      categoryId: 'daily',
+      filedOn: d('2026-11-01'),
+      tabId: 'someday',
+      pauses: [{ from: d('2026-12-01'), until: null }],
+    });
+    const [row] = browseCards({
+      cards: [card],
+      categories: CATEGORIES,
+      today: d('2026-12-03'),
+      settings: SETTINGS,
+      query: DEFAULT_QUERY,
+    });
+    expect(row).toMatchObject({ where: { type: 'tab', tabId: 'someday' }, paused: true });
+  });
+});
