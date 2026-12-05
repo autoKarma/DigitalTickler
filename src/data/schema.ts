@@ -136,8 +136,24 @@ const V9: Migration = {
   upgrade: { cards: (card) => ({ color: null, ...card }) },
 };
 
+/**
+ * Version 10 (part 7.3a), no index changes. Routine cards can follow the card text size
+ * (D-148). Medium was the default and is the same as 100%, so it becomes `asCards`; a small
+ * or large size the user picked stays.
+ */
+const V10: Migration = {
+  version: 10,
+  stores: {},
+  upgrade: {
+    settings: (settings) =>
+      settings.routineTextSize === 'medium'
+        ? { ...settings, routineTextSize: 'asCards' }
+        : settings,
+  },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9];
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);

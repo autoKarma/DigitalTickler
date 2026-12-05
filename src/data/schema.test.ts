@@ -261,12 +261,37 @@ describe('migrations', () => {
     await v8.cards.add(oldCard as never);
     v8.close();
 
-    const v9 = await freshDb({ dexie });
+    const v9 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 9) });
     expect(v9.verno).toBe(9);
     expect(await v9.cards.get(card.id)).toMatchObject({ title: 'Stretch', color: null });
     expect(upgradeFor('cards', 8, MIGRATIONS)({ id: 'c', color: '#ffcc00' })).toEqual({
       id: 'c',
       color: '#ffcc00',
     });
+  });
+
+  it('v10 lets routine cards that had the default medium text follow the card text size (D-148)', async () => {
+    const dexie = memoryIdb();
+    const v9 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 9) });
+    const old = (await v9.settings.get(SETTINGS_KEY)) as unknown as Record<string, unknown>;
+    await v9.settings.put(
+      { ...old, routineTextSize: 'medium', cardsPerView: 6 } as never,
+      SETTINGS_KEY,
+    );
+    v9.close();
+
+    const v10 = await freshDb({ dexie });
+    expect(v10.verno).toBe(10);
+    expect(await v10.settings.get(SETTINGS_KEY)).toMatchObject({
+      schemaVersion: 10,
+      routineTextSize: 'asCards',
+      cardsPerView: 6,
+    });
+  });
+
+  it('v10 keeps a small or large routine text size the user picked (D-148)', () => {
+    const up = upgradeFor('settings', 9, MIGRATIONS);
+    expect(up({ routineTextSize: 'large' })).toMatchObject({ routineTextSize: 'large' });
+    expect(up({ routineTextSize: 'small' })).toMatchObject({ routineTextSize: 'small' });
   });
 });
