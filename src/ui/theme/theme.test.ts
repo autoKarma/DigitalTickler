@@ -133,7 +133,8 @@ describe('card colors (part 7.2d, D-141)', () => {
   it('every chip’s text, completed and skipped squares show on its paper', () => {
     for (const { name, color } of cardColorPresets) {
       const swatch = swatchFromBase(color);
-      expect(contrastRatio(swatch.paper, swatch.ink), name).toBeGreaterThanOrEqual(4.5);
+      // Comfortably past AA (4.5), so no chip is borderline (D-144).
+      expect(contrastRatio(swatch.paper, swatch.ink), name).toBeGreaterThanOrEqual(5);
       expect(contrastRatio(swatch.paper, swatch.metric), name).toBeGreaterThan(1.2);
       expect(contrastRatio(swatch.paper, swatch.skip), name).toBeGreaterThan(1.1);
     }

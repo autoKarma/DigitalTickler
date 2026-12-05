@@ -89,12 +89,12 @@ export const cardColorPresets: readonly { name: string; color: string }[] = [
   { name: 'Lime', color: '#9ccc4f' },
   { name: 'Emerald', color: '#3fa577' },
   // Cool brights
-  { name: 'Teal', color: '#2b8f8d' },
+  { name: 'Teal', color: '#1e6e6c' },
   { name: 'Turquoise', color: '#2fb8c4' },
-  { name: 'Ocean', color: '#3a78b8' },
+  { name: 'Ocean', color: '#2f66a3' },
   { name: 'Indigo', color: '#5359b8' },
   { name: 'Violet', color: '#8352b8' },
-  { name: 'Magenta', color: '#b84d8f' },
+  { name: 'Magenta', color: '#a3407e' },
   // Neons
   { name: 'Neon pink', color: '#ff3fa4' },
   { name: 'Neon orange', color: '#ff7a1a' },
@@ -104,8 +104,8 @@ export const cardColorPresets: readonly { name: string; color: string }[] = [
   { name: 'Neon purple', color: '#b14bff' },
   // Deep shades
   { name: 'Burgundy', color: '#8c2f45' },
-  { name: 'Rust', color: '#b5532b' },
-  { name: 'Olive', color: '#6f7d2c' },
+  { name: 'Rust', color: '#a34722' },
+  { name: 'Olive', color: '#5d6a22' },
   { name: 'Navy', color: '#2f3f73' },
   { name: 'Cocoa', color: '#7f5f4b' },
   { name: 'Slate', color: '#56636f' },

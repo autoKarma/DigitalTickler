@@ -78,10 +78,13 @@ export function skipGray(base: string): string {
 /** White text on a paper too dark for black to read well (D-141's bolder card colors). */
 const WHITE = '#ffffff';
 
-/** The text color for a paper: the soft ink, black, or white, whichever reads (WCAG). */
+/**
+ * The text color for a paper (WCAG contrast): the soft ink on light papers, else black or
+ * white, whichever reads better (D-144).
+ */
 export function inkFor(base: string): string {
   if (contrastRatio(base, neutrals.ink) >= 7) return neutrals.ink;
-  return contrastRatio(base, '#000000') >= 4.5 ? '#000000' : WHITE;
+  return contrastRatio(base, '#000000') >= contrastRatio(base, WHITE) ? '#000000' : WHITE;
 }
 
 /**
