@@ -248,6 +248,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - Moving a daily or recurring card (bulk Move first) pauses it and its metrics, after a pop-up: Pause / Don't move, with "Do this for the rest".
 - Moved to a date or a day/month folder: paused until that day, then back on its schedule. Moved to Someday: paused until moved to a date or its schedule is edited.
 - Paused days are left out of the metrics (no squares, not counted). Data change (schema bump), domain test-first (metrics, rollover, Today, filing), store, RTL, E2E.
+- ✅ Built as D-140. Looks and resuming (D-139): a dashed tag with a pause icon ("⏸ till Dec 19"); the icon on the Cards row; Resume now in the editor; moving to Today resumes; paused cards move from their folder too.
 - **WL:** 7.10, 7.5.
 
 ### 7.2d Metrics and colors in bulk (D-135)

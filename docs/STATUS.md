@@ -5,17 +5,16 @@
 ## Current position
 - **Phase:** 7 — Card box, management and settings
 - **Branch:** `phase-07-card-management` (from `main` after the Phase 6 PR #7 merged)
-- **State:** 7.1, 7.2a and 7.2b done. 7.2c next.
+- **State:** 7.1, 7.2a, 7.2b and 7.2c done. 7.2d next.
 
 ## Next up
-**Phase 7, Part 7.2c — Pausing repeating cards** (D-136): moving a daily or recurring card pauses it and its metrics, after a Pause / Don't move pop-up. Ask the user what's still open (e.g. how a paused card looks in its folder and on its row, and what editing a paused card's schedule does).
+**Phase 7, Part 7.2d — Metrics and colors in bulk** (D-135): turn metrics on or off for the selected cards, and give cards a color of their own from a large palette of chips. Ask the user about the palette (how many chips, which colors, where else a card's own color can be set, e.g. the editor) and how a card's own color interacts with category colors in 7.3.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
-- **7.2c (D-136):** how a paused card looks (in its folder, on its Cards row, its metrics strip), and what editing a paused card does.
 - **7.5 (D-138):** how the one-letter type buttons look and are told apart, and whether full names show when they fit.
 - **7.4 (D-134):** with slide-out folders when dragging in the editor, does the bottom tab rail go away or stay for tapping and for showing where the card will be filed?
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
@@ -75,7 +74,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 7.1 Card box view — 2026-12-05 (D-130, D-131, D-132)
 - [x] 7.2a Browsing every card — 2026-12-05 (split from 7.2, D-133)
 - [x] 7.2b Bulk actions — 2026-12-05 (D-135, D-137; re-cut into 7.2b–d)
-- [ ] 7.2c Pausing repeating cards (added by the user, D-136)
+- [x] 7.2c Pausing repeating cards — 2026-12-05 (D-136, D-139, D-140)
 - [ ] 7.2d Metrics and colors in bulk (D-135)
 - [ ] 7.3 Settings
 - [ ] 7.4 Slide-out folders in the card editor (added by the user, D-134)
@@ -104,6 +103,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 7.2c
+- The user chose (D-139): a dashed tag with a pause icon ("⏸ till Dec 19", the icon alone in Someday) instead of the word; Resume now in the editor, and moving to Today resumes; paused cards move from their folder too.
+- Built (D-140): `Card.pauses` (schema v8); domain `advance/pause.ts` (`activePause`, `isPausedOn`, `pauseDate`, `pauseCard`, `resumeCard`, `endPause`) wired into placement, metrics, catch-up, rollover and editing; `wouldPause` and `moveForBulk(…, pause)`; `CardRow.paused`. Store `bulkMove(ids, target, pause)`, `resumeCard`; `moveInBox` pauses a paused card again. UI: `PauseDialog` (Pause / Don't move, "Do this for the rest"), `PausedTag`, `pausedLabel`/`pausedMoveMessage`, `PauseIcon`, the icon on Cards rows, the tag on card faces (folders and the Cards grid), the editor's "Paused till … · Resume now".
+- Tests: domain (`advance/pause.test.ts` 20, bulk, browse, card model, schema v8), store (`state/bulk.test.ts`), RTL (`CardsPage.bulk.test.tsx`, `FolderPage.test.tsx`, `EditCardPage.paused.test.tsx`, `pausedLabel.test.ts`), E2E (`e2e/bulk.spec.ts`; screenshots `cards-pause-ask`, `cards-paused`, `cards-paused-grid`, `editor-paused`). 1365 unit/component tests, line coverage 95.7%; all 162 E2E pass.
+- Not done (by design): pausing from Today or by dragging (moving off Today is still a skip, D-083); pausing starts from the Cards page.
+- Next: 7.2d.
 
 ### 2026-12-05 — Part 7.2b
 - The user chose (D-135): a Select button; a bottom bar; Move, Change type, Archive / Restore, Delete; to a Recurring type, one frequency for all, with a Windows-style pop-up when some cards already have a schedule (Replace all, Keep theirs, Let me decide for each with "Do this for the rest"); moved done/archived cards go back in the box. The user also wants moving repeating cards to **pause** them (D-136) and **per-card colors from a large palette**, so 7.2 is re-cut: 7.2c pausing, 7.2d metrics on/off and colors.
