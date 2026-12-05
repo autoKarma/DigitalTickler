@@ -73,6 +73,8 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 7.1 Card box view — 2026-12-05 (D-130, D-131, D-132)
 - [x] 7.2a Browsing every card — 2026-12-05 (split from 7.2, D-133)
 - [ ] 7.2b Bulk actions
+- [ ] 7.2c Pausing repeating cards (added by the user, D-136)
+- [ ] 7.2d Metrics and colors in bulk (D-135)
 - [ ] 7.3 Settings
 - [ ] 7.4 Slide-out folders in the card editor (added by the user, D-134)
 

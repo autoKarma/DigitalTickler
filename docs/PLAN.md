@@ -236,9 +236,23 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - List and grid views of all cards regardless of tab: search, filter chips (type, folder, status, due, routine, project) and sort. The cards in the box by default; rows show where each card is. Zones come with Phase 8 (a Zone filter then).
 - **WL:** 7.10.
 
-### 7.2b Bulk actions (split from 7.2, D-133)
-- Select cards on the Cards page (with a tap/keyboard way in), then bulk move, retype, edit and delete, with Undo.
+### 7.2b Bulk actions (split from 7.2, D-133; re-cut by D-135)
+- A **Select** button on the Cards page; checkboxes on rows and card faces; Select all (shown) and Done; a bottom bar with "N selected" and the actions.
+- **Move** (the slide-out folder menu, Pick a date…): one-time cards, ideas and projects go there; done and archived cards go back in the box there, active again. Daily and recurring cards stay put for now, with a note (pausing is 7.2c).
+- **Change type**: the type picker; to a Recurring type, the frequency picker once, for every selected card; if some already have a schedule, a pop-up first: Replace all, Keep theirs, Let me decide for each (one card at a time, Replace / Keep, "Do this for the rest").
+- **Archive / Restore** (Restore puts archived cards where their type normally goes) and **Delete**. Every action has one Undo.
+- Tests: domain test-first (`cards/bulk.ts`), store, RTL, E2E with screenshots.
 - **WL:** 7.10.
+
+### 7.2c Pausing repeating cards (added by the user, D-136)
+- Moving a daily or recurring card (bulk Move first) pauses it and its metrics, after a pop-up: Pause / Don't move, with "Do this for the rest".
+- Moved to a date or a day/month folder: paused until that day, then back on its schedule. Moved to Someday: paused until moved to a date or its schedule is edited.
+- Paused days are left out of the metrics (no squares, not counted). Data change (schema bump), domain test-first (metrics, rollover, Today, filing), store, RTL, E2E.
+- **WL:** 7.10, 7.5.
+
+### 7.2d Metrics and colors in bulk (D-135)
+- Bulk: turn metrics on or off for the selected cards; give them a color of their own from a large palette of color chips (not a full color picker). A card's own color overrides its type's color everywhere it is drawn. Data change (schema bump).
+- **WL:** 7.10, 5.9.
 
 ### 7.3 Settings
 - Category colors (tabs and cards), custom categories with color and default frequency, font size, cards per view, auto-condense, week start, review day, export/import backup UI (import replaces everything; offer an export of the current data first, then confirm — D-067).
