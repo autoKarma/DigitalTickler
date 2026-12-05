@@ -5,16 +5,17 @@
 ## Current position
 - **Phase:** 7 — Card box, management and settings
 - **Branch:** `phase-07-card-management` (from `main` after the Phase 6 PR #7 merged)
-- **State:** 7.1 and 7.2a done. 7.2b next.
+- **State:** 7.1, 7.2a and 7.2b done. 7.2c next.
 
 ## Next up
-**Phase 7, Part 7.2b — Bulk actions** on the Cards page (select, then move, retype, edit, delete). Ask the user how selecting works (e.g. a Select button, or hold a row) and what "bulk edit" covers.
+**Phase 7, Part 7.2c — Pausing repeating cards** (D-136): moving a daily or recurring card pauses it and its metrics, after a Pause / Don't move pop-up. Ask the user what's still open (e.g. how a paused card looks in its folder and on its row, and what editing a paused card's schedule does).
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
+- **7.2c (D-136):** how a paused card looks (in its folder, on its Cards row, its metrics strip), and what editing a paused card does.
 - **7.4 (D-134):** with slide-out folders when dragging in the editor, does the bottom tab rail go away or stay for tapping and for showing where the card will be filed?
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
 - **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
@@ -72,7 +73,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 ### Phase 7 — Card box, management and settings
 - [x] 7.1 Card box view — 2026-12-05 (D-130, D-131, D-132)
 - [x] 7.2a Browsing every card — 2026-12-05 (split from 7.2, D-133)
-- [ ] 7.2b Bulk actions
+- [x] 7.2b Bulk actions — 2026-12-05 (D-135, D-137; re-cut into 7.2b–d)
 - [ ] 7.2c Pausing repeating cards (added by the user, D-136)
 - [ ] 7.2d Metrics and colors in bulk (D-135)
 - [ ] 7.3 Settings
@@ -101,6 +102,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 7.2b
+- The user chose (D-135): a Select button; a bottom bar; Move, Change type, Archive / Restore, Delete; to a Recurring type, one frequency for all, with a Windows-style pop-up when some cards already have a schedule (Replace all, Keep theirs, Let me decide for each with "Do this for the rest"); moved done/archived cards go back in the box. The user also wants moving repeating cards to **pause** them (D-136) and **per-card colors from a large palette**, so 7.2 is re-cut: 7.2c pausing, 7.2d metrics on/off and colors.
+- Built (D-137): domain `cards/bulk.ts`; store `bulkMove`, `bulkArchive`, `bulkRestore`, `bulkRetype`, `undoBulk`, `deleteAll`, `restoreAll` (`BulkChange`); `features/cards/` `BulkBar`, `ChangeTypeSheet`, `ScheduleConflictDialog`, `bulkMessages`; `ui/Sheet`. Until 7.2c, Move leaves daily and recurring cards where they are and says so in the toast.
+- Tests: domain (`cards/bulk.test.ts`, 30), store (`state/bulk.test.ts`, 8), RTL (`CardsPage.bulk.test.tsx`, `ScheduleConflictDialog.test.tsx`, `Sheet.test.tsx`), messages, E2E `e2e/bulk.spec.ts` (phone and desktop; screenshots `cards-selecting`, `cards-bulk-move`, `cards-schedule-conflict`). 1324 unit/component tests, line coverage 95.6%.
+- Note: the build's "chunk larger than 500 kB" warning was already there (main chunk 553 kB before, 557 kB now).
+- Next: 7.2c.
 
 ### 2026-12-05 — Part 7.2a
 - The user chose (D-133): split 7.2 (7.2a browse, 7.2b bulk actions); search + one scrolling row of filter chips; the cards in the box by default; rows show the folder or date.
