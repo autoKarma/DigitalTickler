@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 6 — Ideas and projects
 - **Branch:** `phase-06-ideas-projects` (from `main` after the Phase 5 PR #6 merged)
-- **State:** 6.1, 6.2a, 6.2b and 6.3a done.
+- **State:** 6.1 to 6.3b done.
 
 ## Next up
-**Phase 6, Part 6.3b — Scheduling subtasks from the editor** (drag lines onto the tab rail or use the line button; a new project counts as in Someday while it's written; Discard takes its subtasks with one Undo, D-121), on the existing `phase-06-ideas-projects` branch.
+**Phase 6, Part 6.4 — Opening folders from the card box** (tap a divider to see that folder's cards, so projects and ideas in Someday can be opened; moved from 7.1, D-117). Ask the user how a project looks in a folder (the green card face with its lines and buttons is the recommendation).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -65,7 +65,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 6.2a Project subtasks behind the scenes — 2026-12-04 (reshaped and split, D-117, D-118)
 - [x] 6.2b Project card face — 2026-12-04 (D-119, D-120)
 - [x] 6.3a Scheduling subtasks from the card on Today — 2026-12-05 (split, D-121, D-122)
-- [ ] 6.3b Scheduling subtasks from the editor
+- [x] 6.3b Scheduling subtasks from the editor — 2026-12-05 (D-121, D-123)
 - [ ] 6.4 Opening folders from the card box (moved from 7.1, D-117)
 - [ ] 6.5 Project completion
 
@@ -97,6 +97,12 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 6.3b
+- Answered the user's questions on projects in Someday: scheduling a subtask never moves its project. Once 6.4 opens folders, a project in Someday can be opened, fleshed out and its subtasks scheduled from the editor. Showing the green card face (lines, buttons, drag) inside a folder is the recommendation to ask about in 6.4.
+- Built (D-123): `SubtaskLineEnd` (schedule button: calendar or abbreviation; tap opens the menu, hold to drag onto the tab rail; Open on filed projects), `SubtaskMenu`, `CardEditor.onDropLine` and the subtask's mini card while carried; `EditCardPage` saves the project then schedules; `CardEditorPage` uses the store's new `scheduleWhileWriting` (files the project in Someday behind the scenes the first time; File re-files it; Discard takes the subtasks, with Undo); `saveDraft` keeps such a project in Someday; `subtaskScheduledMessage` is shared with Today.
+- Tests: store (`state/subtasks.test.ts`), RTL (`EditCardPage.subtasks.test.tsx`, `CardEditorPage.test.tsx`), E2E (`e2e/projects.spec.ts`: drag a line onto the rail while writing, tap for today, File; screenshots `editor-subtask-drag`, `editor-subtasks-scheduled`).
+- Next: 6.4.
 
 ### 2026-12-05 — Part 6.3a
 - The user chose (D-121): drag subtask lines onto folders from the card on Today and from the editor; a button at the end of each line as the tap alternative; "Back to the project" in the menu; subtasks can be scheduled while a new project is written (it counts as filed in Someday behind the scenes, and its metrics start at the final File); Discard takes the subtasks too, with one Undo. 6.3 is split: 6.3a (Today) is done, 6.3b (the editor and new projects) is next.
