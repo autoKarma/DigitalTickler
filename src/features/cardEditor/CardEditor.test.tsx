@@ -10,6 +10,7 @@ import {
   problem,
   sequentialIds,
   type Card,
+  type Category,
   type FinishProblemCode,
   type Problem,
   type TabId,
@@ -31,7 +32,9 @@ function Harness({
   onFileIn = () => Promise.resolve(null),
   onDelete = () => undefined,
   onChange,
+  types = categories,
 }: {
+  types?: Category[];
   initial?: Partial<Card>;
   mode?: 'new' | 'edit';
   onFile?: () => Promise<Problem<FinishProblemCode>[] | null>;
@@ -44,7 +47,7 @@ function Harness({
   return (
     <CardEditor
       card={card}
-      categories={categories}
+      categories={types}
       newId={newId}
       onChange={(next) => {
         setCard(next);
@@ -304,6 +307,33 @@ describe('CardEditor: filing (part 3.3)', () => {
 
 describe('CardEditor: repeat schedule (part 3.3)', () => {
   const repeats = () => screen.getByRole('combobox', { name: 'Repeats' });
+
+  it('starts a card of a type with a default frequency on that repeat (D-153)', async () => {
+    const recurring = categories.map((c) =>
+      c.id === 'recurring' ? { ...c, defaultFrequency: 'weekly' as const } : c,
+    );
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} types={recurring} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Recurring' }));
+    const last = onChange.mock.lastCall?.[0] as Card | undefined;
+    expect(last).toMatchObject({
+      categoryId: 'recurring',
+      recurrence: { freq: 'weekly', byWeekday: [4], start: '2026-12-03' },
+    });
+    expect(repeats()).toHaveDisplayValue('Weekly on Thu');
+  });
+
+  it('keeps a repeat the card already has when its type changes', async () => {
+    const recurring = categories.map((c) =>
+      c.id === 'recurring' ? { ...c, defaultFrequency: 'yearly' as const } : c,
+    );
+    render(<Harness types={recurring} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Recurring' }));
+    await userEvent.selectOptions(repeats(), 'Daily');
+    await userEvent.click(screen.getByRole('radio', { name: 'One-time' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Recurring' }));
+    expect(repeats()).toHaveDisplayValue('Daily');
+  });
 
   it('offers quick choices based on today, and fills in Start on', async () => {
     const onChange = vi.fn();

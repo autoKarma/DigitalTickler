@@ -45,6 +45,7 @@ import { CARD_DRAG_ID, centreUnderPointer, useCardSensors } from './dragToTab';
 import { FILE_PROBLEM_TEXT } from './messages';
 import { QuickDates } from './QuickDates';
 import { RecurrencePicker } from './RecurrencePicker';
+import { typeChange } from '@domain/cards/categories';
 import { RoutineRail } from './RoutineRail';
 import { LINE_DRAG } from './SubtaskLineEnd';
 import { routineDropTarget } from './routineDrop';
@@ -464,7 +465,11 @@ export function CardEditor({
             value={card.categoryId}
             onChange={(categoryId: CategoryId) => {
               setNaming(false);
-              update({ categoryId });
+              const picked = categories.find((c) => c.id === categoryId);
+              // A type with a default frequency fills in the repeat (D-153).
+              update(
+                picked ? typeChange(card, picked, today, settings.weekStartsOn) : { categoryId },
+              );
             }}
           />
           <ColorRow
