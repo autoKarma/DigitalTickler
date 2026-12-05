@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 6 — Ideas and projects
 - **Branch:** `phase-06-ideas-projects` (from `main` after the Phase 5 PR #6 merged)
-- **State:** 6.1, 6.2a and 6.2b done.
+- **State:** 6.1, 6.2a, 6.2b and 6.3a done.
 
 ## Next up
-**Phase 6, Part 6.3 — Scheduling subtasks** (drag a subtask line onto a tab, with a tap alternative), on the existing `phase-06-ideas-projects` branch.
+**Phase 6, Part 6.3b — Scheduling subtasks from the editor** (drag lines onto the tab rail or use the line button; a new project counts as in Someday while it's written; Discard takes its subtasks with one Undo, D-121), on the existing `phase-06-ideas-projects` branch.
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
@@ -64,7 +64,8 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 6.1 Idea cards — 2026-12-04 (D-112–D-115)
 - [x] 6.2a Project subtasks behind the scenes — 2026-12-04 (reshaped and split, D-117, D-118)
 - [x] 6.2b Project card face — 2026-12-04 (D-119, D-120)
-- [ ] 6.3 Scheduling subtasks
+- [x] 6.3a Scheduling subtasks from the card on Today — 2026-12-05 (split, D-121, D-122)
+- [ ] 6.3b Scheduling subtasks from the editor
 - [ ] 6.4 Opening folders from the card box (moved from 7.1, D-117)
 - [ ] 6.5 Project completion
 
@@ -96,6 +97,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 6.3a
+- The user chose (D-121): drag subtask lines onto folders from the card on Today and from the editor; a button at the end of each line as the tap alternative; "Back to the project" in the menu; subtasks can be scheduled while a new project is written (it counts as filed in Someday behind the scenes, and its metrics start at the final File); Discard takes the subtasks too, with one Undo. 6.3 is split: 6.3a (Today) is done, 6.3b (the editor and new projects) is next.
+- Built (D-122): `scheduleSubtask` and `subtaskMenuTabs` in `@domain/advance/subtasks.ts`; `menuFolders` takes the number always shown; store `scheduleSubtask` / `undoScheduleSubtask`; `ProjectLines` lines are draggable (`SUBTASK_DRAG`), the text is a drag handle, and each open line ends with a schedule button; `FolderMenu` takes `schedule` (heading, today allowed, Back to the project, Cancel).
+- Tests: domain (`subtasks.test.ts`, `today.test.ts`), store (`state/subtasks.test.ts`), RTL (`TodayPage.test.tsx`, `FolderMenu.test.tsx`), E2E (`e2e/projects.spec.ts`: drag and button; screenshots `today-subtask-drag`, `today-subtask-schedule-menu`, `today-subtask-scheduled`). `e2e/drag.ts` gained `carryFrom(page, handle, folder)`.
+- For 6.3b: the editor's line ends (`SubtaskLineEnd`) show the abbreviation and an Open button. Make the abbreviation the same schedule button, and make lines draggable onto the editor's `TabRail`. New projects: drafts currently make *draft* subtask cards (`syncSubtasks`); the D-121 change is to save a new project as active in Someday from its first save, then re-file it on File.
+- Next: 6.3b.
 
 ### 2026-12-04 — Part 6.2b
 - The green project card on Today lists its subtasks (`ProjectLines`): the box ticks (store `tickSubtask`), the text opens the subtask's card, and the place abbreviation shows where it's filed. Ticked lines stay, struck through, and move below the open ones (D-120, the user's follow-up). The card grows to 1–3 slots like a routine (`useProjectCapacity`, `projectChrome`), then scrolls with a fade. The title's halves complete or move the project; their hint marks sit at the title row (D-119).

@@ -531,3 +531,19 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
   - Only the card on Today is reordered. The editor keeps the order the lines were written in, so typing and dragging lines there aren't disturbed.
   - The order comes from `projectLines` in the domain.
   - A line glides to its new place with a short layout animation (instant with reduced motion).
+
+**D-121 · 2026-12-05 · 6.3 · user** — **Scheduling a project's subtasks.** These were the user's choices (all *recommended options* except the last):
+- **Subtasks can be dragged onto a folder** from the green card on Today and from the project's editor (onto its tab rail). Holding a line picks up the subtask; holding anywhere else still picks up the whole project.
+- **The tap alternative is a small button at the end of each open line.** It shows a calendar while the subtask travels with the project, and the tab's abbreviation (e.g. "Sat") once it's scheduled. Tapping it opens the same folder menu.
+- **A scheduled subtask can go back to the project** with "Back to the project" in that menu. Its card leaves its folder, and the line loses its abbreviation.
+- **Subtasks can be scheduled while a new project is still being written** (*the user's own answer*). Filing a project usually takes it off the screen, so behind the scenes a new project counts as filed in Someday while it's being written, and its subtasks can be scheduled straight away. When the user then presses File (or drags the project onto a tab), it goes to Someday or to the tab or date they picked, *not* to a subtask's tab. Its "filed on" date and other metrics start from that final File. This replaces WL 7.7.5.5's "File suggests the first subtask's tab" (and D-077's note on it).
+- **Discarding a new project discards its subtask cards too**, scheduled or not, with one Undo (*recommended*).
+- *Claude:* 6.3 is split. **6.3a** (scheduling from the card on Today) is done in this session. **6.3b** (scheduling from the editor, and while a new project is written) is next.
+
+**D-122 · 2026-12-05 · 6.3a · Claude** — How scheduling from the card on Today works (within D-121):
+- **Domain:** `scheduleSubtask(card, target, today, settings, ctx)` files a subtask card like any one-time card (`fileCard`), keeping its status (a draft stays a draft, for 6.3b). The target `'project'` clears its tab and date. `subtaskMenuTabs` puts today's tab first, so a subtask can be scheduled for today, then the folders a one-time card can be moved to. `menuFolders` takes how many folders always show, one more here because today is added.
+- **Store:** `scheduleSubtask(cardId, target)` returns the card before and after; `undoScheduleSubtask` saves it back.
+- **Today:** each open line with a card is a dnd-kit draggable (`subtask|<card id>`). Its text is a drag handle: a tap opens the card, and holding picks the subtask up. The checkbox and the schedule button keep their taps. dnd-kit hands a press to the innermost draggable, so the project card isn't picked up as well. The carried mini card shows the subtask card's title.
+- **The folder menu, when scheduling:** it is headed "Schedule “Call plumber”". It offers today's tab, and Pick a date allows today. "Back to the project" appears once the subtask is scheduled, and "Cancel" replaces "Keep it for today". The project stays on the table while the menu is open.
+- **Toasts:** "Scheduled “Call plumber” → Saturday" (or "→ Today"), and "“Call plumber” is back with the project", each with Undo.
+- Not added: "Back to the project" when moving a scheduled subtask card off Today (its right half); that menu stays the usual one-time skip.

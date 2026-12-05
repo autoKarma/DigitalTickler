@@ -197,9 +197,15 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - The project card shows its subtasks as a checkbox list, like a routine card: tap a box to tick the subtask, tap its text to open its card. The title's left half completes the whole project; the right half moves it (D-112); the pencil edits. Ticked lines stay, struck through, below the open ones (D-120). The card grows to 1–3 slots like a routine card, then scrolls (D-119). A project can be filed in any folder (Someday by default); it is usually not in a day folder, but may be.
 - **WL:** 7.7.5.4.
 
-### 6.3 Scheduling subtasks
-- Drag a subtask line onto a tab (with a tap alternative) to schedule it; its abbreviation then shows beside the line. File for a project suggests the first scheduled subtask's tab (D-077: only when there is one).
+### 6.3a Scheduling subtasks from the card on Today
+- Split from 6.3 (D-121). Hold a subtask line on the green card and drop it on a folder, or tap the button at the end of the line (calendar, or the tab's abbreviation once scheduled) to pick a folder or date. Today is offered too. A scheduled subtask can go "Back to the project". Undo for each (D-122).
 - ~~Tap the subtask area to zoom in; over N subtasks, show a stack under the green card~~ (replaced by D-117: there are no mini cards).
+- **WL:** 7.7.5.4.
+
+### 6.3b Scheduling subtasks from the editor
+- Drag a subtask line onto the editor's tab rail, or use the same button at its end, in a filed project and in one still being written (D-121).
+- A new project counts as filed in Someday behind the scenes while it's written, so its subtasks get real cards and can be scheduled. File (or a drop on a tab) then puts the project in Someday or the tab or date picked, and its "filed on" date and other metrics start from then. Discard removes the project and all its subtask cards, with one Undo.
+- ~~File for a project suggests the first scheduled subtask's tab~~ (replaced by D-121).
 - **WL:** 7.7.5.4–5.
 
 ### 6.4 Opening folders from the card box
