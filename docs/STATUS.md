@@ -78,7 +78,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 7.3a Page layout and preferences — 2026-12-05 (split from 7.3; D-145–D-148)
 - [x] 7.3b Colors and categories — 2026-12-05 (D-152, D-153, D-154, D-155)
 - [x] 7.3c Backup — 2026-12-05 (D-156, D-157)
-- [x] 7.4 Slide-out folders in the card editor — 2026-12-05 (added by the user, D-134; D-158, D-159)
+- [x] 7.4 Slide-out folders in the card editor — 2026-12-05 (added by the user, D-134; D-158–D-160)
 - [ ] 7.5 Card types on one row in the editor (added by the user, D-138)
 
 ### Phase 8 — Zone/group creation
@@ -109,6 +109,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - In the card editor, carrying the card or a project's subtask line slides the folders out from the right (`FolderMenu`, drag mode). The bottom tab rail is gone (D-158). Tapping to file uses the quick dates and the Date field.
 - Daily cards still drag onto the routines rail. The wide layout keeps the rail column only for them.
 - New shared RTL helper `src/test/carry.ts` for real dnd-kit drags in jsdom (D-159). E2E: `filing.spec.ts` and `projects.spec.ts` drag onto the slide-out folders. Screenshots updated (`card-editor-dragging`, `editor-subtask-drag`, `card-edit`).
+- Someday is now pinned below the slide-out folders for every card, everywhere (D-160, extends D-115), at the user's request.
 - Worth raising later: with no rail, Someday is reached by tap only through a far date (or File for ideas and projects).
 - Next: 7.5, then the Phase 7 PR.
 

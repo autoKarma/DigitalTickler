@@ -276,7 +276,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 7.4 Slide-out folders in the card editor (added by the user on 2026-12-05, D-134) ✅
 - When a card (or a subtask line) is dragged in the card editor, the folders slide out from the right, as on Today and in the card box, instead of the tab rail along the bottom.
-- ✅ Settled (D-158): the rail goes away entirely. Tapping files through the quick dates and the Date field. Built as D-159.
+- ✅ Settled (D-158): the rail goes away entirely. Tapping files through the quick dates and the Date field. Built as D-159. Someday is pinned below the folders for every card, everywhere (D-160).
 - Tests: RTL and E2E for dragging onto the slide-out folders from the editor (new card, editing, a subtask line), updated screenshots.
 
 ### 7.5 Card types on one row in the editor (added by the user on 2026-12-05, D-138)
