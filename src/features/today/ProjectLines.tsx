@@ -1,13 +1,20 @@
+import { useDraggable } from '@dnd-kit/core';
 import { motion } from 'framer-motion';
 import type { ProjectLine } from '@domain/advance';
 import { transitionFor } from '@ui/motion/presets';
+import { CalendarIcon } from '@ui/icons/icons';
 import styles from './Today.module.css';
+
+/** Drag ids of subtask lines on a project card (card ids never contain this). */
+export const SUBTASK_DRAG = 'subtask|';
 
 export interface ProjectLinesProps {
   lines: readonly ProjectLine[];
   onTick: (line: ProjectLine, checked: boolean) => void;
   /** Opens the line's subtask card (D-117). */
   onOpen: (line: ProjectLine) => void;
+  /** Opens the folder menu to schedule the line's subtask card (6.3a, D-121). */
+  onSchedule: (line: ProjectLine) => void;
   /** More lines than fit even when the card is three slots tall: the list scrolls. */
   overflowing?: boolean;
   disabled?: boolean;
@@ -16,15 +23,17 @@ export interface ProjectLinesProps {
 /**
  * A project card's subtasks on Today (6.2b, D-117): a checklist like a routine card's. The
  * box ticks a subtask; a ticked line stays, struck through, and glides below the open ones
- * (D-120). The text opens its card. A line
- * whose card is scheduled shows that tab's abbreviation. The card grows to three slots to
- * show them (D-119), then the list scrolls. It lies over the card's tap halves only where
- * its lines are.
+ * (D-120). The text opens its card. An open line ends with its schedule button: a calendar
+ * while the subtask travels with the project, the tab's abbreviation once it is scheduled.
+ * Holding a line picks the subtask up, to drop it on a folder (6.3a, D-121). The card grows
+ * to three slots to show the lines (D-119), then the list scrolls. It lies over the card's
+ * tap halves only where its lines are.
  */
 export function ProjectLines({
   lines,
   onTick,
   onOpen,
+  onSchedule,
   overflowing = false,
   disabled = false,
 }: ProjectLinesProps) {
@@ -35,53 +44,90 @@ export function ProjectLines({
       aria-label="Subtasks"
       data-overflowing={overflowing || undefined}
     >
-      {lines.map((row) => {
-        const text = row.line.text.trim();
-        return (
-          <motion.li
-            key={row.line.id}
-            layout="position"
-            transition={transitionFor('base')}
-            className={styles.projectLine}
-            data-done={row.line.checked || undefined}
-          >
-            <input
-              type="checkbox"
-              className={styles.projectCheck}
-              checked={row.line.checked}
-              disabled={disabled}
-              aria-label={`Done: ${text}`}
-              onChange={(event) => {
-                onTick(row, event.target.checked);
-              }}
-            />
-            {row.card ? (
-              <button
-                type="button"
-                className={styles.projectLineText}
-                disabled={disabled}
-                aria-label={`Open “${text}”`}
-                onClick={() => {
-                  onOpen(row);
-                }}
-              >
-                {text}
-              </button>
-            ) : (
-              <span className={styles.projectLineText}>{text}</span>
-            )}
-            {row.place && (
-              <abbr
-                className={styles.projectPlace}
-                title={row.place.label}
-                aria-label={`In ${row.place.label}`}
-              >
-                {row.place.abbreviation}
-              </abbr>
-            )}
-          </motion.li>
-        );
-      })}
+      {lines.map((row) => (
+        <Line
+          key={row.line.id}
+          row={row}
+          onTick={onTick}
+          onOpen={onOpen}
+          onSchedule={onSchedule}
+          disabled={disabled}
+        />
+      ))}
     </ul>
+  );
+}
+
+function Line({
+  row,
+  onTick,
+  onOpen,
+  onSchedule,
+  disabled,
+}: Pick<ProjectLinesProps, 'onTick' | 'onOpen' | 'onSchedule'> & {
+  row: ProjectLine;
+  disabled: boolean;
+}) {
+  const text = row.line.text.trim();
+  const card = row.line.checked ? undefined : row.card;
+  const { setNodeRef, listeners, isDragging } = useDraggable({
+    id: `${SUBTASK_DRAG}${row.card?.id ?? row.line.id}`,
+    disabled: disabled || card === undefined,
+  });
+  return (
+    <motion.li
+      ref={setNodeRef}
+      layout="position"
+      transition={transitionFor('base')}
+      className={styles.projectLine}
+      data-done={row.line.checked || undefined}
+      data-dragging={isDragging || undefined}
+      {...listeners}
+    >
+      <input
+        type="checkbox"
+        className={styles.projectCheck}
+        checked={row.line.checked}
+        disabled={disabled}
+        aria-label={`Done: ${text}`}
+        onChange={(event) => {
+          onTick(row, event.target.checked);
+        }}
+      />
+      {row.card ? (
+        <button
+          type="button"
+          className={styles.projectLineText}
+          // A tap opens the card; holding the text picks the subtask up.
+          data-drag-handle
+          disabled={disabled}
+          aria-label={`Open “${text}”`}
+          onClick={() => {
+            onOpen(row);
+          }}
+        >
+          {text}
+        </button>
+      ) : (
+        <span className={styles.projectLineText}>{text}</span>
+      )}
+      {card && (
+        <button
+          type="button"
+          className={styles.projectSchedule}
+          data-scheduled={row.place ? true : undefined}
+          disabled={disabled}
+          aria-label={
+            row.place ? `Schedule “${text}”, in ${row.place.label}` : `Schedule “${text}”`
+          }
+          title={row.place?.label}
+          onClick={() => {
+            onSchedule(row);
+          }}
+        >
+          {row.place ? row.place.abbreviation : <CalendarIcon />}
+        </button>
+      )}
+    </motion.li>
   );
 }

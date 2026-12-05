@@ -7,10 +7,13 @@
 import type { Card, ChecklistItem, DetailBlock } from '../model/card';
 import { createCard, touch } from '../model/card';
 import type { CardKind } from '../model/category';
-import type { ModelContext } from '../model/ids';
+import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
 import type { Tab } from '../model/tab';
 import { findTab, tabForDate, type TabSettings } from '../tabs';
+import { tabLayout } from '../tabs/engine';
+import { fileCard, type FileTarget } from './actions';
+import { menuTabs } from './today';
 
 /** Subtask cards are plain one-time cards. */
 export const SUBTASK_CATEGORY = 'oneTime';
@@ -192,4 +195,42 @@ export function projectLines(
     const card = byId.get(subtaskId(line));
     return { line, card, place: card ? subtaskPlace(card, today, settings) : null };
   });
+}
+
+/** Where a subtask can be scheduled: a folder or date, or back with its project (D-121). */
+export type SubtaskTarget = FileTarget | 'project';
+
+/**
+ * Schedules a subtask card (6.3a): behind a folder or on a date, like filing any one-time
+ * card, or back to travelling with its project (no tab, no date). A draft stays a draft:
+ * its project is still being written. Archive is not offered (`subtaskMenuTabs`).
+ */
+export function scheduleSubtask(
+  card: Card,
+  target: SubtaskTarget,
+  today: LocalDate,
+  settings: TabSettings,
+  ctx: Pick<ModelContext, 'clock'>,
+): Card {
+  if (target === 'project') {
+    return {
+      ...card,
+      tabId: null,
+      dueDate: null,
+      movedFrom: null,
+      needsReschedule: false,
+      updatedAt: timestamp(ctx.clock),
+    };
+  }
+  return { ...fileCard(card, target, today, settings, ctx), status: card.status };
+}
+
+/**
+ * The folders a subtask can be scheduled into: today's tab first (a subtask can be done
+ * today), then the ones a one-time card can be moved to from Today (`menuTabs`).
+ */
+export function subtaskMenuTabs(today: LocalDate, settings: TabSettings): Tab[] {
+  const todayTab = findTab(tabLayout(today, settings).tabFor(today), settings);
+  const rest = menuTabs('oneTime', today, settings);
+  return todayTab ? [todayTab, ...rest] : rest;
 }

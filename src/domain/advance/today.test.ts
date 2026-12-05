@@ -6,6 +6,7 @@ import {
   condenseTable,
   menuTabs,
   menuFolders,
+  MENU_ALWAYS,
   moveFromToday,
   emptyTable,
   rescheduleSkipped,
@@ -382,6 +383,14 @@ describe('moveFromToday (drag to a folder, D-083)', () => {
     expect(() =>
       moveFromToday(recurring, 'recurring', { date: today }, today, SETTINGS, ctx),
     ).toThrow(RangeError);
+  });
+});
+
+describe('menuFolders with more fixed folders (a subtask also offers today, 6.3a)', () => {
+  it('always keeps that many', () => {
+    const tabs = menuTabs('oneTime', today, SETTINGS);
+    expect(menuFolders(tabs, 'oneTime', 3).folders).toHaveLength(MENU_ALWAYS);
+    expect(menuFolders(tabs, 'oneTime', 3, MENU_ALWAYS + 1).folders).toHaveLength(MENU_ALWAYS + 1);
   });
 });
 

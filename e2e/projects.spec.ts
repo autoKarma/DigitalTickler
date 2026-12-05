@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { finishFirstRun } from './firstRun';
+import { carryFrom } from './drag';
 import { captureScreen } from './screenshot';
 
 // Thursday 3 December 2026, so the tabs and dates are the same on every run.
@@ -166,4 +167,55 @@ test('the project card lists its subtasks: the box ticks one, the text opens it 
     .getByRole('button', { name: 'Done: Kitchen remodel' })
     .click({ position: { x: 16, y: 24 } });
   await expect(page.getByText('Done: “Kitchen remodel”')).toBeVisible();
+});
+
+test('a subtask is scheduled from its line: dragged onto a folder, or by its button (6.3a)', async ({
+  page,
+}, testInfo) => {
+  await fileProject(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const list = page.getByRole('list', { name: 'Subtasks' });
+
+  // Hold the line's text and drop it on Saturday.
+  const { menu, drop } = await carryFrom(
+    page,
+    list.getByRole('button', { name: 'Open “Pick tiles”' }),
+    'Saturday',
+  );
+  await expect(menu.getByRole('heading', { name: 'Schedule “Pick tiles”' })).toBeVisible();
+  await captureScreen(page, testInfo, 'today-subtask-drag');
+  await drop();
+  await expect(page.getByText('Scheduled “Pick tiles” → Saturday')).toBeVisible();
+  await expect(list.getByRole('button', { name: 'Schedule “Pick tiles”, in Saturday' })).toHaveText(
+    'Sat',
+  );
+  // Dragging didn't open the card.
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+
+  // The button: schedule "Call plumber" for today. Its card joins the table.
+  // A tap just after a drop is ignored (useDragClickGuard): try until the menu opens.
+  const dialog = page.getByRole('dialog', { name: 'Schedule “Call plumber”' });
+  await expect(async () => {
+    await list.getByRole('button', { name: 'Schedule “Call plumber”' }).click();
+    await expect(dialog).toBeVisible({ timeout: 300 });
+  }).toPass();
+  await expect(dialog.getByRole('button', { name: 'Back to the project' })).toHaveCount(0);
+  await expect(page.getByText('Scheduled “Pick tiles” → Saturday')).toHaveCount(0);
+  await captureScreen(page, testInfo, 'today-subtask-schedule-menu');
+  await dialog.getByRole('button', { name: 'File in Thursday' }).click();
+  await expect(page.getByText('Scheduled “Call plumber” → Today')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Done: Kitchen remodel: Call plumber' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(page.getByText('Scheduled “Call plumber” → Today')).toHaveCount(0);
+  await captureScreen(page, testInfo, 'today-subtask-scheduled');
+
+  // Back to the project: it leaves Today again.
+  await list.getByRole('button', { name: /^Schedule “Call plumber”, in / }).click();
+  await page.getByRole('button', { name: 'Back to the project' }).click();
+  await expect(page.getByText('“Call plumber” is back with the project')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Done: Kitchen remodel: Call plumber' }),
+  ).toHaveCount(0);
 });

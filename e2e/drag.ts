@@ -11,7 +11,11 @@ export async function carryTo(
   folder: string,
   scope: Page | Locator = page,
 ) {
-  const half = scope.getByRole('button', { name: `Done: ${title}` });
+  return carryFrom(page, scope.getByRole('button', { name: `Done: ${title}` }), folder);
+}
+
+/** Picks up whatever `half` is (a card's tap half, a subtask line) and carries it to a folder. */
+export async function carryFrom(page: Page, half: Locator, folder: string) {
   // Cards slide into place when others leave: wait until this one has settled.
   await expect(async () => {
     const a = await half.boundingBox();

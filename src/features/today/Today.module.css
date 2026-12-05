@@ -512,12 +512,43 @@ button.projectLineText:hover {
   opacity: 0.6;
 }
 
-.projectPlace {
+.projectSchedule {
   flex: none;
-  padding: 0 0.4em;
-  border: 1px solid var(--swatch-edge);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0 0.3em;
+  border: 0;
   border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
   font-size: 0.8em;
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.projectSchedule svg {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+/* Scheduled: the tab's abbreviation, in a pill (6.3a). */
+.projectSchedule[data-scheduled] {
+  min-height: 0;
+  margin-block: 3px;
+  border: 1px solid var(--swatch-edge);
   line-height: 1.5;
-  text-decoration: none;
+  opacity: 1;
+}
+
+.projectSchedule:hover,
+.projectSchedule:focus-visible {
+  opacity: 1;
+}
+
+.projectLine[data-dragging] {
+  opacity: 0.4;
 }

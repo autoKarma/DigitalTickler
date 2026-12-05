@@ -152,3 +152,43 @@ describe('project subtasks in the store (D-117)', () => {
     expect(lines(await repos.cards.get(draft.id)).map((l) => l.checked)).toEqual([false, false]);
   });
 });
+
+describe('scheduling a subtask (6.3a)', () => {
+  it('files the subtask card in a folder, and Undo puts it back with the project', async () => {
+    const { store, repos, draft } = await setup();
+    const filed = await store.getState().fileDraft(draft);
+    if (!filed.ok) throw new Error('not filed');
+    const plumberId = lines(filed.card)[1]?.subtaskCardId ?? '';
+
+    const change = must(await store.getState().scheduleSubtask(plumberId, { tabId: 'sat' }));
+    expect(change.before.dueDate).toBeNull();
+    expect(change.after).toMatchObject({ dueDate: '2026-12-05', status: 'active' });
+    expect((await repos.cards.get(plumberId))?.dueDate).toBe('2026-12-05');
+    expect(store.getState().cards.find((c) => c.id === plumberId)?.dueDate).toBe('2026-12-05');
+
+    await store.getState().undoScheduleSubtask(change);
+    expect((await repos.cards.get(plumberId))?.dueDate).toBeNull();
+    expect(store.getState().cards.find((c) => c.id === plumberId)?.dueDate).toBeNull();
+  });
+
+  it('sends a scheduled subtask back to the project', async () => {
+    const { store, repos, draft } = await setup();
+    const filed = await store.getState().fileDraft(draft);
+    if (!filed.ok) throw new Error('not filed');
+    const tilesId = lines(filed.card)[0]?.subtaskCardId ?? '';
+    await store.getState().scheduleSubtask(tilesId, { tabId: 'someday' });
+    expect((await repos.cards.get(tilesId))?.tabId).toBe('someday');
+    const back = await store.getState().scheduleSubtask(tilesId, 'project');
+    expect(back?.after).toMatchObject({ tabId: null, dueDate: null });
+    expect((await repos.cards.get(tilesId))?.tabId).toBeNull();
+  });
+
+  it('ignores a card that is not a subtask, or is gone', async () => {
+    const { store, repos, draft } = await setup();
+    const filed = await store.getState().fileDraft(draft);
+    if (!filed.ok) throw new Error('not filed');
+    expect(await store.getState().scheduleSubtask(draft.id, { tabId: 'sat' })).toBeNull();
+    expect(await store.getState().scheduleSubtask('nope', { tabId: 'sat' })).toBeNull();
+    expect((await repos.cards.get(draft.id))?.tabId).toBe('someday');
+  });
+});

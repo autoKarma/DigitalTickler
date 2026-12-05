@@ -20,6 +20,7 @@ import {
   renameRoutine,
   moveToRoutine,
   followSubtask,
+  scheduleSubtask,
   syncSubtasks,
   withoutSubtask,
   moveFromToday,
@@ -38,6 +39,7 @@ import {
   type CatchUpItem,
   type FileNewResult,
   type FileTarget,
+  type SubtaskTarget,
   type RoutineChoice,
   type RoutineFileResult,
   type RenameResult,
@@ -182,6 +184,14 @@ export interface AppState {
   deleteCard: (id: string) => Promise<DeletedCard | null>;
   /** Ticks or unticks a subtask line on a project card; its subtask card follows (6.2b). */
   tickSubtask: (projectId: string, lineId: string, checked: boolean) => Promise<void>;
+  /**
+   * Schedules a project's subtask card in a folder or on a date, or sends it back to travel
+   * with its project (6.3a, D-121). Returns the card before and after, for Undo; null if
+   * the card is not a subtask.
+   */
+  scheduleSubtask: (cardId: string, target: SubtaskTarget) => Promise<SubtaskChange | null>;
+  /** Undo for `scheduleSubtask`: the card goes back where it was. */
+  undoScheduleSubtask: (change: SubtaskChange) => Promise<void>;
   /** Puts a deleted card back, with its completion records (Undo). */
   restoreCard: (deleted: DeletedCard) => Promise<void>;
   /** Completes a card on the Today table (left half, WL 8.4). */
@@ -277,6 +287,12 @@ export interface DeletedCard {
   subtasks?: { card: Card; records: CompletionRecord[] }[];
   /** A deleted subtask card's project, as it was (with the card's line). */
   project?: Card;
+}
+
+/** A subtask card scheduled (or sent back to its project), with what is needed to undo it. */
+export interface SubtaskChange {
+  before: Card;
+  after: Card;
 }
 
 export type AppStore = StoreApi<AppState>;
@@ -858,6 +874,21 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
           details: setChecked(project.details, lineId, checked),
         };
         await saveWithSubtasks(ticked, 'project', get().today);
+      },
+
+      async scheduleSubtask(cardId, target) {
+        const { cards, settings, today } = get();
+        const before = cards.find((c) => c.id === cardId);
+        if (before?.projectId == null) return null;
+        const after = scheduleSubtask(before, target, today, settings, { clock });
+        await (await repositories()).cards.save(after);
+        set({ cards: upsert(get().cards, after) });
+        return { before, after };
+      },
+
+      async undoScheduleSubtask({ before }) {
+        await (await repositories()).cards.save(before);
+        set({ cards: upsert(get().cards, before) });
       },
 
       completeOnTable(id) {

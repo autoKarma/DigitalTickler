@@ -13,11 +13,14 @@ import {
   menuTabs,
   projectLines,
   routineSpan,
+  subtaskMenuTabs,
   type FileTarget,
+  type ProjectLine,
+  type SubtaskTarget,
   type TableEntry,
 } from '@domain/advance';
 import { kindOf, type Card, type CardKind, type Routine } from '@domain/model';
-import { findTab } from '@domain/tabs';
+import { findTab, tabLayout } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
@@ -39,7 +42,7 @@ import { useProjectCapacity, useRoutineCapacity } from './useRoutineCapacity';
 import { TodayCard } from './TodayCard';
 import { useTableFit } from './useTableFit';
 import { projectTag } from './projectTag';
-import { ProjectLines } from './ProjectLines';
+import { ProjectLines, SUBTASK_DRAG } from './ProjectLines';
 import styles from './Today.module.css';
 
 const edit = (card: Card) => {
@@ -52,6 +55,8 @@ interface Moving {
   mode: 'drag' | 'tap';
   /** A routine card being carried: dropping it skips the rest of the routine (D-108). */
   routine?: { routine: Routine; items: Card[] };
+  /** A project's subtask being scheduled from its line (6.3a, D-121); `card` is its card. */
+  subtask?: ProjectLine;
 }
 
 /** Drag ids of routine cards on the table (card ids never contain this). */
@@ -76,6 +81,8 @@ export default function TodayPage() {
   const moveOnTable = useAppStore((s) => s.moveOnTable);
   const undoOnTable = useAppStore((s) => s.undoOnTable);
   const tickSubtask = useAppStore((s) => s.tickSubtask);
+  const scheduleSubtask = useAppStore((s) => s.scheduleSubtask);
+  const undoScheduleSubtask = useAppStore((s) => s.undoScheduleSubtask);
   const putBackOnTable = useAppStore((s) => s.putBackOnTable);
   const undoPutBack = useAppStore((s) => s.undoPutBack);
   const condense = useAppStore((s) => s.condense);
@@ -106,7 +113,12 @@ export default function TodayPage() {
   // (faded) in its slot until it is dropped.
   const entries = view.entries.filter(
     (entry) =>
-      !(entry.kind === 'card' && moving?.mode === 'tap' && entry.card.id === moving.card.id),
+      !(
+        entry.kind === 'card' &&
+        moving?.mode === 'tap' &&
+        !moving.subtask &&
+        entry.card.id === moving.card.id
+      ),
   );
   /** How many item lines fit on a routine card 1, 2 or 3 slots tall (WL 8.2, D-108). */
   const capacity = useRoutineCapacity(fit?.cardWidth, settings.routineTextSize);
@@ -121,7 +133,12 @@ export default function TodayPage() {
   const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
   const categoryName = (card: Card) => categories.find((c) => c.id === card.categoryId)?.name ?? '';
   const folders = useMemo(
-    () => (moving ? menuTabs(moving.kind, today, settings) : []),
+    () =>
+      moving
+        ? moving.subtask
+          ? subtaskMenuTabs(today, settings)
+          : menuTabs(moving.kind, today, settings)
+        : [],
     [moving, today, settings],
   );
 
@@ -190,8 +207,58 @@ export default function TodayPage() {
     } else void run(card, () => skipOnTable(card.id), `Skipped “${card.title}”`);
   };
 
+  /** The line of a subtask card, on its project's card. */
+  const subtaskRow = (cardId: string): ProjectLine | undefined => {
+    const card = cards.find((c) => c.id === cardId);
+    const project = card && cards.find((c) => c.id === card.projectId);
+    if (!project) return undefined;
+    const subtasks = cards.filter((c) => c.projectId === project.id);
+    return projectLines(project, subtasks, today, settings).find((r) => r.card?.id === cardId);
+  };
+
+  /** Taps a subtask line's schedule button: the folder menu opens for it (6.3a). */
+  const scheduleFromLine = (row: ProjectLine) => {
+    if (!row.card || justDragged.current) return;
+    dismissToast();
+    setMoving({ card: row.card, kind: 'oneTime', mode: 'tap', subtask: row });
+  };
+
+  /** Schedules a subtask, or sends it back to its project, then offers Undo. */
+  const schedule = async (row: ProjectLine, target: SubtaskTarget) => {
+    setMoving(null);
+    const card = row.card;
+    if (!card || busy.current.has(card.id)) return;
+    busy.current.add(card.id);
+    try {
+      const change = await scheduleSubtask(card.id, target);
+      if (!change) return;
+      const name = row.line.text.trim();
+      showToast({
+        message:
+          target === 'project'
+            ? `“${name}” is back with the project`
+            : `Scheduled “${name}” → ${placeName(target)}`,
+        actionLabel: 'Undo',
+        onAction: () => void undoScheduleSubtask(change),
+      });
+    } finally {
+      busy.current.delete(card.id);
+    }
+  };
+
+  /** "Today", a date, or a folder's name, for a toast. */
+  const placeName = (target: FileTarget) => {
+    if ('date' in target) return target.date === today ? 'Today' : formatShortDate(target.date);
+    if (target.tabId === tabLayout(today, settings).tabFor(today)) return 'Today';
+    return findTab(target.tabId, settings)?.label ?? target.tabId;
+  };
+
   const move = (card: Card, kind: CardKind, target: FileTarget) => {
     setMoving(null);
+    if (moving?.subtask) {
+      void schedule(moving.subtask, target);
+      return;
+    }
     if (moving?.routine) {
       const { routine, items } = moving.routine;
       void runAll(routine, items, skipAllOnTable, `Skipped the rest of “${routine.name}”`);
@@ -251,6 +318,13 @@ export default function TodayPage() {
 
   const dragStart = ({ active }: DragStartEvent) => {
     const id = String(active.id);
+    if (id.startsWith(SUBTASK_DRAG)) {
+      const row = subtaskRow(id.slice(SUBTASK_DRAG.length));
+      if (!row?.card) return;
+      dismissToast();
+      setMoving({ card: row.card, kind: 'oneTime', mode: 'drag', subtask: row });
+      return;
+    }
     if (id.startsWith(ROUTINE_DRAG)) {
       const entry = view.entries.find(
         (e): e is Extract<TableEntry, { kind: 'routine' }> =>
@@ -390,8 +464,9 @@ export default function TodayPage() {
                                     void tickSubtask(card.id, row.line.id, checked)
                                   }
                                   onOpen={(row) => {
-                                    if (row.card) edit(row.card);
+                                    if (row.card && !justDragged.current) edit(row.card);
                                   }}
+                                  onSchedule={scheduleFromLine}
                                 />
                               )
                             }
@@ -436,6 +511,15 @@ export default function TodayPage() {
             if (moving) move(moving.card, moving.kind, target);
           }}
           onClose={closeMenu}
+          schedule={
+            moving?.subtask && {
+              name: moving.subtask.line.text.trim(),
+              scheduled: moving.subtask.place !== null,
+              onBack: () => {
+                if (moving.subtask) void schedule(moving.subtask, 'project');
+              },
+            }
+          }
         />
         <FinishedSheet
           open={sheet !== null}

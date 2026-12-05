@@ -252,11 +252,17 @@ export interface MenuFolders {
  * never fewer than `MENU_ALWAYS`. Ideas and projects get Someday pinned below the list, so
  * it is always in view without scrolling (D-115); it is then left out of the list.
  */
-export function menuFolders(tabs: readonly Tab[], kind: CardKind, fits: number): MenuFolders {
+export function menuFolders(
+  tabs: readonly Tab[],
+  kind: CardKind,
+  fits: number,
+  /** How many folders always show (one more for a subtask, which also offers today). */
+  always = MENU_ALWAYS,
+): MenuFolders {
   const someday =
     kind === 'idea' || kind === 'project' ? (tabs.find((t) => t.id === 'someday') ?? null) : null;
   const listed = someday ? tabs.filter((t) => t !== someday) : tabs;
-  const count = Math.min(listed.length, Math.max(MENU_ALWAYS, fits));
+  const count = Math.min(listed.length, Math.max(always, fits));
   return { folders: listed.slice(0, count), pinned: someday };
 }
 

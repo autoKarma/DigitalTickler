@@ -279,7 +279,12 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
         'Call plumberSat',
         'Buy grout',
       ]);
-      expect(within(list).getByLabelText('In Saturday')).toBeVisible();
+      // Each open line ends with its schedule button: the tab once scheduled (6.3a).
+      expect(
+        within(list).getByRole('button', { name: 'Schedule “Call plumber”, in Saturday' }),
+      ).toHaveTextContent('Sat');
+      expect(within(list).getByRole('button', { name: 'Schedule “Pick tiles”' })).toBeVisible();
+      expect(within(list).queryByRole('button', { name: /^Schedule “Buy grout”/ })).toBeNull();
       expect(within(list).getByRole('checkbox', { name: 'Done: Buy grout' })).toBeChecked();
       expect(rows[2]).toHaveAttribute('data-done');
       // The project's own halves are still there.
@@ -312,6 +317,68 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
       });
       // The project stays on the table.
       expect(cardTitles()).toContain('Kitchen remodel');
+    });
+
+    it('schedules a subtask from its line’s button, with Undo (6.3a)', async () => {
+      const { repos } = await projectSetup();
+      await userEvent.click(screen.getByRole('button', { name: 'Schedule “Pick tiles”' }));
+      const menu = screen.getByRole('dialog', { name: 'Schedule “Pick tiles”' });
+      // Today is offered too, first; there is nothing to send back yet.
+      expect(within(menu).getAllByRole('button')[0]).toHaveAccessibleName('File in Thursday');
+      expect(within(menu).queryByRole('button', { name: 'Back to the project' })).toBeNull();
+      // The project stays on the table while its subtask is scheduled.
+      expect(cardTitles()).toContain('Kitchen remodel');
+      await userEvent.click(within(menu).getByRole('button', { name: 'File in Sunday' }));
+      await waitFor(async () => {
+        expect((await repos.cards.get('c1'))?.dueDate).toBe('2026-12-06');
+      });
+      expect(await screen.findByText('Scheduled “Pick tiles” → Sunday')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Schedule “Pick tiles”, in Sunday' }),
+      ).toHaveTextContent('Sun');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      await waitFor(async () => {
+        expect((await repos.cards.get('c1'))?.dueDate).toBeNull();
+      });
+      expect(screen.getByRole('button', { name: 'Schedule “Pick tiles”' })).toBeVisible();
+    });
+
+    it('schedules a subtask for today: its card joins the table', async () => {
+      await projectSetup();
+      await userEvent.click(screen.getByRole('button', { name: 'Schedule “Pick tiles”' }));
+      const menu = screen.getByRole('dialog', { name: 'Schedule “Pick tiles”' });
+      await userEvent.click(within(menu).getByRole('button', { name: 'File in Thursday' }));
+      expect(await screen.findByText('Scheduled “Pick tiles” → Today')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(cardTitles()).toContain('Kitchen remodel: Pick tiles');
+      });
+    });
+
+    it('sends a scheduled subtask back to the project', async () => {
+      const { repos } = await projectSetup();
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Schedule “Call plumber”, in Saturday' }),
+      );
+      const menu = screen.getByRole('dialog', { name: 'Schedule “Call plumber”' });
+      await userEvent.click(within(menu).getByRole('button', { name: 'Back to the project' }));
+      await waitFor(async () => {
+        expect((await repos.cards.get('c2'))?.dueDate).toBeNull();
+      });
+      expect(
+        await screen.findByText('“Call plumber” is back with the project'),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Schedule “Call plumber”' })).toBeVisible();
+    });
+
+    it('closes the schedule menu with Cancel, changing nothing', async () => {
+      const { repos } = await projectSetup();
+      await userEvent.click(screen.getByRole('button', { name: 'Schedule “Pick tiles”' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect((await repos.cards.get('c1'))?.dueDate).toBeNull();
     });
 
     it('opens a subtask’s card from its text', async () => {

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { checklistItem, createCard, textBlock, type Card, type ChecklistItem } from '../model';
 import {
   projectLines,
+  scheduleSubtask,
+  subtaskMenuTabs,
   subtaskId,
   subtaskPlace,
   subtaskTitle,
@@ -279,5 +281,53 @@ describe('projectLines (the subtask list on the project card, 6.2b)', () => {
 
   it('is empty for a project with no subtasks', () => {
     expect(projectLines(project([]), [], today, SETTINGS)).toEqual([]);
+  });
+});
+
+describe('scheduleSubtask (6.3a)', () => {
+  const card = () => {
+    const { save } = syncSubtasks(project(['Call plumber']), 'project', [], today, ctx);
+    return must(save[0]);
+  };
+
+  it('puts the card behind a folder like any one-time card, and the line shows it', () => {
+    const later = testCtx('2026-12-03T15:00:00Z');
+    const sat = scheduleSubtask(card(), { tabId: 'sat' }, today, SETTINGS, later);
+    expect(sat).toMatchObject({ dueDate: '2026-12-05', tabId: null, status: 'active' });
+    expect(sat.filedOn).toBe(today);
+    expect(sat.updatedAt).toBe('2026-12-03T15:00:00.000Z');
+    expect(subtaskPlace(sat, today, SETTINGS)?.id).toBe('sat');
+    const someday = scheduleSubtask(sat, { tabId: 'someday' }, today, SETTINGS, ctx);
+    expect(someday).toMatchObject({ dueDate: null, tabId: 'someday' });
+  });
+
+  it('can be scheduled for today, or on a date', () => {
+    expect(scheduleSubtask(card(), { tabId: 'thu' }, today, SETTINGS, ctx).dueDate).toBe(today);
+    const dated = scheduleSubtask(card(), { date: d('2027-01-20') }, today, SETTINGS, ctx);
+    expect(dated).toMatchObject({ dueDate: '2027-01-20', tabId: null });
+  });
+
+  it('keeps a draft subtask a draft (its project is still being written)', () => {
+    const draft = { ...card(), status: 'draft' as const };
+    expect(scheduleSubtask(draft, { tabId: 'sat' }, today, SETTINGS, ctx).status).toBe('draft');
+  });
+
+  it('goes back to travelling with the project: no tab, no date', () => {
+    const sat = {
+      ...scheduleSubtask(card(), { tabId: 'sat' }, today, SETTINGS, ctx),
+      needsReschedule: true,
+    };
+    const back = scheduleSubtask(sat, 'project', today, SETTINGS, ctx);
+    expect(back).toMatchObject({ dueDate: null, tabId: null, needsReschedule: false });
+    expect(subtaskPlace(back, today, SETTINGS)).toBeNull();
+  });
+});
+
+describe('subtaskMenuTabs (where a subtask can be scheduled, 6.3a)', () => {
+  it('offers today first, then the folders a one-time card can be skipped to', () => {
+    const ids = subtaskMenuTabs(today, SETTINGS).map((t) => t.id);
+    expect(ids.slice(0, 4)).toEqual(['thu', 'fri', 'sat', 'sun']);
+    expect(ids).toContain('someday');
+    expect(ids).not.toContain('archive');
   });
 });
