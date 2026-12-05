@@ -176,6 +176,14 @@ describe('CSS variables', () => {
     expect(themeCssVars(createTheme({ handwriting: true }))['--font-card']).toBe(fontFamily.hand);
   });
 
+  it('scales card text with the font size setting, clamped to 75–200%', () => {
+    expect(themeCssVars(createTheme())['--card-text-scale']).toBe('1');
+    expect(themeCssVars(createTheme({ fontScale: 1.25 }))['--card-text-scale']).toBe('1.25');
+    expect(themeCssVars(createTheme({ fontScale: 5 }))['--card-text-scale']).toBe('2');
+    expect(themeCssVars(createTheme({ fontScale: 0.1 }))['--card-text-scale']).toBe('0.75');
+    expect(themeCssVars(createTheme({ fontScale: Number.NaN }))['--card-text-scale']).toBe('1');
+  });
+
   it('maps a swatch to the local --swatch-* variables components read', () => {
     expect(swatchVars(swatchFromBase('#d4e5f7'))).toMatchObject({
       '--swatch-paper': '#d4e5f7',

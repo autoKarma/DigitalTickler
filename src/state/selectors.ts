@@ -62,7 +62,12 @@ export function themeSettings(settings: Settings, categories: readonly Category[
   for (const category of categories) {
     if (category.color !== null) categoryColors[category.id] = category.color;
   }
-  return { categoryColors, tabColors: settings.tabColors, handwriting: settings.handwriting };
+  return {
+    categoryColors,
+    tabColors: settings.tabColors,
+    handwriting: settings.handwriting,
+    fontScale: settings.fontScale,
+  };
 }
 
 /** The card the user was last writing, to pick up where they left off. */

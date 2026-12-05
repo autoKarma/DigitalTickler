@@ -11,6 +11,7 @@ import {
   rgbToHex,
   rgbToHsl,
 } from '@ui/tokens/color';
+import { FONT_SCALE_MAX, FONT_SCALE_MIN } from '@domain/model';
 import {
   BUILT_IN_CATEGORY_IDS,
   defaultCategoryColors,
@@ -56,12 +57,15 @@ export interface ThemeSettings {
   tabColors?: Partial<Record<TabColorId, string>>;
   /** Handwritten font for card text. Off by default (D-034). */
   handwriting?: boolean;
+  /** Card text size multiplier, 0.75–2 (WL 8.2; part 7.3a). */
+  fontScale?: number;
 }
 
 export interface Theme {
   categories: Record<BuiltInCategoryId, Swatch> & Record<string, Swatch>;
   tabs: Record<TabColorId, Swatch>;
   handwriting: boolean;
+  fontScale: number;
 }
 
 /**
@@ -142,7 +146,13 @@ export function createTheme(settings: ThemeSettings = {}): Theme {
     categories: categories as Theme['categories'],
     tabs,
     handwriting: settings.handwriting ?? false,
+    fontScale: clampFontScale(settings.fontScale),
   };
+}
+
+function clampFontScale(scale: number | undefined): number {
+  if (scale === undefined || !Number.isFinite(scale)) return 1;
+  return Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, scale));
 }
 
 /** The swatch for a category, falling back to the one-time (white) card for unknown ids. */
@@ -212,5 +222,6 @@ export function themeCssVars(theme: Theme): Record<string, string> {
   vars['--duration-base'] = `${String(motion.duration.base * 1000)}ms`;
   vars['--duration-slow'] = `${String(motion.duration.slow * 1000)}ms`;
   vars['--font-card'] = theme.handwriting ? fontFamily.hand : fontFamily.sans;
+  vars['--card-text-scale'] = String(theme.fontScale);
   return vars;
 }
