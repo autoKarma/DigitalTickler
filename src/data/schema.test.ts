@@ -214,8 +214,25 @@ describe('migrations', () => {
     await v5.cards.add(oldCard as never);
     v5.close();
 
-    const v6 = await freshDb({ dexie });
+    const v6 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 6) });
     expect(v6.verno).toBe(6);
     expect(await v6.cards.get(card.id)).toMatchObject({ title: 'Laundry', pulledFrom: null });
+  });
+
+  it('v7 shows the Cards page as a list and keeps the other settings', async () => {
+    const dexie = memoryIdb();
+    const v6 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 6) });
+    const old = (await v6.settings.get(SETTINGS_KEY)) as unknown as Record<string, unknown>;
+    delete old.cardsView;
+    await v6.settings.put({ ...old, folderView: 'list' } as never, SETTINGS_KEY);
+    v6.close();
+
+    const v7 = await freshDb({ dexie });
+    expect(v7.verno).toBe(7);
+    expect(await v7.settings.get(SETTINGS_KEY)).toMatchObject({
+      schemaVersion: 7,
+      cardsView: 'list',
+      folderView: 'list',
+    });
   });
 });

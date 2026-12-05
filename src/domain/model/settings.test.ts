@@ -14,6 +14,7 @@ describe('defaultSettings', () => {
       fontScale: 1,
       routineTextSize: 'medium',
       folderView: 'cards',
+      cardsView: 'list',
       handwriting: false,
       tabColors: {},
       metrics: {
@@ -28,8 +29,8 @@ describe('defaultSettings', () => {
     expect(settingsProblems(defaultSettings())).toEqual([]);
   });
 
-  it('is at schema version 6', () => {
-    expect(SCHEMA_VERSION).toBe(6);
+  it('is at schema version 7', () => {
+    expect(SCHEMA_VERSION).toBe(7);
   });
 
   it('returns a fresh object each time', () => {

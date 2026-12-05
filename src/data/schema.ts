@@ -106,8 +106,18 @@ const V6: Migration = {
   upgrade: { cards: (card) => ({ pulledFrom: null, ...card }) },
 };
 
+/**
+ * Version 7 (part 7.2a), no index changes. Settings gain `cardsView`, how the Cards page
+ * shows every card: a list.
+ */
+const V7: Migration = {
+  version: 7,
+  stores: {},
+  upgrade: { settings: (settings) => ({ cardsView: 'list', ...settings }) },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6];
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6, V7];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);

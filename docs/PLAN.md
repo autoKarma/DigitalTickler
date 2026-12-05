@@ -232,8 +232,12 @@ Every part has the same implicit requirements: tests in the same part, a green l
   - ✅ On the earlier day it shows a "From Sat" tag (D-131).
 - **WL:** 3.
 
-### 7.2 Cards management
-- List and grid views of all cards regardless of tab: sort/filter by type, tab, zone, routine, project, status and due date; search; bulk move, retype, edit and delete.
+### 7.2a Browsing every card (split from 7.2, D-133)
+- List and grid views of all cards regardless of tab: search, filter chips (type, folder, status, due, routine, project) and sort. The cards in the box by default; rows show where each card is. Zones come with Phase 8 (a Zone filter then).
+- **WL:** 7.10.
+
+### 7.2b Bulk actions (split from 7.2, D-133)
+- Select cards on the Cards page (with a tap/keyboard way in), then bulk move, retype, edit and delete, with Undo.
 - **WL:** 7.10.
 
 ### 7.3 Settings

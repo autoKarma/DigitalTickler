@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 7 — Card box, management and settings
 - **Branch:** `phase-07-card-management` (from `main` after the Phase 6 PR #7 merged)
-- **State:** 7.1 done. 7.2 next.
+- **State:** 7.1 and 7.2a done. 7.2b next.
 
 ## Next up
-**Phase 7, Part 7.2 — Cards management** (list and grid of all cards, sort/filter, search, bulk actions). Ask the user about the layout and the filters first.
+**Phase 7, Part 7.2b — Bulk actions** on the Cards page (select, then move, retype, edit, delete). Ask the user how selecting works (e.g. a Select button, or hold a row) and what "bulk edit" covers.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -70,7 +70,8 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 
 ### Phase 7 — Card box, management and settings
 - [x] 7.1 Card box view — 2026-12-05 (D-130, D-131, D-132)
-- [ ] 7.2 Cards management
+- [x] 7.2a Browsing every card — 2026-12-05 (split from 7.2, D-133)
+- [ ] 7.2b Bulk actions
 - [ ] 7.3 Settings
 
 ### Phase 8 — Zone/group creation
@@ -96,6 +97,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 7.2a
+- The user chose (D-133): split 7.2 (7.2a browse, 7.2b bulk actions); search + one scrolling row of filter chips; the cards in the box by default; rows show the folder or date.
+- Built: domain `cards/browse.ts` (`browseCards`, `cardWhere`, `matchesSearch`, `DEFAULT_QUERY`); `features/cards/` `CardsPage` (list and grid), `FilterChip`, `whereLabel`, `Cards.module.css`; setting `cardsView` (schema v7). The list reuses the folder's compact-row styles.
+- Tests: domain (`cards/browse.test.ts`), schema v7, RTL (`CardsPage.test.tsx`), E2E (`e2e/cards.spec.ts`; screenshots `cards-list`, `cards-filter-menu`, `cards-grid`).
+- Not done (by design): selecting and bulk actions (7.2b); a Zone filter (Phase 8).
+- Next: 7.2b.
 
 ### 2026-12-05 — Part 7.1
 - Most of the box view already came with 6.4; card counts stay off (D-124), so that line was taken out of the plan.
