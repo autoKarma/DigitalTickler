@@ -29,4 +29,15 @@ describe('CardColorPicker (part 7.2d)', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Type’s color' }));
     expect(onChange).toHaveBeenLastCalledWith(null);
   });
+
+  it('names the first chip, or leaves it out (part 7.3b)', () => {
+    const { rerender } = render(
+      <CardColorPicker legend="Color" value={null} defaultLabel="Default" onChange={vi.fn()} />,
+    );
+    expect(screen.getByRole('radio', { name: 'Default' })).toBeChecked();
+    rerender(<CardColorPicker legend="Color" value="#cdeee2" noDefault onChange={vi.fn()} />);
+    expect(screen.queryByRole('radio', { name: 'Default' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Type’s color' })).toBeNull();
+    expect(screen.getAllByRole('radio')).toHaveLength(36);
+  });
 });

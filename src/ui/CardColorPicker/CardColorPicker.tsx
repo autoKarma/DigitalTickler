@@ -11,6 +11,10 @@ export interface CardColorPickerProps {
   onChange: (color: string | null) => void;
   /** Hide the legend (when a heading already names the picker). */
   hideLegend?: boolean;
+  /** The first chip's name, for null (part 7.3b: "Default" for a type or a tab). */
+  defaultLabel?: string;
+  /** No first chip: a color must be picked (a type of the user's own, D-152). */
+  noDefault?: boolean;
 }
 
 /**
@@ -23,27 +27,31 @@ export function CardColorPicker({
   typeColor,
   onChange,
   hideLegend = false,
+  defaultLabel = 'Type’s color',
+  noDefault = false,
 }: CardColorPickerProps) {
   const name = useId();
   const current = value?.toLowerCase() ?? value;
   return (
     <fieldset className={styles.picker}>
       <legend className={hideLegend ? styles.hidden : styles.legend}>{legend}</legend>
-      <label className={styles.typeChip}>
-        <input
-          type="radio"
-          name={name}
-          className={styles.radio}
-          checked={current === null}
-          onChange={() => {
-            onChange(null);
-          }}
-        />
-        {typeColor !== undefined && (
-          <span className={styles.dot} style={{ background: typeColor }} aria-hidden="true" />
-        )}
-        <span>Type’s color</span>
-      </label>
+      {!noDefault && (
+        <label className={styles.typeChip}>
+          <input
+            type="radio"
+            name={name}
+            className={styles.radio}
+            checked={current === null}
+            onChange={() => {
+              onChange(null);
+            }}
+          />
+          {typeColor !== undefined && (
+            <span className={styles.dot} style={{ background: typeColor }} aria-hidden="true" />
+          )}
+          <span>{defaultLabel}</span>
+        </label>
+      )}
       <div className={styles.grid}>
         {cardColorPresets.map(({ name: label, color }) => (
           <label key={color} className={styles.swatch} style={{ background: color }} title={label}>

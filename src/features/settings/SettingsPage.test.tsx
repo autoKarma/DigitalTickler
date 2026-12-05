@@ -72,6 +72,8 @@ describe('SettingsPage', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Today',
       'Cards',
+      'Card types',
+      'Tab colors',
       'Calendar',
       'Metrics',
     ]);
