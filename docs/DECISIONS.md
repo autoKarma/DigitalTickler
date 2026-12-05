@@ -702,3 +702,15 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Data:** `categories.deleteMovingCards(id, toId, updatedAt)` moves the cards and deletes the type in one transaction and returns the cards as they were; `restore` puts both back (Undo). No schema change: `Category` already had `color` and `defaultFrequency` (part 2.1).
 - **Store:** `addCategory`, `editCategory` (shown at once, like the other settings), `deleteCategory`, `undoDeleteCategory`. The theme already follows category colors and `Settings.tabColors`, so cards, mini cards and dividers change at once.
 - **UI:** a type's sheet edits a draft (Save / Cancel), so a half-typed name never shows on cards; a tab's sheet applies a chip at once (Done closes). `CardColorPicker` takes `defaultLabel` and `noDefault`.
+
+**D-156 · 2026-12-05 · 7.3c · user** — **Backup in Settings** (builds on D-067). The user chose the recommended option each time:
+- **A Backup section, last on the page**, with **Export my data** and **Import a backup…**, and under them **Last exported Dec 1, 2026.** (or **Not exported yet.**). No reminders to export; nudges belong to Phase 9.
+- **One summary sheet before an import:** *"Import this backup?"*, then what the file holds (*"Backup from Dec 1, 2026: 42 cards, 3 routines and 2 card types of your own."*), then what it replaces (*"Importing replaces everything you have now: 57 cards and 4 routines, and all your settings."*). Buttons: **Export my data first** (it then reads *Exported ✓*), **Replace my data** (red) and Cancel.
+- **Undo after an import:** the toast *"Imported 42 cards from the Dec 1, 2026 backup."* has Undo, which puts everything back as it was just before. The copy goes when the toast closes.
+- *Claude, wording:* a file that can't be used opens *"Can't import this file"* with the reason: not a Digital Tickler backup, made by a newer version (update the app), a version this app doesn't know, or damaged.
+
+**D-157 · 2026-12-05 · 7.3c · Claude** — **How backup is built.**
+- **Export** is `exportBackup` (part 2.5) as a JSON file named `digital-tickler-backup-<date>.json`, saved by the browser's download. The time goes to `meta.lastExported`, which isn't in backups and survives an import.
+- **Import:** the file is read and fully checked first (`parseBackup`, which now also returns the backup's `exportedAt`), so the sheet can show what's in it and a broken file is refused before anything is asked. Replace my data runs `importBackup` (one transaction, all or nothing), then loads everything again as on a fresh open (`startDay`), so a backup from an earlier day rolls forward to today as usual.
+- **Undo** uses a snapshot taken just before: a full export plus the app's own bookkeeping that isn't in backups (today's pile and gaps, catch-up), so Undo restores exactly. The snapshot is only in memory.
+- The state layer imports `parseBackup` and `backupToJson` from `src/data` (pure functions, no database), and the repositories gain `backup` for everything that touches the database.

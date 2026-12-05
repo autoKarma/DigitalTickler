@@ -269,9 +269,10 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - Settled (D-152–D-155): cards keep their own colors (no clear-all); a Card types list with sheets and a Tab colors list; the 36 card chips plus Default; built-in names fixed; default frequency = a simple rule from today; delete moves the cards to a type that works the same way, with Undo.
 - Tests: domain (category rules, deleting a category that has cards), repositories, RTL, E2E.
 
-#### 7.3c Backup
+#### 7.3c Backup ✅
 - Export and import (import replaces everything; offer an export of the current data first, then confirm — D-067).
 - Tests: RTL, integration round trip, E2E download and upload.
+- Settled (D-156, D-157): a Backup section last; one summary sheet with Export my data first / Replace my data / Cancel; Undo after an import; Last exported date.
 
 ### 7.4 Slide-out folders in the card editor (added by the user on 2026-12-05, D-134)
 - When a card (or a subtask line) is dragged in the card editor, the folders slide out from the right, as on Today and in the card box, instead of the tab rail along the bottom.

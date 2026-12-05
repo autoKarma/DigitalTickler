@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 7 — Card box, management and settings
 - **Branch:** `phase-07-card-management` (from `main` after the Phase 6 PR #7 merged)
-- **State:** 7.1, 7.2 (a–d), 7.3a and 7.3b done. 7.3c next.
+- **State:** 7.1, 7.2 (a–d) and 7.3 (a–c) done. 7.4 next.
 
 ## Next up
-**Phase 7, Part 7.3c — Backup**: an Export button, and an Import that first offers to export the current data, then confirms that it replaces everything (D-067). The backup code exists in `src/data/backup.ts`. Ask where it sits on the Settings page and the wording of the confirm.
+**Phase 7, Part 7.4 — Slide-out folders in the card editor** (D-134): dragging a card or a subtask line in the editor slides the folders out from the right, as on Today. Ask first (open question below) whether the bottom tab rail goes away or stays for tapping and for showing where the card will be filed. Then 7.5 (types on one row), the last part of Phase 7, which ends with the phase PR.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -78,7 +78,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 7.2d Metrics and colors in bulk — 2026-12-05 (D-141, D-142)
 - [x] 7.3a Page layout and preferences — 2026-12-05 (split from 7.3; D-145–D-148)
 - [x] 7.3b Colors and categories — 2026-12-05 (D-152, D-153, D-154, D-155)
-- [ ] 7.3c Backup
+- [x] 7.3c Backup — 2026-12-05 (D-156, D-157)
 - [ ] 7.4 Slide-out folders in the card editor (added by the user, D-134)
 - [ ] 7.5 Card types on one row in the editor (added by the user, D-138)
 
@@ -105,6 +105,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 7.3c
+- The user chose (D-156), the recommended option each time: a **Backup** section last on the page; one summary sheet before an import ("Backup from Dec 1, 2026: 42 cards, 3 routines… Importing replaces everything you have now: …") with **Export my data first**, **Replace my data** and Cancel; **Undo** in the toast after an import; **Last exported …** under the buttons.
+- Built (D-157): `parseBackup` also returns `exportedAt`; repositories gain `backup` (`export`, `replace` (keeps when the data was last exported), `snapshot`, `restore`) and `meta.lastExported`; store `lastExported`, `exportData`, `readBackup`, `importData` (snapshot, replace, reload everything), `undoImport`; `features/settings/` `BackupSection`, `backupWording.ts`, `downloadFile.ts`.
+- Tests: data (`backup.test.ts`: export date, last exported, replace, refused import changes nothing, snapshot round trip), store (`state/backup.test.ts`), RTL (`SettingsPage.backup.test.tsx`, `backupWording.test.ts`), E2E (`e2e/backup.spec.ts`: a real download and upload, Undo, a refused file; screenshots `settings-backup`, `settings-import`). 1469 unit/component tests, line coverage 95.9%.
+- Note: E2E tests freeze the clock, so cards made in one test have the same time and Today orders them by id; the backup test checks the cards in any order.
+- Next: 7.4.
 
 ### 2026-12-05 — Part 7.3b
 - The user chose (D-152–D-154), the recommended option each time: cards with their own color keep it when their type's color changes, with no clear-all (the Cards page already resets them); a **Card types** section (a row per type, tap to edit in a sheet, **+ Add a card type**) and a **Tab colors** section (Days of the week, Future dates, Archive); colors from the 36 card chips plus **Default**; built-in types keep their names; a default frequency is a simple rule from today (None, Every day/week/month/year); deleting a type of the user's own moves its cards to a type that works the same way, with Undo.
