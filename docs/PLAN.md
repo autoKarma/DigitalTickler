@@ -215,6 +215,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 6.5 Project completion
 - When the last subtask is completed: confetti and congratulations overlay, then reschedule or archive (Archive tab).
+- As built (D-128, D-129): confetti and "Congratulations!" for about 2s (tap to skip), then Archive or "Do it again…" (closing archives). Do it again picks a folder or date, unticks every subtask and reopens the project there. Completing a project from its left half celebrates too. Undo for both.
 - **WL:** 8.6.
 
 ---

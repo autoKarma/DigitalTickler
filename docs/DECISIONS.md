@@ -579,3 +579,14 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **The compact list's rows can be dragged too**, onto the slide-out folder menu. A tap still opens the card; letting go of a drag doesn't. Repeating cards can't be picked up, as in the card view. *Claude:* each row is a drag handle (`data-drag-handle`, no native link drag, no long-press link preview on touch).
 - **The slide-out folder menu is narrower**, so it covers less of the screen: `min(11.5rem, 48vw)` instead of `min(15rem, 62vw)` (about 187px instead of 242px on a 390px phone). It's the same menu everywhere (Today, catch-up, the card box), so all of them change. Long headings wrap onto two lines.
 
+**D-128 · 2026-12-05 · 6.5 · user** — **Finishing a project.** The user's choices:
+- **Celebrate, then ask** (*recommended*): confetti and a "Congratulations!" card for about two seconds (a tap skips it), then the question.
+- **Only two choices: Archive, or Do it again** (*the user's own answer*, instead of also offering "Keep it as it is"). **Closing the question archives the project.**
+- **"Do it again" is the reschedule** (*recommended*): pick a folder or a date; every subtask is unticked, the project reopens there, and its subtasks travel with it again, unscheduled.
+- **Completing the whole project from its left half celebrates too** (*recommended*), the same as ticking its last subtask.
+
+**D-129 · 2026-12-05 · 6.5 · Claude** — How finishing a project is built (within D-128):
+- **When it fires:** domain `finishesProject(before, after, kind)`: an active project goes from not finished to finished (at least one filled line, all ticked). The store checks it wherever ticks change (saving with subtasks, a subtask finished elsewhere, storing in a routine) and when a project is completed from its left half, and sets `celebration` (`{ projectId, title }`). `ProjectCelebration`, mounted once in `App`, shows it.
+- **Archive** files the project behind the Archive tab (`archiveProject`, via `fileCard`), its ticked subtasks unchanged. **Do it again** (`redoProject`) unticks every line, reopens the project (active, not done) and files it where picked; its subtask cards become active again with no tab or date, travelling with the project. If the project was on today's done pile (left-half completion), it leaves the pile. Both have Undo in the toast ("Archived “X”", "“X” is in Next week, to do again"), restoring every card that changed and the table.
+- **The question:** a dialog with Archive (primary) and "Do it again…", which opens the usual folder menu titled "Do “X” again in…"; its Cancel goes back to the question. Escape or a tap outside archives.
+- **Confetti is our own** small canvas animation (`ui/Confetti`, pure piece physics in `pieces.ts`, tested), in the categories' accent colors: no new dependency. With reduced motion there is no confetti and the card appears without animating. The party lasts 2.2s.

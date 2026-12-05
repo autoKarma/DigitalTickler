@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 6 — Ideas and projects
 - **Branch:** `phase-06-ideas-projects` (from `main` after the Phase 5 PR #6 merged)
-- **State:** 6.1 to 6.4 done.
+- **State:** Phase 6 done (6.1 to 6.5). Phase PR open to `main`, waiting for review.
 
 ## Next up
-**Phase 6, Part 6.5 — Project completion** (confetti and congratulations when the last subtask is completed, then reschedule or archive). The last part of Phase 6: open the phase PR when it's done.
+**Phase 7, Part 7.1 — Card box view**, once a person has merged the Phase 6 PR. Ask the user about the divider look first (D-045).
 
 ## Deferred design decisions (D-045)
 - ⏸ **Tab divider look:** partly settled in 6.4 (D-124: three tab positions, full names when they fit, a tall box to tap). Ask the user about colors and shape, with concrete options, before 7.1 (Card box view).
@@ -67,7 +67,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 6.3a Scheduling subtasks from the card on Today — 2026-12-05 (split, D-121, D-122)
 - [x] 6.3b Scheduling subtasks from the editor — 2026-12-05 (D-121, D-123)
 - [x] 6.4 Opening folders from the card box — 2026-12-05 (moved from 7.1, D-117; D-124 to D-127)
-- [ ] 6.5 Project completion
+- [x] 6.5 Project completion — 2026-12-05 (D-128, D-129)
 
 ### Phase 7 — Card box, management and settings
 - [ ] 7.1 Card box view
@@ -97,6 +97,12 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 6.5
+- The user chose (D-128): confetti and "Congratulations!" for about 2s (tap to skip), then a question with only Archive and "Do it again…"; closing it archives. Do it again picks a folder or date, unticks every subtask and reopens the project there. Completing a project from its left half celebrates too.
+- Built (D-129): domain `advance/projectDone.ts` (`isFinished`, `finishesProject`, `archiveProject`, `redoProject`); store `celebration`, `archiveFinished`, `redoFinished`, `undoProjectChange`; `ui/Confetti` (own canvas animation, no dependency); `features/projects/ProjectCelebration`; `FolderMenu.title`.
+- Tests: domain (`projectDone.test.ts`), store (`state/projectDone.test.ts`), confetti pieces, RTL (`ProjectCelebration.test.tsx`), E2E (`e2e/projectDone.spec.ts`; screenshots `project-done-celebration`, `project-done-question`, `project-done-again-menu`).
+- Next: Phase 6 PR review; then Phase 7 (branch `phase-07-card-management` from `main` after the merge).
 
 ### 2026-12-05 — Part 6.4
 - The user chose (D-124): tapping the top-bar box blows the card box up front and center, drawn taller so every tab is at least 44px; three tab positions everywhere; no card counts; every folder opens (today's opens Today); card faces with a remembered Cards / List switch; the left half completes a card from any folder (to today's done pile; a repeating card counts as the occurrence it was filed for).
