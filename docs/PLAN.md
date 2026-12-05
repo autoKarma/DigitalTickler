@@ -264,9 +264,9 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - Cards behind month tabs show behind their season while the month tabs are off (D-145).
 - Tests: domain, theme, RTL, E2E (`e2e/settings.spec.ts`).
 
-#### 7.3b Colors and categories
+#### 7.3b Colors and categories ✅
 - A color for each type (its tab and its cards; a card's own color wins, D-141), custom categories with a name, color and default frequency; the editor pre-fills a new card's frequency from its category.
-- ⏸ Ask then: the D-141 question (keep cards' own colors; offer "clear every card's own color"?) and where colors and categories sit on the page.
+- Settled (D-152–D-155): cards keep their own colors (no clear-all); a Card types list with sheets and a Tab colors list; the 36 card chips plus Default; built-in names fixed; default frequency = a simple rule from today; delete moves the cards to a type that works the same way, with Undo.
 - Tests: domain (category rules, deleting a category that has cards), repositories, RTL, E2E.
 
 #### 7.3c Backup

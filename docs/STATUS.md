@@ -5,17 +5,16 @@
 ## Current position
 - **Phase:** 7 — Card box, management and settings
 - **Branch:** `phase-07-card-management` (from `main` after the Phase 6 PR #7 merged)
-- **State:** 7.1, 7.2 (a–d) and 7.3a done. 7.3b next.
+- **State:** 7.1, 7.2 (a–d), 7.3a and 7.3b done. 7.3c next.
 
 ## Next up
-**Phase 7, Part 7.3b — Colors and categories**: a color for each type (its tab and its cards), custom categories with a name, color and default frequency, and the editor pre-filling a new card's frequency from its category. First ask the open D-141 question below, and where in Settings the colors and categories go (one Colors section, or colors inside a Categories section).
+**Phase 7, Part 7.3c — Backup**: an Export button, and an Import that first offers to export the current data, then confirms that it replaces everything (D-067). The backup code exists in `src/data/backup.ts`. Ask where it sits on the Settings page and the wording of the confirm.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
-- **7.3b (D-141):** when a type gets a new color in Settings, cards with their own color keep it; confirm that, and whether Settings also offers "clear every card's own color".
 - **7.5 (D-138):** how the one-letter type buttons look and are told apart, and whether full names show when they fit.
 - **7.4 (D-134):** with slide-out folders when dragging in the editor, does the bottom tab rail go away or stay for tapping and for showing where the card will be filed?
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
@@ -78,7 +77,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 7.2c Pausing repeating cards — 2026-12-05 (D-136, D-139, D-140)
 - [x] 7.2d Metrics and colors in bulk — 2026-12-05 (D-141, D-142)
 - [x] 7.3a Page layout and preferences — 2026-12-05 (split from 7.3; D-145–D-148)
-- [ ] 7.3b Colors and categories
+- [x] 7.3b Colors and categories — 2026-12-05 (D-152, D-153, D-154, D-155)
 - [ ] 7.3c Backup
 - [ ] 7.4 Slide-out folders in the card editor (added by the user, D-134)
 - [ ] 7.5 Card types on one row in the editor (added by the user, D-138)
@@ -106,6 +105,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 7.3b
+- The user chose (D-152–D-154), the recommended option each time: cards with their own color keep it when their type's color changes, with no clear-all (the Cards page already resets them); a **Card types** section (a row per type, tap to edit in a sheet, **+ Add a card type**) and a **Tab colors** section (Days of the week, Future dates, Archive); colors from the 36 card chips plus **Default**; built-in types keep their names; a default frequency is a simple rule from today (None, Every day/week/month/year); deleting a type of the user's own moves its cards to a type that works the same way, with Undo.
+- Built (D-155): domain `cards/categories.ts` (`categoryNameProblem`, `newCategory`, `editCategory`, `moveTargets`, `defaultRuleFor`, `typeChange`); repository `categories.deleteMovingCards` and `restore` (one transaction each); store `addCategory`, `editCategory`, `deleteCategory`, `undoDeleteCategory`; `CardColorPicker` gets `defaultLabel` and `noDefault`; `features/settings/` `CardTypesSection`, `CardTypeSheet`, `TabColorsSection`, more `wording.ts`; the editor fills in a type's default repeat when the card has none.
+- Tests: domain (`cards/categories.test.ts`), repositories, store (`state/categories.test.ts`), RTL (`SettingsPage.types.test.tsx`, `CardColorPicker.test.tsx`, `CardEditor.test.tsx`), E2E (`e2e/cardTypes.spec.ts`; screenshots `settings-card-types`, `settings-new-type`, `settings-delete-type`). 1453 unit/component tests, line coverage 95.9%.
+- More types means more type buttons in the editor; they wrap until 7.5 puts them on one row.
+- Next: 7.3c.
 
 ### 2026-12-05 — Part 7.3a
 - 7.3 split into 7.3a (layout and preferences), 7.3b (colors and categories) and 7.3c (backup), as agreed with the user.
