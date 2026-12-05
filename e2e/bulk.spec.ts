@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 async function fileCard(
   page: Page,
   title: string,
-  type: 'Idea' | 'One-time' | 'Recurring',
+  type: 'Idea' | 'One-time' | 'Recurring' | 'Daily',
   date?: string,
 ) {
   await page.getByRole('link', { name: 'New card' }).click();
@@ -52,12 +52,16 @@ test('select cards, move them, change their type and delete them, with Undo (par
   await expect(bar(page)).toContainText('3 cards selected');
   await captureScreen(page, testInfo, 'cards-selecting');
 
-  // Move: the repeating card stays on its schedule; Undo puts the others back.
+  // Move: the repeating card isn't paused (Don't move); Undo puts the others back.
   await bar(page).getByRole('button', { name: 'Move' }).click();
   const menu = page.getByRole('dialog', { name: 'Move 3 cards to…' });
   await expect(menu).toBeVisible();
   await captureScreen(page, testInfo, 'cards-bulk-move', false);
   await menu.getByRole('button', { name: /Someday/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Pause “Water plants”?' })
+    .getByRole('button', { name: 'Don’t move' })
+    .click();
   await expect(toast(page, 'Moved 2 cards to Someday.')).toContainText(
     '1 repeating card stays on its schedule.',
   );
@@ -93,4 +97,53 @@ test('select cards, move them, change their type and delete them, with Undo (par
   await expect(page.getByText('No cards yet.')).toBeVisible();
   await toast(page, 'Deleted 4 cards.').getByRole('button', { name: 'Undo' }).click();
   await expect(rows(page)).toHaveCount(4);
+});
+
+test('move repeating cards to pause them; the tag shows it; Resume now brings one back (part 7.2c)', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  await finishFirstRun(page);
+  await fileCard(page, 'Stretch', 'Daily');
+  await fileCard(page, 'Water plants', 'Recurring');
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await page.getByRole('link', { name: 'Cards', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await page.getByRole('button', { name: 'Select all' }).click();
+  await bar(page).getByRole('button', { name: 'Move' }).click();
+  await page
+    .getByRole('dialog', { name: 'Move 2 cards to…' })
+    .getByRole('button', { name: /Someday/ })
+    .click();
+  const ask = page.getByRole('dialog', { name: 'Pause “Stretch”?' });
+  await expect(ask).toContainText('until you move it to a day');
+  await ask.getByRole('checkbox', { name: /Do this for the rest/ }).check();
+  await captureScreen(page, testInfo, 'cards-pause-ask', false);
+  await ask.getByRole('button', { name: 'Pause' }).click();
+  await expect(toast(page, 'Paused 2 cards in Someday.')).toBeVisible();
+  await expect(rows(page).filter({ hasText: 'Stretch' })).toContainText('Someday');
+  await page.getByRole('button', { name: 'Grid' }).click();
+  await expect(page.getByRole('article', { name: /Stretch/ }).getByText('Paused')).toBeAttached();
+  await captureScreen(page, testInfo, 'cards-paused-grid');
+  await page.getByRole('button', { name: 'List' }).click();
+  await captureScreen(page, testInfo, 'cards-paused');
+
+  // Paused: not on Today.
+  await page.getByRole('link', { name: 'Today', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Today’s cards' }).getByRole('article')).toHaveCount(
+    0,
+  );
+
+  // Resume now, from the editor.
+  await page.getByRole('link', { name: 'Cards', exact: true }).click();
+  await rows(page).filter({ hasText: 'Stretch' }).getByRole('link').click();
+  await expect(page.getByText('Paused', { exact: true })).toBeVisible();
+  await captureScreen(page, testInfo, 'editor-paused');
+  await page.getByRole('button', { name: 'Resume now' }).click();
+  await expect(toast(page, '“Stretch” is back on its schedule')).toBeVisible();
+  await page.getByRole('link', { name: 'Today', exact: true }).click();
+  await expect(
+    page.getByRole('list', { name: 'Today’s cards' }).getByRole('article', { name: /Stretch/ }),
+  ).toBeVisible();
 });

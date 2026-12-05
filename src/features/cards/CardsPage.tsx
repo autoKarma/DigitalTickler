@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { hrefForCard } from '@app/router';
-import { subtaskMenuTabs, type FileTarget } from '@domain/advance';
+import { pauseDate, subtaskMenuTabs, type FileTarget } from '@domain/advance';
+import { wouldPause } from '@domain/cards/bulk';
 import {
   browseCards,
   DEFAULT_QUERY,
@@ -9,15 +10,26 @@ import {
   type CardSort,
   type DueFilter,
 } from '@domain/cards/browse';
-import type { CardStatus, CategoryId, FolderView, RecurrenceRule } from '@domain/model';
+import {
+  kindOf,
+  type Card,
+  type CardStatus,
+  type CategoryId,
+  type FolderView,
+  type LocalDate,
+  type RecurrenceRule,
+} from '@domain/model';
 import { tabLayout } from '@domain/tabs';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
 import { FolderMenu } from '@features/today/FolderMenu';
+import { PausedTag } from '@features/today/PausedTag';
+import { pausedLabel } from '@features/today/pausedLabel';
 import type { BulkChange } from '@state/appStore';
 import { useAppStore } from '@state/index';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
+import { PauseIcon } from '@ui/icons/icons';
 import { Page } from '@ui/Page/Page';
 import { categorySwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
@@ -33,6 +45,7 @@ import {
 } from './bulkMessages';
 import { ChangeTypeSheet } from './ChangeTypeSheet';
 import { FilterChip, type ChipOption } from './FilterChip';
+import { PauseDialog } from './PauseDialog';
 import styles from './Cards.module.css';
 import { whereLabel } from './whereLabel';
 
@@ -80,6 +93,7 @@ export default function CardsPage() {
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<readonly string[]>([]);
   const [sheet, setSheet] = useState<'move' | 'type' | null>(null);
+  const [pausing, setPausing] = useState<{ target: FileTarget; ask: Card[] } | null>(null);
   const view = settings.cardsView;
 
   const tabs = useMemo(() => tabLayout(today, settings).tabs, [today, settings]);
@@ -139,8 +153,27 @@ export default function CardsPage() {
     });
   };
   const ids = picked.map((c) => c.id);
-  const move = (target: FileTarget) =>
-    void run(store.bulkMove(ids, target), (change) => moveMessage(change, where(target)));
+  /** Move: repeating cards that would be paused are asked about first (D-136). */
+  const move = (target: FileTarget) => {
+    const ask = picked.filter((c) =>
+      wouldPause(c, kindOf(c.categoryId, categories) ?? 'oneTime', target, today, settings),
+    );
+    if (ask.length > 0) {
+      setSheet(null);
+      setPausing({ target, ask });
+      return;
+    }
+    moveNow(target, new Set());
+  };
+  const moveNow = (target: FileTarget, pause: ReadonlySet<string>) => {
+    setPausing(null);
+    void run(store.bulkMove(ids, target, pause), (change) =>
+      moveMessage(change, where(target), {
+        paused: change.changed.filter((id) => pause.has(id)).length,
+        dated: pauseDate(target, today, settings) !== null,
+      }),
+    );
+  };
   const retype = (categoryId: CategoryId, rules: Record<string, RecurrenceRule | null>) => {
     const name = categories.find((c) => c.id === categoryId)?.name ?? '';
     void run(store.bulkRetype(ids, categoryId, rules), (change) => retypeMessage(change, name));
@@ -368,6 +401,7 @@ export default function CardsPage() {
           rows={rows}
           categoryName={(row) => categories.find((c) => c.id === row.card.categoryId)?.name ?? ''}
           selection={selecting ? { selected, toggle } : null}
+          today={today}
         />
       )}
 
@@ -403,6 +437,19 @@ export default function CardsPage() {
           setSheet(null);
         }}
       />
+      {pausing && (
+        <PauseDialog
+          cards={pausing.ask}
+          where={where(pausing.target)}
+          dated={pauseDate(pausing.target, today, settings) !== null}
+          onDone={(pause) => {
+            moveNow(pausing.target, pause);
+          }}
+          onCancel={() => {
+            setPausing(null);
+          }}
+        />
+      )}
       {sheet === 'type' && (
         <ChangeTypeSheet
           cards={picked}
@@ -447,7 +494,11 @@ function CardList({
         const content = (
           <>
             <span className={boxStyles.rowTitle}>{title}</span>
-            <span className={boxStyles.rowKind}>{label(row)}</span>
+            <span className={boxStyles.rowKind}>
+              {row.paused && <PauseIcon size="1em" className={styles.rowPause} />}
+              {row.paused && <span className={styles.visuallyHidden}>Paused, </span>}
+              {label(row)}
+            </span>
           </>
         );
         if (!selection) {
@@ -489,49 +540,55 @@ function CardGrid({
   rows,
   categoryName,
   selection,
+  today,
 }: {
   rows: readonly CardRow[];
   categoryName: (row: CardRow) => string;
   selection: Selection | null;
+  today: LocalDate;
 }) {
   return (
     <CardSlotGrid label="Cards">
-      {rows.map((row) => (
-        <CardSlot key={row.card.id}>
-          <div className={boxStyles.slotCard}>
-            <IndexCard
-              categoryId={row.card.categoryId}
-              categoryLabel={categoryName(row)}
-              title={row.card.title || 'Untitled'}
-              metrics={<CardMetricsStrip card={row.card} />}
-              overlay={
-                selection ? (
-                  <label
-                    className={styles.gridPick}
-                    data-selected={selection.selected.includes(row.card.id) || undefined}
-                  >
-                    <input
-                      type="checkbox"
-                      className={styles.check}
-                      aria-label={row.card.title || 'Untitled'}
-                      checked={selection.selected.includes(row.card.id)}
-                      onChange={() => {
-                        selection.toggle(row.card.id);
-                      }}
+      {rows.map((row) => {
+        const paused = row.paused ? pausedLabel(row.card, today) : undefined;
+        return (
+          <CardSlot key={row.card.id}>
+            <div className={boxStyles.slotCard}>
+              <IndexCard
+                categoryId={row.card.categoryId}
+                categoryLabel={categoryName(row)}
+                title={row.card.title || 'Untitled'}
+                metrics={<CardMetricsStrip card={row.card} />}
+                badge={paused && <PausedTag label={paused} />}
+                overlay={
+                  selection ? (
+                    <label
+                      className={styles.gridPick}
+                      data-selected={selection.selected.includes(row.card.id) || undefined}
+                    >
+                      <input
+                        type="checkbox"
+                        className={styles.check}
+                        aria-label={row.card.title || 'Untitled'}
+                        checked={selection.selected.includes(row.card.id)}
+                        onChange={() => {
+                          selection.toggle(row.card.id);
+                        }}
+                      />
+                    </label>
+                  ) : (
+                    <a
+                      className={styles.cover}
+                      href={hrefForCard(row.card.id)}
+                      aria-label={`Open ${row.card.title || 'Untitled'}`}
                     />
-                  </label>
-                ) : (
-                  <a
-                    className={styles.cover}
-                    href={hrefForCard(row.card.id)}
-                    aria-label={`Open ${row.card.title || 'Untitled'}`}
-                  />
-                )
-              }
-            />
-          </div>
-        </CardSlot>
-      ))}
+                  )
+                }
+              />
+            </div>
+          </CardSlot>
+        );
+      })}
     </CardSlotGrid>
   );
 }

@@ -5,6 +5,8 @@ import { IndexCard } from '@ui/IndexCard/IndexCard';
 import { categorySwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import styles from './Today.module.css';
+import { PausedTag } from './PausedTag';
+import type { PausedLabel } from './pausedLabel';
 import type { PulledLabel } from './pulledLabel';
 
 export interface TodayCardProps {
@@ -51,6 +53,8 @@ export interface TodayCardProps {
    * Sat", read out as "Pulled from Saturday".
    */
   pulled?: PulledLabel | undefined;
+  /** A paused daily or recurring card in a folder (D-139): a tag with a pause icon. */
+  paused?: PausedLabel | undefined;
 }
 
 /** Two taps on the Skip half within this long count as a double tap. */
@@ -83,6 +87,7 @@ export function TodayCard({
   inBox = false,
   noMove = false,
   pulled,
+  paused,
 }: TodayCardProps) {
   const theme = useTheme();
   const noMetrics = movesInstead(kind);
@@ -117,7 +122,9 @@ export function TodayCard({
       title={card.title}
       onEdit={onEdit}
       badge={
-        pulled && !project ? (
+        paused && !project ? (
+          <PausedTag label={paused} />
+        ) : pulled && !project ? (
           <span className={styles.pulledTag}>
             <span aria-hidden="true">{pulled.short}</span>
             <span className={styles.visuallyHidden}>{pulled.full}</span>

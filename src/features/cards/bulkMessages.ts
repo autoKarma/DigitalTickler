@@ -30,10 +30,25 @@ function leftOut(change: BulkChange): string {
 
 const join = (...parts: string[]) => parts.filter((p) => p !== '').join(' ');
 
-/** After Move: "Moved 3 cards to Someday. 1 repeating card stays on its schedule." */
-export function moveMessage(change: BulkChange, where: string): string {
+/**
+ * After Move: "Moved 3 cards to Someday (2 paused). 1 repeating card stays on its schedule."
+ */
+export function moveMessage(
+  change: BulkChange,
+  where: string,
+  /** How many of the moved cards were paused, and whether `where` is a day (D-136). */
+  { paused = 0, dated = true }: { paused?: number; dated?: boolean } = {},
+): string {
   const n = change.changed.length;
-  return join(n === 0 ? 'No cards moved.' : `Moved ${cardCount(n)} to ${where}.`, leftOut(change));
+  const moved =
+    n === 0
+      ? 'No cards moved.'
+      : paused === 0
+        ? `Moved ${cardCount(n)} to ${where}.`
+        : paused === n
+          ? `Paused ${cardCount(n)} ${dated ? 'till' : 'in'} ${where}.`
+          : `Moved ${cardCount(n)} to ${where} (${String(paused)} paused).`;
+  return join(moved, leftOut(change));
 }
 
 export function archiveMessage(change: BulkChange): string {

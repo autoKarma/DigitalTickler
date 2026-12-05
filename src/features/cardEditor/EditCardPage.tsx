@@ -9,10 +9,12 @@ import {
 } from '@domain/advance';
 import { kindOf, type Card, type ChecklistItem, type TabId } from '@domain/model';
 import { useAppStore } from '@state/index';
+import { PauseIcon } from '@ui/icons/icons';
 import { Page } from '@ui/Page/Page';
 import { EditableMetricsStrip } from '@features/metrics/CardMetricsStrip';
 import { MetricsPanel } from '@features/metrics/MetricsPanel';
 import { CardEditor } from './CardEditor';
+import { pausedLabel } from '@features/today/pausedLabel';
 import { subtaskScheduledMessage } from '@features/today/subtaskMessages';
 import { SubtaskLineEnd } from './SubtaskLineEnd';
 import { SubtaskMenu } from './SubtaskMenu';
@@ -40,6 +42,8 @@ export default function EditCardPage() {
   const settings = useAppStore((s) => s.settings);
   const today = useAppStore((s) => s.today);
   const newId = useAppStore((s) => s.newId);
+  const resumeCard = useAppStore((s) => s.resumeCard);
+  const undoMoveInBox = useAppStore((s) => s.undoMoveInBox);
   const [card, setCard] = useState<Card | undefined>(stored);
   const [metricsOpen, setMetricsOpen] = useState(false);
   /** The subtask line whose folder menu is open (6.3b). */
@@ -163,8 +167,46 @@ export default function EditCardPage() {
     goBack();
   };
 
+  const paused = pausedLabel(stored, today);
+  /** Where the card is, from a saved version: what Resume (and its Undo) change. */
+  const placeFrom = (from: Card) => {
+    setCard(
+      (c) =>
+        c && {
+          ...c,
+          pauses: from.pauses,
+          dueDate: from.dueDate,
+          tabId: from.tabId,
+          status: from.status,
+          doneAt: from.doneAt,
+        },
+    );
+  };
+  const resume = async () => {
+    const change = await resumeCard(stored.id);
+    if (!change) return;
+    placeFrom(change.after);
+    showToast({
+      message: `“${stored.title}” is back on its schedule`,
+      actionLabel: 'Undo',
+      onAction: () =>
+        void undoMoveInBox(change).then(() => {
+          placeFrom(change.before);
+        }),
+    });
+  };
+
   return (
     <Page title="Edit card">
+      {paused && (
+        <p className={styles.pausedNote}>
+          <PauseIcon size="1.1em" />
+          <span>{paused.short === '' ? 'Paused' : `Paused ${paused.short}`}</span>
+          <button type="button" className={styles.resume} onClick={() => void resume()}>
+            Resume now
+          </button>
+        </p>
+      )}
       {project && (
         <p className={styles.partOf}>
           Part of <a href={hrefForCard(project.id)}>{project.title}</a>

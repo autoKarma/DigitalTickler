@@ -233,3 +233,43 @@ describe('FolderPage: a folder opened from the card box (part 6.4)', () => {
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 });
+
+describe('paused cards in a folder (part 7.2c, D-139)', () => {
+  it('shows a pause tag, and a move re-pauses it or brings it back on Today', async () => {
+    const { repos } = await setup('someday', [
+      {
+        title: 'Stretch',
+        categoryId: 'daily',
+        filedOn: d('2026-11-01'),
+        pauses: [{ from: d('2026-12-01'), until: null }],
+      },
+      {
+        title: 'Water plants',
+        categoryId: 'recurring',
+        recurrence: saturdays,
+        pauses: [{ from: d('2026-12-01'), until: null }],
+      },
+    ]);
+    expect(titles()).toEqual(['Stretch', 'Water plants']);
+    const stretch = within(grid()).getByRole('article', { name: /Stretch/ });
+    expect(within(stretch).getByText('Paused')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Water plants' }));
+    const menu = await screen.findByRole('dialog', { name: 'Move “Water plants” to…' });
+    await userEvent.click(within(menu).getByRole('button', { name: 'File in Saturday' }));
+    expect(await screen.findByText('Paused “Water plants” till Sat')).toBeInTheDocument();
+    expect(await repos.cards.get('c1')).toMatchObject({
+      dueDate: '2026-12-05',
+      pauses: [{ from: '2026-12-01', until: '2026-12-05' }],
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Stretch' }));
+    const again = await screen.findByRole('dialog', { name: 'Move “Stretch” to…' });
+    await userEvent.click(within(again).getByRole('button', { name: 'File in Thursday' }));
+    expect(await screen.findByText('“Stretch” is back on its schedule')).toBeInTheDocument();
+    expect(await repos.cards.get('c0')).toMatchObject({
+      tabId: null,
+      pauses: [{ from: '2026-12-01', until: '2026-12-03' }],
+    });
+  });
+});

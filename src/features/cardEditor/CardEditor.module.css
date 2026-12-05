@@ -347,3 +347,25 @@
   margin: 0 0 var(--space-2);
   color: var(--color-ink-muted);
 }
+
+/* A paused card (D-139): how long, and Resume now. */
+.pausedNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--color-ink-muted);
+}
+
+.resume {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}

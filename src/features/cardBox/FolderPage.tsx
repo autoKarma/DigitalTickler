@@ -9,6 +9,7 @@ import {
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import { folderIdFromHash, hrefForCard, useHash } from '@app/router';
 import {
+  activePause,
   folderCards,
   projectLines,
   pullTabs,
@@ -29,6 +30,7 @@ import { ProjectLines, SUBTASK_DRAG } from '@features/today/ProjectLines';
 import { useDragClickGuard } from '@features/today/useDragClickGuard';
 import { projectTag } from '@features/today/projectTag';
 import { subtaskScheduledMessage } from '@features/today/subtaskMessages';
+import { pausedLabel, pausedMoveMessage } from '@features/today/pausedLabel';
 import { pulledLabel } from '@features/today/pulledLabel';
 import { TodayCard } from '@features/today/TodayCard';
 import { useProjectCapacity } from '@features/today/useRoutineCapacity';
@@ -100,9 +102,13 @@ export default function FolderPage() {
   const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
   const categoryName = (card: Card) => categories.find((c) => c.id === card.categoryId)?.name ?? '';
   const view = settings.folderView;
-  /** A repeating card can only be pulled to an earlier day, if there is one (D-102). */
+  const isPaused = (card: Card) => activePause(card, today) !== null;
+  /**
+   * A repeating card can only be pulled to an earlier day, if there is one (D-102); a paused
+   * one moves anywhere (D-139).
+   */
   const canMove = (card: Card) =>
-    kindFor(card) !== 'recurring' || pullTabs(card, today, settings).length > 0;
+    kindFor(card) !== 'recurring' || isPaused(card) || pullTabs(card, today, settings).length > 0;
 
   const once = async (id: string, action: () => Promise<void>) => {
     if (busy.current.has(id)) return;
@@ -135,8 +141,9 @@ export default function FolderPage() {
       const change = await moveInBox(card.id, target);
       if (!change) return;
       showToast({
-        message:
-          kindFor(card) === 'recurring'
+        message: isPaused(card)
+          ? pausedMoveMessage(card.title, change.after, today, where(target))
+          : kindFor(card) === 'recurring'
             ? `Pulled “${card.title}” → ${where(target)}`
             : `Moved “${card.title}” → ${where(target)}`,
         actionLabel: 'Undo',
@@ -158,7 +165,8 @@ export default function FolderPage() {
     });
   };
 
-  const pulling = moving !== null && !moving.subtask && moving.kind === 'recurring';
+  const pulling =
+    moving !== null && !moving.subtask && moving.kind === 'recurring' && !isPaused(moving.card);
 
   const closeMenu = useCallback(() => {
     setMoving(null);
@@ -293,6 +301,7 @@ export default function FolderPage() {
                           inBox
                           noMove={!canMove(card)}
                           pulled={pulledLabel(card, today)}
+                          paused={pausedLabel(card, today)}
                           project={projectTag(card, cards)}
                           fill={span > 1}
                           body={

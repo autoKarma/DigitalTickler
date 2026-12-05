@@ -52,6 +52,16 @@ describe('bulk messages', () => {
     ).toBe('Moved 1 card to Fall. 2 drafts have no title, so they weren’t moved.');
   });
 
+  it('says how many moved cards were paused', () => {
+    expect(moveMessage(change(3), 'Someday', { paused: 1, dated: false })).toBe(
+      'Moved 3 cards to Someday (1 paused).',
+    );
+    expect(moveMessage(change(2), 'Saturday', { paused: 2 })).toBe('Paused 2 cards till Saturday.');
+    expect(moveMessage(change(1), 'Someday', { paused: 1, dated: false })).toBe(
+      'Paused 1 card in Someday.',
+    );
+  });
+
   it('archive, restore, retype and delete', () => {
     expect(archiveMessage(change(2))).toBe('Archived 2 cards.');
     expect(restoreMessage(change(2))).toBe('Restored 2 cards.');

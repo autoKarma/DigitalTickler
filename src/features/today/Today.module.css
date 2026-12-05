@@ -575,3 +575,10 @@ button.projectLineText:hover {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* A paused card's tag (D-139): the pause icon before "till Sat". */
+.pausedTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+}

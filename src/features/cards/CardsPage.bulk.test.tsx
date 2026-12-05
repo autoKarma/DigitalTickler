@@ -108,7 +108,7 @@ describe('bulk actions (part 7.2b)', () => {
     });
   });
 
-  it('says when repeating cards stay on their schedule', async () => {
+  it('asks before pausing repeating cards; Don’t move leaves one where it is', async () => {
     const { store } = await setup([
       {
         title: 'Water plants',
@@ -120,12 +120,60 @@ describe('bulk actions (part 7.2b)', () => {
     await select('Water plants');
     await userEvent.click(action('Move'));
     await userEvent.click(screen.getByRole('button', { name: /Someday/ }));
+    const ask = screen.getByRole('dialog', { name: 'Pause “Water plants”?' });
+    expect(ask).toHaveTextContent(
+      'It repeats. Moving it to Someday pauses it, and its metrics, until you move it to a day.',
+    );
+    await userEvent.click(within(ask).getByRole('button', { name: 'Don’t move' }));
     await waitFor(() => {
       expect(store.getState().toast?.message).toBe(
         'No cards moved. 1 repeating card stays on its schedule.',
       );
     });
     expect(store.getState().toast?.actionLabel).toBeUndefined();
+  });
+
+  it('pauses repeating cards card by card, or all the rest at once (D-136)', async () => {
+    const { store, repos } = await setup([
+      { title: 'Stretch', categoryId: 'daily', filedOn: d('2026-12-01') },
+      {
+        title: 'Water plants',
+        categoryId: 'recurring',
+        recurrence: saturdays,
+        dueDate: d('2026-12-05'),
+      },
+      {
+        title: 'Mow lawn',
+        categoryId: 'recurring',
+        recurrence: saturdays,
+        dueDate: d('2026-12-05'),
+      },
+      { title: 'Call mom', tabId: 'someday' },
+    ]);
+    await select('Stretch', 'Water plants', 'Mow lawn', 'Call mom');
+    await userEvent.click(action('Move'));
+    await userEvent.click(screen.getByRole('button', { name: /Saturday/ }));
+    let ask = screen.getByRole('dialog', { name: 'Pause “Stretch”?' });
+    expect(ask).toHaveTextContent('Moving it to Saturday pauses it, and its metrics, until then.');
+    expect(ask).toHaveTextContent('Repeating card 1 of 3');
+    await userEvent.click(within(ask).getByRole('button', { name: 'Don’t move' }));
+    ask = screen.getByRole('dialog', { name: 'Pause “Water plants”?' });
+    await userEvent.click(
+      within(ask).getByRole('checkbox', { name: /Do this for the rest \(1 more card\)/ }),
+    );
+    await userEvent.click(within(ask).getByRole('button', { name: 'Pause' }));
+    await waitFor(() => {
+      expect(store.getState().toast?.message).toBe(
+        'Moved 3 cards to Saturday (2 paused). 1 repeating card stays on its schedule.',
+      );
+    });
+    expect(await repos.cards.get('c2')).toMatchObject({
+      dueDate: '2026-12-05',
+      pauses: [{ from: '2026-12-03', until: '2026-12-05' }],
+    });
+    expect((await repos.cards.get('c0'))?.pauses).toEqual([]);
+    // The row shows the pause.
+    expect(screen.getByRole('link', { name: /Mow lawn.*Paused,/ })).toBeInTheDocument();
   });
 
   it('archives, then restores once only archived cards are selected', async () => {
