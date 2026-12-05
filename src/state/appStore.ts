@@ -67,6 +67,7 @@ import {
   type ChecklistItem,
   type CardKind,
   type CategoryId,
+  type Timestamp,
   type IdGenerator,
   type Category,
   type CompletionRecord,
@@ -95,7 +96,8 @@ import {
 } from '@domain/cards/categories';
 import { covers, metricsWindow } from '@domain/metrics';
 import { addDays } from '@domain/tabs';
-import type { Repositories } from '@data/repositories';
+import { backupToJson, parseBackup, type ImportError, type ParseResult } from '@data/backup';
+import type { BackupSnapshot, Repositories } from '@data/repositories';
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -314,6 +316,19 @@ export interface AppState {
   deleteCategory: (id: string, toId: string) => Promise<CategoryDeletion | null>;
   /** Undo for `deleteCategory`: the type and its cards come back as they were. */
   undoDeleteCategory: (deletion: CategoryDeletion) => Promise<void>;
+  /** When the data was last exported (part 7.3c), or null if it never was. */
+  lastExported: Timestamp | null;
+  /** A full backup as a JSON file's name and text; remembers when (D-067, part 7.3c). */
+  exportData: () => Promise<{ fileName: string; json: string }>;
+  /** Checks a backup file before importing it: what's in it, or why it can't be used. */
+  readBackup: (text: string) => ParseResult;
+  /**
+   * Replaces all data with the backup's (D-067), keeping a snapshot of what was there for
+   * Undo (D-156). Everything is loaded again afterwards.
+   */
+  importData: (text: string) => Promise<ImportOutcome>;
+  /** Undo for `importData`: everything goes back to the snapshot. */
+  undoImport: (snapshot: BackupSnapshot) => Promise<void>;
   /** The message shown at the bottom of the screen; it outlives the screen that set it. */
   /**
    * A project just finished (WL 8.6, part 6.5): confetti and congratulations, then the user
@@ -350,6 +365,10 @@ export interface ProjectChange {
   /** The table before, when the project was taken off today's done pile. */
   table?: TodayTable;
 }
+
+export type ImportOutcome =
+  | { ok: true; cards: number; exportedAt: Timestamp | null; snapshot: BackupSnapshot }
+  | { ok: false; error: ImportError };
 
 /** A deleted card type and its cards as they were, for Undo (D-154). */
 export interface CategoryDeletion {
@@ -732,16 +751,25 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
     async function startDay(): Promise<void> {
       const r = await repositories();
       const today = toLocalDate(clock.now());
-      const [settings, categories, stored, lastOpened, catchUpFrom, loaded, routines] =
-        await Promise.all([
-          r.settings.get(),
-          r.categories.list(),
-          r.meta.todayTable(),
-          r.meta.lastOpened(),
-          r.meta.catchUpFrom(),
-          r.cards.list(),
-          r.routines.list(),
-        ]);
+      const [
+        settings,
+        categories,
+        stored,
+        lastOpened,
+        catchUpFrom,
+        loaded,
+        routines,
+        lastExported,
+      ] = await Promise.all([
+        r.settings.get(),
+        r.categories.list(),
+        r.meta.todayTable(),
+        r.meta.lastOpened(),
+        r.meta.catchUpFrom(),
+        r.cards.list(),
+        r.routines.list(),
+        r.meta.lastExported(),
+      ]);
       let cards = loaded;
       const pastFrom = addDays(today, -CATCH_UP_DAYS);
       const yesterday = addDays(today, -1);
@@ -781,6 +809,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         metricsRecords: {},
         catchUpFrom: catchUpFrom ?? (lastOpened === null ? today : null),
         table: tableFor(stored, today),
+        lastExported,
       });
     }
 
@@ -1448,6 +1477,40 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
           cards: get().cards.map((c) => moved.get(c.id) ?? c),
         });
         return { category, to, cards };
+      },
+
+      lastExported: null,
+
+      async exportData() {
+        const r = await repositories();
+        const backup = await r.backup.export(clock);
+        await r.meta.setLastExported(backup.exportedAt);
+        set({ lastExported: backup.exportedAt });
+        return {
+          fileName: `digital-tickler-backup-${toLocalDate(clock.now())}.json`,
+          json: backupToJson(backup),
+        };
+      },
+
+      readBackup: (text) => parseBackup(text),
+
+      async importData(text) {
+        const r = await repositories();
+        const ctx = { clock, newId };
+        const parsed = parseBackup(text);
+        if (!parsed.ok) return parsed;
+        const snapshot = await r.backup.snapshot(clock);
+        const result = await r.backup.replace(text, ctx);
+        if (!result.ok) return result;
+        recordsVersion += 1;
+        await startDay();
+        return { ok: true, cards: result.counts.cards, exportedAt: parsed.exportedAt, snapshot };
+      },
+
+      async undoImport(snapshot) {
+        await (await repositories()).backup.restore(snapshot, { clock, newId });
+        recordsVersion += 1;
+        await startDay();
       },
 
       async undoDeleteCategory({ category, cards }) {
