@@ -1,7 +1,18 @@
 import { useId } from 'react';
 import { categorySwatch, type Swatch } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
-import { BOX, itemSpan, layoutCardBox, rimY, type CardBoxSection } from './layout';
+import {
+  BOX,
+  itemSpan,
+  layoutCardBox,
+  rimY,
+  tabTargets,
+  tabText,
+  TAB_POSITIONS,
+  viewBoxOf,
+  type BoxGeometry,
+  type CardBoxSection,
+} from './layout';
 import styles from './MiniCardBox.module.css';
 
 export type { CardBoxSection } from './layout';
@@ -13,8 +24,15 @@ export interface MiniCardBoxProps {
   sections: readonly CardBoxSection[];
   /** Width in px; height follows. */
   width?: number;
-  /** Tab cut positions (e.g. 5 for fifth-cut tabs). */
+  /** Tab cut positions (3 by default: left, center and right). */
   tabPositions?: number;
+  /** The box's proportions: the usual miniature, or `tallBox` for big tabs (part 6.4). */
+  geometry?: BoxGeometry;
+  /**
+   * Makes every tab a button that opens its folder (part 6.4). The box is then a group
+   * named `label`, and each tab is named after its folder.
+   */
+  onOpenTab?: ((sectionId: string) => void) | undefined;
   /** Draw tab names. Defaults to on when the box is at least 240px wide. */
   showLabels?: boolean;
   onSelect?: (() => void) | undefined;
@@ -31,13 +49,16 @@ export function MiniCardBox({
   label,
   sections,
   width = 56,
-  tabPositions = 5,
+  tabPositions = TAB_POSITIONS,
+  geometry = BOX,
   showLabels,
   onSelect,
+  onOpenTab,
 }: MiniCardBoxProps) {
+  const box = geometry;
   const theme = useTheme();
   const clipId = useId();
-  const layout = layoutCardBox(sections, tabPositions);
+  const layout = layoutCardBox(sections, tabPositions, box);
   const labels = showLabels ?? width >= 240;
   const tabs: Partial<Record<string, Swatch>> = theme.tabs;
   // A divider may also borrow a card category's color (e.g. the soft white Monthly tab in
@@ -49,35 +70,31 @@ export function MiniCardBox({
       ? `${label}, empty`
       : `${label}, ${String(layout.totalCards)} card${layout.totalCards === 1 ? '' : 's'}`;
 
-  const back = itemSpan(BOX.depth);
-  const backRim = rimY(BOX.depth);
-  const { x0, x1, frontRim, notchRadius } = BOX;
-  const mid = BOX.width / 2;
-  const bottom = BOX.height - 1;
+  const back = itemSpan(box.depth, box);
+  const backRim = rimY(box.depth, box);
+  const { x0, x1, frontRim, notchRadius } = box;
+  const mid = box.width / 2;
+  const bottom = box.height - 1;
+  const view = viewBoxOf(box);
   const frontPanel =
     `M${String(x0)} ${String(frontRim)} H${String(mid - notchRadius)} ` +
     `A${String(notchRadius)} ${String(notchRadius)} 0 0 0 ${String(mid + notchRadius)} ${String(frontRim)} ` +
     `H${String(x1)} V${String(bottom - 4)} Q${String(x1)} ${String(bottom)} ${String(x1 - 4)} ${String(bottom)} ` +
     `H${String(x0 + 4)} Q${String(x0)} ${String(bottom)} ${String(x0)} ${String(bottom - 4)} Z`;
-  const outer = `M${String(x0)} ${String(frontRim)} L${String(back.left - BOX.wall)} ${String(backRim)} L${String(back.right + BOX.wall)} ${String(backRim)} L${String(x1)} ${String(frontRim)} Z`;
-  const inner = `M${String(x0 + BOX.wall)} ${String(frontRim)} L${String(back.left)} ${String(backRim + 0.8)} L${String(back.right)} ${String(backRim + 0.8)} L${String(x1 - BOX.wall)} ${String(frontRim)} Z`;
+  const outer = `M${String(x0)} ${String(frontRim)} L${String(back.left - box.wall)} ${String(backRim)} L${String(back.right + box.wall)} ${String(backRim)} L${String(x1)} ${String(frontRim)} Z`;
+  const inner = `M${String(x0 + box.wall)} ${String(frontRim)} L${String(back.left)} ${String(backRim + 0.8)} L${String(back.right)} ${String(backRim + 0.8)} L${String(x1 - box.wall)} ${String(frontRim)} Z`;
 
   const svg = (
     <svg
       className={styles.svg}
-      viewBox={`0 ${String(-BOX.tabHeight - 4)} ${String(BOX.width)} ${String(BOX.height + BOX.tabHeight + 4)}`}
+      viewBox={`${String(view.x)} ${String(view.y)} ${String(view.width)} ${String(view.height)}`}
       width={width}
       aria-hidden="true"
       focusable="false"
     >
       <defs>
         <clipPath id={clipId}>
-          <rect
-            x="0"
-            y={-BOX.tabHeight - 4}
-            width={BOX.width}
-            height={bottom + BOX.tabHeight + 4}
-          />
+          <rect x={view.x} y={view.y} width={view.width} height={bottom - view.y} />
         </clipPath>
       </defs>
       <g clipPath={`url(#${clipId})`}>
@@ -104,7 +121,6 @@ export function MiniCardBox({
           }
           const swatch = tabSwatch(shape.colorId);
           const { tab } = shape;
-          const maxChars = Math.max(1, Math.floor(tab.width / 2.3));
           return (
             <g key={index} data-tab={shape.sectionId}>
               <path
@@ -124,13 +140,13 @@ export function MiniCardBox({
               {labels && (
                 <text
                   x={tab.x + tab.width / 2}
-                  y={tab.y + BOX.tabHeight * 0.72}
+                  y={tab.y + box.tabHeight / 2 + box.labelSize * 0.36}
                   textAnchor="middle"
-                  fontSize={BOX.tabHeight * 0.62}
+                  fontSize={box.labelSize}
                   fill={swatch.ink}
                   className={styles.tabText}
                 >
-                  {shape.label.slice(0, maxChars)}
+                  {tabText(shape, box)}
                 </text>
               )}
             </g>
@@ -148,6 +164,34 @@ export function MiniCardBox({
       </g>
     </svg>
   );
+
+  if (onOpenTab !== undefined) {
+    const names = new Map(sections.map((section) => [section.id, section.label]));
+    return (
+      <div className={styles.picker} role="group" aria-label={label} style={{ width }}>
+        {svg}
+        {tabTargets(layout, box).map((target) => (
+          <button
+            key={target.sectionId}
+            type="button"
+            className={styles.tabButton}
+            data-folder={target.sectionId}
+            style={{
+              left: `${String(target.left)}%`,
+              top: `${String(target.top)}%`,
+              width: `${String(target.width)}%`,
+              height: `${String(target.height)}%`,
+            }}
+            onClick={() => {
+              onOpenTab(target.sectionId);
+            }}
+          >
+            <span className={styles.visuallyHidden}>{names.get(target.sectionId)}</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
 
   return onSelect === undefined ? (
     <span className={styles.box} role="img" aria-label={name}>

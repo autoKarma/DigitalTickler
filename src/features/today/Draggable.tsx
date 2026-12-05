@@ -3,8 +3,17 @@ import type { ReactNode } from 'react';
 import styles from './Today.module.css';
 
 /** A card on the table that can be picked up (held on touch, dragged with a mouse). */
-export function Draggable({ id, children }: { id: string; children: ReactNode }) {
-  const { setNodeRef, listeners, isDragging } = useDraggable({ id });
+export function Draggable({
+  id,
+  children,
+  disabled = false,
+}: {
+  id: string;
+  children: ReactNode;
+  /** Can't be picked up (a repeating card in an opened folder, part 6.4). */
+  disabled?: boolean;
+}) {
+  const { setNodeRef, listeners, isDragging } = useDraggable({ id, disabled });
   return (
     <div
       ref={setNodeRef}

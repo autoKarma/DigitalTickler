@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import type { FileTarget } from '@domain/advance';
+import { MENU_ALWAYS, menuFolders, type FileTarget } from '@domain/advance';
 import { isLocalDate, type Card, type CardKind, type LocalDate, type Tab } from '@domain/model';
 import { addDays } from '@domain/tabs';
 import { TabRail } from '@features/cardEditor/TabRail';
@@ -8,8 +8,6 @@ import { Button } from '@ui/Button/Button';
 import { transitionFor } from '@ui/motion/presets';
 import styles from './Today.module.css';
 
-/** The menu always offers the other six days, Next week and This month (D-083). */
-const ALWAYS = 8;
 /** Height of one folder in the menu, with the gap under it (see `.rail[data-column]`). */
 const FOLDER_HEIGHT = 48;
 
@@ -27,10 +25,37 @@ export interface FolderMenuProps {
   onClose: () => void;
   /** In catch-up: the past day being skipped, e.g. "Fri, Dec 4" (D-087). */
   pastDay?: string | undefined;
+  /**
+   * Scheduling one of a project's subtasks (6.3a, D-121) rather than moving a card: today
+   * is offered too, and a scheduled subtask can go back to its project.
+   */
+  schedule?: SubtaskSchedule | undefined;
+  /**
+   * Moving a card from an opened folder in the card box (part 6.4): it is moved, never
+   * skipped, and can go to today too.
+   */
+  fromBox?: boolean;
+  /** A heading of its own, e.g. "Do “Kitchen remodel” again in…" (part 6.5). */
+  title?: string | undefined;
 }
 
-function menuHeading(card: Card, kind: CardKind, pastDay: string | undefined): string {
-  if (kind === 'idea' || kind === 'project') return `Move “${card.title}” to…`;
+export interface SubtaskSchedule {
+  /** The subtask's line, e.g. "Call plumber". */
+  name: string;
+  /** It is in a folder or on a date now, so it can be sent back to the project. */
+  scheduled: boolean;
+  onBack: () => void;
+}
+
+function menuHeading(
+  card: Card,
+  kind: CardKind,
+  pastDay: string | undefined,
+  schedule: SubtaskSchedule | undefined,
+  fromBox: boolean,
+): string {
+  if (schedule) return `Schedule “${schedule.name}”`;
+  if (fromBox || kind === 'idea' || kind === 'project') return `Move “${card.title}” to…`;
   if (kind === 'daily') {
     return pastDay === undefined
       ? `Skip “${card.title}” for today`
@@ -53,6 +78,9 @@ export function FolderMenu({
   onFile,
   onClose,
   pastDay,
+  schedule,
+  fromBox = false,
+  title,
 }: FolderMenuProps) {
   const reduced = useReducedMotion() ?? false;
   return (
@@ -88,6 +116,9 @@ export function FolderMenu({
               onFile={onFile}
               onClose={onClose}
               pastDay={pastDay}
+              schedule={schedule}
+              fromBox={fromBox}
+              title={title}
             />
           </motion.div>
         </>
@@ -105,23 +136,29 @@ function MenuBody({
   onFile,
   onClose,
   pastDay,
+  schedule,
+  fromBox = false,
+  title,
 }: FolderMenuProps & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const [count, setCount] = useState(tabs.length);
+  const [fits, setFits] = useState(tabs.length);
   const [picking, setPicking] = useState(false);
   const [date, setDate] = useState('');
-  const tomorrow = addDays(today, 1);
+  // A subtask, or a card from the card box, can go to today; a card moved off Today goes to
+  // a later day.
+  const offersToday = schedule !== undefined || fromBox;
+  const earliest = offersToday ? today : addDays(today, 1);
+  const shown = menuFolders(tabs, kind, fits, offersToday ? MENU_ALWAYS + 1 : MENU_ALWAYS);
 
-  // As many folders as fit, but never fewer than the days, Next week and This month.
+  // How many folders fit; `menuFolders` keeps the fixed eight, and pins Someday (D-115).
   useLayoutEffect(() => {
     const element = list.current;
     if (!element) return;
     const measure = () => {
       const room = element.clientHeight;
-      const fits = room > 0 ? Math.floor(room / FOLDER_HEIGHT) : tabs.length;
-      setCount(Math.min(tabs.length, Math.max(ALWAYS, fits)));
+      setFits(room > 0 ? Math.floor(room / FOLDER_HEIGHT) : tabs.length);
     };
     measure();
     window.addEventListener('resize', measure);
@@ -146,7 +183,7 @@ function MenuBody({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (isLocalDate(date) && date > today) onFile({ date });
+    if (isLocalDate(date) && date >= earliest) onFile({ date });
   };
 
   return (
@@ -159,10 +196,10 @@ function MenuBody({
       tabIndex={-1}
     >
       <h2 id={headingId} className={styles.menuTitle}>
-        {menuHeading(card, kind, pastDay)}
+        {title ?? menuHeading(card, kind, pastDay, schedule, fromBox)}
       </h2>
       <p className={styles.menuHint}>
-        {kind === 'daily'
+        {kind === 'daily' && !schedule && !fromBox
           ? pastDay === undefined
             ? 'Drop it on any folder. It’s back tomorrow.'
             : 'Drop it on any folder. It carries on as usual.'
@@ -172,7 +209,7 @@ function MenuBody({
       </p>
       <div ref={list} className={styles.menuList}>
         <TabRail
-          tabs={tabs.slice(0, count)}
+          tabs={shown.folders}
           current={null}
           column
           onFile={(tabId) => {
@@ -180,6 +217,18 @@ function MenuBody({
           }}
         />
       </div>
+      {shown.pinned && (
+        <div className={styles.menuPinned}>
+          <TabRail
+            tabs={[shown.pinned]}
+            current={null}
+            column
+            onFile={(tabId) => {
+              onFile({ tabId });
+            }}
+          />
+        </div>
+      )}
       {mode === 'tap' && (
         <div className={styles.menuFooter}>
           {picking ? (
@@ -188,7 +237,7 @@ function MenuBody({
                 <span>Date</span>
                 <input
                   type="date"
-                  min={tomorrow}
+                  min={earliest}
                   value={date}
                   onChange={(event) => {
                     setDate(event.target.value);
@@ -198,7 +247,7 @@ function MenuBody({
               <Button
                 type="submit"
                 variant="primary"
-                disabled={!isLocalDate(date) || date <= today}
+                disabled={!isLocalDate(date) || date < earliest}
               >
                 File
               </Button>
@@ -213,8 +262,13 @@ function MenuBody({
               Pick a date…
             </Button>
           )}
+          {schedule?.scheduled && (
+            <Button variant="secondary" onClick={schedule.onBack}>
+              Back to the project
+            </Button>
+          )}
           <Button variant="quiet" onClick={onClose}>
-            Keep it for today
+            {offersToday ? 'Cancel' : 'Keep it for today'}
           </Button>
         </div>
       )}

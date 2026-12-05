@@ -182,19 +182,40 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ## Phase 6 — Ideas and projects · `phase-06-ideas-projects`
 
 ### 6.1 Idea cards
-- Yellow, no metrics, free text and checklist, filed to Someday by default (drag to any tab or File).
+- Yellow, no metrics, free text and checklist, filed to Someday by default (drag to any tab or File). Mostly built in Phases 3–4 (D-113); 6.1 pins it down with tests.
+- **Added by the user (D-112):** on Today, the right half of an idea or project card moves it to a folder (no skip), like a one-time card's Skip half; the corner pencil is the only way to edit. The folder menu always offers Someday for ideas and projects, pinned below the list so it never needs scrolling (D-114, D-115).
 - **WL:** 7.7.4.
 
-### 6.2 Project cards and live subtask cards
-- Green; each checklist subtask creates a mini one-time card in real time, titled "[Project]: [subtask]", shown under the project card. Renaming or removing a subtask updates its card. When a subtask card is filed, the tab abbreviation shows beside the subtask.
+### 6.2a Project subtasks behind the scenes
+- Reshaped by the user on 2026-12-04 (D-117): **no mini cards under the project** (this changes WL 7.7.5.4). The green project card's checklist *is* its subtask list. Each subtask line is backed by a one-time card titled "[Project]: [subtask]" that stays with the project and shows up nowhere else until the user schedules it (gives it a tab or a date).
+- Typing, renaming or removing a line creates, renames or removes its card; renaming the project renames them all. Ticking a line marks its card done and unticking re-opens it; finishing or re-opening the card ticks or unticks the line (both ways). Deleting a project deletes its subtask cards (one Undo brings all back); deleting a subtask card removes its line.
+- In the editor, each line of a filed project shows where its card is filed (tab abbreviation) and a button to open the card, where it can be dated like any one-time card (with its own metrics).
+- A scheduled subtask card shows it belongs to a project: a small tag with the project's name (tap to open the project) on Today, and "Part of [Project]" in its editor.
 - **WL:** 7.7.5.4.
 
-### 6.3 Subtask management
-- Tap the subtask area to zoom in (project card shrinks to the top); file each subtask by drag or date. Unfiled subtasks travel with the project. Over N subtasks, show a stack under the green card. File for the project suggests the first subtask's tab.
+### 6.2b Project card face
+- The project card shows its subtasks as a checkbox list, like a routine card: tap a box to tick the subtask, tap its text to open its card. The title's left half completes the whole project; the right half moves it (D-112); the pencil edits. Ticked lines stay, struck through, below the open ones (D-120). The card grows to 1–3 slots like a routine card, then scrolls (D-119). A project can be filed in any folder (Someday by default); it is usually not in a day folder, but may be.
+- **WL:** 7.7.5.4.
+
+### 6.3a Scheduling subtasks from the card on Today
+- Split from 6.3 (D-121). Hold a subtask line on the green card and drop it on a folder, or tap the button at the end of the line (calendar, or the tab's abbreviation once scheduled) to pick a folder or date. Today is offered too. A scheduled subtask can go "Back to the project". Undo for each (D-122).
+- ~~Tap the subtask area to zoom in; over N subtasks, show a stack under the green card~~ (replaced by D-117: there are no mini cards).
+- **WL:** 7.7.5.4.
+
+### 6.3b Scheduling subtasks from the editor
+- Drag a subtask line onto the editor's tab rail, or use the same button at its end, in a filed project and in one still being written (D-121).
+- A new project counts as filed in Someday behind the scenes while it's written, so its subtasks get real cards and can be scheduled. File (or a drop on a tab) then puts the project in Someday or the tab or date picked, and its "filed on" date and other metrics start from then. Discard removes the project and all its subtask cards, with one Undo.
+- ~~File for a project suggests the first scheduled subtask's tab~~ (replaced by D-121).
 - **WL:** 7.7.5.4–5.
 
-### 6.4 Project completion
+### 6.4 Opening folders from the card box
+- Moved here from 7.1 by the user (D-117): tap a divider in the card box to see that folder's cards, so projects and ideas (most often in Someday) can be opened. 7.1 keeps the full card-box visual.
+- As built (D-124, D-125): tapping the top-bar box blows the card box up front and center, taller so every tab is at least 44px, with three tab positions and no card counts. Every folder opens (today's opens Today) and shows Today's card faces, with a remembered Cards / List switch. The left half completes a card from any folder (to today's done pile; a repeating card counts as the occurrence it was filed for). The right half moves a card to another folder with no skip, and holding a card (or a list row) drags it onto the slide-out folder menu, now narrower (D-126, D-127); both off for repeating cards until 7.1.
+- **WL:** 3.
+
+### 6.5 Project completion
 - When the last subtask is completed: confetti and congratulations overlay, then reschedule or archive (Archive tab).
+- As built (D-128, D-129): confetti and "Congratulations!" for about 2s (tap to skip), then Archive or "Do it again…" (closing archives). Do it again picks a folder or date, unticks every subtask and reopens the project there. Completing a project from its left half celebrates too. Undo for both.
 - **WL:** 8.6.
 
 ---
@@ -203,7 +224,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 7.1 Card box view
 - Full card-box visual: dividers in order, card counts and colors accurately stacked per tab; tap a divider to open that tab's cards. The mini box in the top bar shares this rendering.
-- ⏸ **Pending design decision (D-045):** the look of the tab dividers (`TabDivider`, and the tabs in `MiniCardBox`) is provisional. Before building this part, show the user the dividers in real use and ask how to tweak them (2–4 concrete options). Any part that uses dividers earlier (e.g. 3.3 Filing) uses the current design and flags this as still open.
+- ⏸ **Pending design decision (D-045):** the look of the tab dividers (`TabDivider`, and the tabs in `MiniCardBox`) is provisional (6.4 settled three tab positions, full names when they fit, and the tall box for tapping, D-124). Before building this part, show the user the dividers in real use and ask how to tweak them (2–4 concrete options). Any part that uses dividers earlier (e.g. 3.3 Filing) uses the current design and flags this as still open.
 - **Pull a recurring card to an earlier day (added by the user on 2026-12-04, D-102):** open a later tab (e.g. Saturday) and drag a recurring card onto any earlier day tab, Today included (with a tap alternative). On that day:
   - Done: it moves on to its next natural occurrence, and the occurrence it was pulled from counts as done (Saturday's square, not an extra one on the day it was done).
   - Skipped, or left unmarked when the day ends: it goes back to its usual day, with no skip and no blank.
@@ -290,6 +311,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ---
 
 ## Phase 12+ — Future (outline; detail when reached)
+- **Follow-up tasks (added by the user on 2026-12-04, D-116; WISHLIST "Added later" 1):** finishing a one-time task that needs a follow-up (e.g. "called the doctor, left a message") makes a new follow-up card that is easy to create, easy to schedule, and clearly linked to the card it came from. Not scheduled yet; the user may move it earlier. Design questions for then: where it starts (e.g. a "Done, needs a follow-up" choice when completing), how the link shows on both cards, and whether follow-ups chain.
 - Cloud sync and accounts (data already has `ownerId`).
 - Family groups and roles; Delegate tab.
 - Assigning cards: auto-accepted for kids, accept/reject for adults, rejection returns ownership to the originator.

@@ -135,7 +135,8 @@ export type FinishProblemCode =
 
 /**
  * What still stops a card from being finished (WL 7.3, 7.7). Every card needs a title.
- * Recurring cards need a valid recurrence; one-time cards need a tab or a date. Daily,
+ * Recurring cards need a valid recurrence; one-time cards need a tab or a date, except a
+ * project's subtask cards, which travel with the project until scheduled (D-117). Daily,
  * idea and project cards need only the title (ideas default to Someday when filed, and
  * projects suggest their first subtask's tab).
  */
@@ -148,7 +149,12 @@ export function finishProblems(card: Card, kind: CardKind): Problem<FinishProble
       problems.push(problem('invalidRecurrence', 'recurrence'));
     }
   }
-  if (kind === 'oneTime' && card.tabId === null && card.dueDate === null) {
+  if (
+    kind === 'oneTime' &&
+    card.tabId === null &&
+    card.dueDate === null &&
+    card.projectId === null
+  ) {
     problems.push(problem('tabOrDateRequired', 'tabId'));
   }
   return problems;

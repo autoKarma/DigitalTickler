@@ -2,7 +2,12 @@ import { useLayoutEffect, useMemo, useState, type RefObject } from 'react';
 import { routineCapacity } from '@domain/advance';
 import type { RoutineTextSize } from '@domain/model';
 import { card as cardToken } from '@ui/tokens/tokens';
-import { ROUTINE_HEAD_HEIGHT, ROUTINE_LINE_HEIGHT } from './routineCardSize';
+import {
+  PROJECT_LINE_HEIGHT,
+  projectChrome,
+  ROUTINE_HEAD_HEIGHT,
+  ROUTINE_LINE_HEIGHT,
+} from './routineCardSize';
 
 /** A card slot's height before anything is measured, px. */
 const FALLBACK_SLOT_HEIGHT = 120;
@@ -27,6 +32,25 @@ export function useRoutineCapacity(
       lineHeight: ROUTINE_LINE_HEIGHT[textSize],
     });
   }, [cardWidth, textSize]);
+}
+
+/**
+ * How many subtask lines fit on a project card 1, 2 or 3 slots tall (6.2b): it grows like a
+ * routine card (D-119). A project card has no metrics band, so only the title band counts.
+ */
+export function useProjectCapacity(
+  cardWidth: number | undefined,
+): readonly [number, number, number] {
+  return useMemo(() => {
+    const slotHeight =
+      cardWidth === undefined ? FALLBACK_SLOT_HEIGHT : cardWidth / cardToken.aspectRatio;
+    return routineCapacity({
+      slotHeight,
+      gap: SLOT_GAP,
+      chrome: projectChrome(slotHeight),
+      lineHeight: PROJECT_LINE_HEIGHT,
+    });
+  }, [cardWidth]);
 }
 
 /**

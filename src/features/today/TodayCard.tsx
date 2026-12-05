@@ -1,7 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Card, CardKind } from '@domain/model';
-import { CheckIcon, PencilIcon, SkipIcon } from '@ui/icons/icons';
+import { CheckIcon, SkipIcon } from '@ui/icons/icons';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
+import { categorySwatch, swatchVars } from '@ui/theme/theme';
+import { useTheme } from '@ui/theme/useTheme';
 import styles from './Today.module.css';
 
 export interface TodayCardProps {
@@ -10,9 +12,9 @@ export interface TodayCardProps {
   categoryLabel: string;
   /** Left half (WL 8.4). */
   onComplete: () => void;
-  /** Right half: skip; ideas and projects open instead (D-081). */
+  /** Right half: skip; ideas and projects are moved instead, with no skip (D-112). */
   onSkip: () => void;
-  /** The pencil, and the right half of idea and project cards. */
+  /** The pencil in the top-right corner. */
   onEdit: () => void;
   /**
    * A second tap on the Skip half (recurring cards: a one-off date, WL 8.7). When set, a
@@ -24,20 +26,35 @@ export interface TodayCardProps {
    * on Today" for the same card in catch-up (D-084, D-086).
    */
   tag?: string | undefined;
+  /**
+   * A project's subtask card: a small tag in the project's color, naming the project, that
+   * opens it (D-117).
+   */
+  project?: { title: string; categoryId: string; onOpen: () => void } | undefined;
+  /** More on the card face, under the title: e.g. a project's subtasks (6.2b). */
+  body?: ReactNode;
+  /** Fill a slot 2 or 3 cards tall (a project with many subtasks, D-119). */
+  fill?: boolean;
   /** The metrics strip, for the card's bottom fifth (WL 7.5). */
   metrics?: ReactNode;
   disabled?: boolean;
+  /**
+   * In an opened folder of the card box (part 6.4) the right half moves any card, never
+   * skips it; a repeating card can't be moved from there yet, so its right half is off.
+   */
+  inBox?: boolean;
 }
 
 /** Two taps on the Skip half within this long count as a double tap. */
 export const DOUBLE_TAP_MS = 300;
 
-/** Ideas and projects have no metrics, so they can't be skipped. */
-const opensInstead = (kind: CardKind) => kind === 'idea' || kind === 'project';
+/** Ideas and projects have no metrics, so they can't be skipped, only moved (D-112). */
+const movesInstead = (kind: CardKind) => kind === 'idea' || kind === 'project';
 
 /**
  * A card on the Today table: tap the left half to complete it, the right half to skip it
- * (WL 8.4). Faint corner marks show which half is which; a pressed half is tinted. Holding
+ * (WL 8.4); ideas and projects are moved from the right half instead (D-112). The pencil
+ * edits it. Faint corner marks show which half is which; a pressed half is tinted. Holding
  * either half picks the card up, to drag it to a folder (D-083). Double-tapping the Skip
  * half of a recurring card moves just this occurrence to a folder or date (WL 8.7).
  */
@@ -50,10 +67,17 @@ export function TodayCard({
   onEdit,
   onSkipTwice,
   tag,
+  project,
+  body,
+  fill = false,
   metrics,
   disabled = false,
+  inBox = false,
 }: TodayCardProps) {
-  const opens = opensInstead(kind);
+  const theme = useTheme();
+  const noMetrics = movesInstead(kind);
+  const moves = inBox || noMetrics;
+  const noMove = inBox && kind === 'recurring';
   const pending = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -83,7 +107,23 @@ export function TodayCard({
       categoryLabel={categoryLabel}
       title={card.title}
       onEdit={onEdit}
-      metrics={metrics}
+      badge={
+        project && (
+          <button
+            type="button"
+            className={styles.projectTag}
+            style={swatchVars(categorySwatch(theme, project.categoryId))}
+            aria-label={`Open the project “${project.title}”`}
+            disabled={disabled}
+            onClick={project.onOpen}
+          >
+            {project.title}
+          </button>
+        )
+      }
+      metrics={noMetrics ? undefined : metrics}
+      noMetrics={noMetrics}
+      fill={fill}
       overlay={
         <>
           <button
@@ -91,6 +131,7 @@ export function TodayCard({
             className={styles.half}
             data-half="done"
             data-drag-handle
+            data-hints={body ? 'title' : undefined}
             aria-label={`Done: ${card.title}`}
             disabled={disabled}
             onClick={onComplete}
@@ -100,22 +141,20 @@ export function TodayCard({
           <button
             type="button"
             className={styles.half}
-            data-half={opens ? 'open' : 'skip'}
+            data-half={moves ? 'move' : 'skip'}
             data-drag-handle
-            aria-label={`${opens ? 'Open' : 'Skip'}: ${card.title}`}
-            disabled={disabled}
-            onClick={opens ? onEdit : skipTap}
+            data-hints={body ? 'title' : undefined}
+            aria-label={`${moves ? 'Move' : 'Skip'}: ${card.title}`}
+            disabled={disabled || noMove}
+            onClick={moves ? onSkip : skipTap}
           >
-            {opens ? (
-              <PencilIcon size="1.1em" className={styles.hint} />
-            ) : (
-              <SkipIcon size="1.1em" className={styles.hint} />
-            )}
+            {!noMove && <SkipIcon size="1.1em" className={styles.hint} />}
           </button>
         </>
       }
     >
       {tag !== undefined && <p className={styles.tag}>{tag}</p>}
+      {body}
     </IndexCard>
   );
 }

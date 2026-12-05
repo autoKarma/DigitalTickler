@@ -1,12 +1,21 @@
 import { useEffect, useId, useState } from 'react';
-import { cardIdFromHash, goBack, hrefFor } from '@app/router';
-import type { RoutineChoice, RoutineFileResult } from '@domain/advance';
-import { kindOf, type Card, type TabId } from '@domain/model';
+import { cardIdFromHash, goBack, hrefFor, hrefForCard } from '@app/router';
+import {
+  subtaskId,
+  subtaskPlace,
+  type RoutineChoice,
+  type RoutineFileResult,
+  type SubtaskTarget,
+} from '@domain/advance';
+import { kindOf, type Card, type ChecklistItem, type TabId } from '@domain/model';
 import { useAppStore } from '@state/index';
 import { Page } from '@ui/Page/Page';
 import { EditableMetricsStrip } from '@features/metrics/CardMetricsStrip';
 import { MetricsPanel } from '@features/metrics/MetricsPanel';
 import { CardEditor } from './CardEditor';
+import { subtaskScheduledMessage } from '@features/today/subtaskMessages';
+import { SubtaskLineEnd } from './SubtaskLineEnd';
+import { SubtaskMenu } from './SubtaskMenu';
 import styles from './CardEditor.module.css';
 
 /**
@@ -18,17 +27,23 @@ import styles from './CardEditor.module.css';
 export default function EditCardPage() {
   const [id] = useState(() => cardIdFromHash(window.location.hash));
   const stored = useAppStore((s) => s.cards.find((c) => c.id === id));
+  const cards = useAppStore((s) => s.cards);
   const saveEdits = useAppStore((s) => s.saveEdits);
+  const scheduleSubtask = useAppStore((s) => s.scheduleSubtask);
+  const undoScheduleSubtask = useAppStore((s) => s.undoScheduleSubtask);
   const routines = useAppStore((s) => s.routines);
   const deleteCard = useAppStore((s) => s.deleteCard);
   const restoreCard = useAppStore((s) => s.restoreCard);
   const showToast = useAppStore((s) => s.showToast);
+  const dismissToast = useAppStore((s) => s.dismissToast);
   const categories = useAppStore((s) => s.categories);
   const settings = useAppStore((s) => s.settings);
   const today = useAppStore((s) => s.today);
   const newId = useAppStore((s) => s.newId);
   const [card, setCard] = useState<Card | undefined>(stored);
   const [metricsOpen, setMetricsOpen] = useState(false);
+  /** The subtask line whose folder menu is open (6.3b). */
+  const [scheduling, setScheduling] = useState<ChecklistItem | null>(null);
   const metricsPanelId = useId();
 
   // A card still being written belongs on the New card screen.
@@ -71,6 +86,72 @@ export default function EditCardPage() {
     );
   };
 
+  /**
+   * Opens a subtask's card (D-117). The project is saved first, so its edits are kept and
+   * a line just typed gets its card; Back comes here again.
+   */
+  const openSubtask = async (item: ChecklistItem) => {
+    const result = await saveEdits(card);
+    if (!result.ok) {
+      showToast({ message: 'Give the project a title first.' });
+      return;
+    }
+    window.location.assign(hrefForCard(subtaskId(item)));
+  };
+
+  /**
+   * Schedules a subtask (6.3b, D-121). Like Open, the project is saved first, so its edits
+   * are kept and a line just typed gets its card; the editor stays open.
+   */
+  const scheduleLine = async (item: ChecklistItem, target: SubtaskTarget) => {
+    setScheduling(null);
+    const result = await saveEdits(card);
+    if (!result.ok) {
+      showToast({ message: 'Give the project a title first.' });
+      return;
+    }
+    const change = await scheduleSubtask(subtaskId(item), target);
+    if (!change) return;
+    showToast({
+      message: subtaskScheduledMessage(item.text.trim(), target, today, settings),
+      actionLabel: 'Undo',
+      onAction: () => void undoScheduleSubtask(change),
+    });
+  };
+
+  const lineById = (id: string) =>
+    card.details.find((b): b is ChecklistItem => b.type === 'checklist' && b.id === id);
+  const placeOf = (item: ChecklistItem) => {
+    const subtask = cards.find((c) => c.id === subtaskId(item));
+    return subtask ? subtaskPlace(subtask, today, settings) : null;
+  };
+
+  const kind = kindOf(card.categoryId, categories);
+  const subtaskLineEnd =
+    kind === 'project'
+      ? (item: ChecklistItem) => {
+          if (item.text.trim() === '') return null;
+          return (
+            <SubtaskLineEnd
+              lineId={item.id}
+              text={item.text}
+              place={placeOf(item)}
+              onSchedule={
+                item.checked
+                  ? undefined
+                  : () => {
+                      dismissToast();
+                      setScheduling(item);
+                    }
+              }
+              onOpen={() => void openSubtask(item)}
+            />
+          );
+        }
+      : undefined;
+  const project =
+    stored.projectId === null ? undefined : cards.find((c) => c.id === stored.projectId);
+
   const remove = async () => {
     const deleted = await deleteCard(card.id);
     if (!deleted) return;
@@ -84,6 +165,11 @@ export default function EditCardPage() {
 
   return (
     <Page title="Edit card">
+      {project && (
+        <p className={styles.partOf}>
+          Part of <a href={hrefForCard(project.id)}>{project.title}</a>
+        </p>
+      )}
       <CardEditor
         mode="edit"
         card={card}
@@ -97,6 +183,11 @@ export default function EditCardPage() {
         routines={routines}
         onFileInRoutine={saveInRoutine}
         onDelete={() => void remove()}
+        lineEnd={subtaskLineEnd}
+        onDropLine={(lineId, tabId) => {
+          const item = lineById(lineId);
+          if (item) void scheduleLine(item, { tabId });
+        }}
         metrics={
           <EditableMetricsStrip
             card={card}
@@ -122,6 +213,17 @@ export default function EditCardPage() {
             />
           )
         }
+      />
+      <SubtaskMenu
+        line={scheduling}
+        card={(scheduling && cards.find((c) => c.id === subtaskId(scheduling))) ?? card}
+        place={scheduling && placeOf(scheduling)}
+        today={today}
+        settings={settings}
+        onSchedule={(item, target) => void scheduleLine(item, target)}
+        onClose={() => {
+          setScheduling(null);
+        }}
       />
     </Page>
   );

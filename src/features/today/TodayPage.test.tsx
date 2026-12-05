@@ -1,4 +1,11 @@
-import { render, screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+  waitFor,
+  waitForElementToBeRemoved,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StoreToast } from '@app/shell/StoreToast';
@@ -199,10 +206,198 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
     expect(condense.closest('div')?.parentElement).toBe(heading.parentElement?.parentElement);
   });
 
-  it('opens idea and project cards from their right half', async () => {
-    await setup([{ title: 'Kitchen remodel', categoryId: 'project' }]);
+  it.each([
+    ['an idea', 'idea'],
+    ['a project', 'project'],
+  ])('moves %s from its right half, with no skip, instead of opening it', async (_, categoryId) => {
+    const { repos } = await setup([{ title: 'Kitchen remodel', categoryId }]);
     expect(screen.queryByRole('button', { name: /^Skip/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Open: Kitchen remodel' }));
+    expect(screen.queryByRole('button', { name: /^Open/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Kitchen remodel' }));
+    expect(window.location.hash).not.toBe('#/card/c0');
+    const menu = await screen.findByRole('dialog', { name: 'Move “Kitchen remodel” to…' });
+    await userEvent.click(within(menu).getByRole('button', { name: 'File in Someday' }));
+    expect(await screen.findByText('Moved “Kitchen remodel” → Someday')).toBeInTheDocument();
+    await waitFor(async () => {
+      expect((await repos.cards.get('c0'))?.tabId).toBe('someday');
+    });
+    expect(await repos.completions.forCard('c0')).toEqual([]);
+    expect(screen.getByText('Nothing on today’s tab.')).toBeVisible();
+  });
+
+  it('keeps an idea on the table when its folder menu is closed', async () => {
+    await setup([{ title: 'Learn pottery', categoryId: 'idea' }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Learn pottery' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep it for today' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(cardTitles()).toEqual(['Learn pottery']);
+  });
+
+  it('tags a project’s subtask card with the project, and the tag opens it (D-117)', async () => {
+    await setup([
+      { title: 'Kitchen remodel', categoryId: 'project', dueDate: null, tabId: 'someday' },
+      { title: 'Kitchen remodel: Pick tiles', projectId: 'c0' },
+    ]);
+    expect(cardTitles()).toEqual(['Kitchen remodel: Pick tiles']);
+    const tag = screen.getByRole('button', { name: 'Open the project “Kitchen remodel”' });
+    expect(tag).toHaveTextContent('Kitchen remodel');
+    await userEvent.click(tag);
+    expect(window.location.hash).toBe('#/card/c0');
+  });
+
+  describe('a project card lists its subtasks (6.2b, D-117)', () => {
+    const line = (id: string, text: string, subtaskCardId: string, checked = false) => ({
+      id,
+      type: 'checklist' as const,
+      text,
+      checked,
+      subtaskCardId,
+    });
+    const projectSetup = () =>
+      setup([
+        {
+          title: 'Kitchen remodel',
+          categoryId: 'project',
+          details: [
+            line('l1', 'Pick tiles', 'c1'),
+            line('l2', 'Call plumber', 'c2'),
+            line('l3', 'Buy grout', 'c3', true),
+          ],
+        },
+        { title: 'Kitchen remodel: Pick tiles', projectId: 'c0', dueDate: null },
+        { title: 'Kitchen remodel: Call plumber', projectId: 'c0', dueDate: d('2026-12-05') },
+        {
+          title: 'Kitchen remodel: Buy grout',
+          projectId: 'c0',
+          dueDate: null,
+          status: 'done',
+          doneAt: '2026-12-02T10:00:00.000Z',
+        },
+      ]);
+
+    it('shows each subtask with a box, ticked ones struck through, and where it is scheduled', async () => {
+      await projectSetup();
+      const list = screen.getByRole('list', { name: 'Subtasks' });
+      const rows = within(list).getAllByRole('listitem');
+      expect(rows.map((r) => r.textContent)).toEqual([
+        'Pick tiles',
+        'Call plumberSat',
+        'Buy grout',
+      ]);
+      // Each open line ends with its schedule button: the tab once scheduled (6.3a).
+      expect(
+        within(list).getByRole('button', { name: 'Schedule “Call plumber”, in Saturday' }),
+      ).toHaveTextContent('Sat');
+      expect(within(list).getByRole('button', { name: 'Schedule “Pick tiles”' })).toBeVisible();
+      expect(within(list).queryByRole('button', { name: /^Schedule “Buy grout”/ })).toBeNull();
+      expect(within(list).getByRole('checkbox', { name: 'Done: Buy grout' })).toBeChecked();
+      expect(rows[2]).toHaveAttribute('data-done');
+      // The project's own halves are still there.
+      expect(screen.getByRole('button', { name: 'Done: Kitchen remodel' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Move: Kitchen remodel' })).toBeInTheDocument();
+    });
+
+    it('ticks a subtask from its box, and its card is done', async () => {
+      const { repos } = await projectSetup();
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Done: Pick tiles' }));
+      await waitFor(async () => {
+        expect((await repos.cards.get('c1'))?.status).toBe('done');
+      });
+      expect(screen.getByRole('checkbox', { name: 'Done: Pick tiles' })).toBeChecked();
+      // A ticked line moves below the open ones (D-120).
+      const order = () =>
+        within(screen.getByRole('list', { name: 'Subtasks' }))
+          .getAllByRole('checkbox')
+          .map((box) => box.getAttribute('aria-label'));
+      await waitFor(() => {
+        expect(order()).toEqual(['Done: Call plumber', 'Done: Pick tiles', 'Done: Buy grout']);
+      });
+      // Unticking re-opens it, and it moves back up with the open ones.
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Done: Buy grout' }));
+      await waitFor(async () => {
+        expect((await repos.cards.get('c3'))?.status).toBe('active');
+      });
+      await waitFor(() => {
+        expect(order()).toEqual(['Done: Call plumber', 'Done: Buy grout', 'Done: Pick tiles']);
+      });
+      // The project stays on the table.
+      expect(cardTitles()).toContain('Kitchen remodel');
+    });
+
+    it('schedules a subtask from its line’s button, with Undo (6.3a)', async () => {
+      const { repos } = await projectSetup();
+      await userEvent.click(screen.getByRole('button', { name: 'Schedule “Pick tiles”' }));
+      const menu = screen.getByRole('dialog', { name: 'Schedule “Pick tiles”' });
+      // Today is offered too, first; there is nothing to send back yet.
+      expect(within(menu).getAllByRole('button')[0]).toHaveAccessibleName('File in Thursday');
+      expect(within(menu).queryByRole('button', { name: 'Back to the project' })).toBeNull();
+      // The project stays on the table while its subtask is scheduled.
+      expect(cardTitles()).toContain('Kitchen remodel');
+      await userEvent.click(within(menu).getByRole('button', { name: 'File in Sunday' }));
+      await waitFor(async () => {
+        expect((await repos.cards.get('c1'))?.dueDate).toBe('2026-12-06');
+      });
+      expect(await screen.findByText('Scheduled “Pick tiles” → Sunday')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Schedule “Pick tiles”, in Sunday' }),
+      ).toHaveTextContent('Sun');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      await waitFor(async () => {
+        expect((await repos.cards.get('c1'))?.dueDate).toBeNull();
+      });
+      expect(screen.getByRole('button', { name: 'Schedule “Pick tiles”' })).toBeVisible();
+    });
+
+    it('schedules a subtask for today: its card joins the table', async () => {
+      await projectSetup();
+      await userEvent.click(screen.getByRole('button', { name: 'Schedule “Pick tiles”' }));
+      const menu = screen.getByRole('dialog', { name: 'Schedule “Pick tiles”' });
+      await userEvent.click(within(menu).getByRole('button', { name: 'File in Thursday' }));
+      expect(await screen.findByText('Scheduled “Pick tiles” → Today')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(cardTitles()).toContain('Kitchen remodel: Pick tiles');
+      });
+    });
+
+    it('sends a scheduled subtask back to the project', async () => {
+      const { repos } = await projectSetup();
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Schedule “Call plumber”, in Saturday' }),
+      );
+      const menu = screen.getByRole('dialog', { name: 'Schedule “Call plumber”' });
+      await userEvent.click(within(menu).getByRole('button', { name: 'Back to the project' }));
+      await waitFor(async () => {
+        expect((await repos.cards.get('c2'))?.dueDate).toBeNull();
+      });
+      expect(
+        await screen.findByText('“Call plumber” is back with the project'),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Schedule “Call plumber”' })).toBeVisible();
+    });
+
+    it('closes the schedule menu with Cancel, changing nothing', async () => {
+      const { repos } = await projectSetup();
+      await userEvent.click(screen.getByRole('button', { name: 'Schedule “Pick tiles”' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect((await repos.cards.get('c1'))?.dueDate).toBeNull();
+    });
+
+    it('opens a subtask’s card from its text', async () => {
+      await projectSetup();
+      await userEvent.click(screen.getByRole('button', { name: 'Open “Call plumber”' }));
+      expect(window.location.hash).toBe('#/card/c2');
+    });
+  });
+
+  it('edits an idea with the pencil', async () => {
+    await setup([{ title: 'Learn pottery', categoryId: 'idea' }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Learn pottery' }));
     expect(window.location.hash).toBe('#/card/c0');
   });
 
@@ -275,6 +470,25 @@ describe('Finished today: reviewing and putting back finished cards (D-100)', ()
     expect(
       screen.getByRole('button', { name: '2 done: show what’s finished today' }),
     ).toHaveFocus();
+  });
+
+  it('a card completed from the card box shows on the pile, and goes back to its folder (part 6.4)', async () => {
+    const { store, repos } = await setup([
+      { title: 'Learn piano', categoryId: 'idea', dueDate: null, tabId: 'someday' },
+    ]);
+    await act(async () => {
+      await store.getState().completeInBox('c0');
+    });
+    // No gap on the table: it was never on it.
+    expect(screen.queryByRole('list', { name: 'Today’s cards' })).not.toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole('button', { name: '1 done: show what’s finished today' }),
+    );
+    await userEvent.click(
+      within(sheet()).getByRole('button', { name: 'Put “Learn piano” back in Someday' }),
+    );
+    expect(await screen.findByText('Back in Someday: “Learn piano”')).toBeInTheDocument();
+    expect(await repos.cards.get('c0')).toMatchObject({ status: 'active', tabId: 'someday' });
   });
 
   it('says when a section is empty, and closes with Close', async () => {

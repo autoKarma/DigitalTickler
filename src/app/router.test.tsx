@@ -4,11 +4,14 @@ import {
   cardIdFromHash,
   hrefForRoutine,
   routineIdFromHash,
+  folderIdFromHash,
+  hrefForFolder,
   hrefFor,
   hrefForCard,
   navigate,
   ROUTES,
   routeFromHash,
+  useHash,
   useRoute,
 } from './router';
 
@@ -39,6 +42,14 @@ describe('routeFromHash', () => {
     expect(routineIdFromHash(hrefForRoutine('r 1/x'))).toBe('r 1/x');
     expect(routineIdFromHash('#/routine/')).toBeNull();
     expect(routeFromHash('#/routine')).toBe('today');
+  });
+
+  it('routes #/box/<tab> to an opened folder, and #/box to the card box (part 6.4)', () => {
+    expect(routeFromHash(hrefForFolder('someday'))).toBe('folder');
+    expect(folderIdFromHash(hrefForFolder('someday'))).toBe('someday');
+    expect(folderIdFromHash('#/box')).toBeNull();
+    expect(routeFromHash('#/box')).toBe('box');
+    expect(routeFromHash('#/box/')).toBe('box');
   });
 
   it('routes #/card/<id> to the card editor, keeping the id as written', () => {
@@ -75,5 +86,18 @@ describe('useRoute', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(result.current).toBe('settings');
+  });
+});
+
+describe('useHash', () => {
+  it('follows the whole address, also from one card to another', () => {
+    window.location.hash = hrefForCard('a');
+    const { result } = renderHook(() => useHash());
+    expect(result.current).toBe('#/card/a');
+    act(() => {
+      window.location.hash = hrefForCard('b');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(result.current).toBe('#/card/b');
   });
 });

@@ -149,6 +149,12 @@
   overflow-y: auto;
 }
 
+/* No metrics on this card: the notes run to the bottom edge. */
+.toBottom {
+  grid-row: 2 / 4;
+  padding-bottom: 3cqw;
+}
+
 .metrics {
   grid-row: 3;
   display: flex;

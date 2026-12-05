@@ -4,9 +4,10 @@ import TodayPage from '@features/today/TodayPage';
 import { StoreProvider, themeSettings, useAppStore, type AppStore } from '@state/index';
 import { ThemeProvider } from '@ui/theme/ThemeProvider';
 import { createDefaultStore } from './defaultStore';
-import { useRoute, type Route } from './router';
+import { useHash, useRoute, type Route } from './router';
 import { useDayRefresh } from './useDayRefresh';
 import { StoreToast } from './shell/StoreToast';
+import { ProjectCelebration } from '@features/projects/ProjectCelebration';
 import { TopBar } from './shell/TopBar';
 import styles from './App.module.css';
 
@@ -19,6 +20,7 @@ const PAGES: Record<Exclude<Route, 'styleguide'>, ComponentType> = {
   routine: lazy(() => import('@features/routines/RoutinePage')),
   cards: lazy(() => import('@features/cards/CardsPage')),
   box: lazy(() => import('@features/cardBox/CardBoxPage')),
+  folder: lazy(() => import('@features/cardBox/FolderPage')),
   settings: lazy(() => import('@features/settings/SettingsPage')),
   'catch-up': lazy(() => import('@features/catchUp/CatchUpPage')),
 };
@@ -54,6 +56,7 @@ function Themed() {
 
 function Screens() {
   const route = useRoute();
+  const hash = useHash();
   const status = useAppStore((s) => s.status);
   const error = useAppStore((s) => s.error);
   const firstRunDone = useAppStore((s) => s.settings.firstRunDone);
@@ -90,8 +93,11 @@ function Screens() {
     <div className={styles.shell}>
       <TopBar route={route} />
       <Suspense fallback={null}>
-        <Current />
+        <Current
+          key={route === 'card' || route === 'routine' || route === 'folder' ? hash : route}
+        />
       </Suspense>
+      <ProjectCelebration />
       <StoreToast />
     </div>
   );

@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { CardBoxOverlay } from '@features/cardBox/CardBoxOverlay';
 import { boxSections, useAppStore } from '@state/index';
 import { PlusIcon } from '@ui/icons/icons';
 import { MiniCardBox } from '@ui/MiniCardBox/MiniCardBox';
-import { hrefFor, navigate, type PlainRoute, type Route } from '../router';
+import { hrefFor, type PlainRoute, type Route } from '../router';
 import styles from './TopBar.module.css';
 
 const NAV: { route: PlainRoute; label: string }[] = [
@@ -25,6 +26,11 @@ export function TopBar({ route }: { route: Route }) {
     () => boxSections(settings, categories, cards, today),
     [settings, categories, cards, today],
   );
+  /** The card box blown up front and center, to open a folder (part 6.4). */
+  const [boxOpen, setBoxOpen] = useState(false);
+  const closeBox = useCallback(() => {
+    setBoxOpen(false);
+  }, []);
 
   return (
     <header className={styles.bar}>
@@ -33,9 +39,10 @@ export function TopBar({ route }: { route: Route }) {
         sections={sections}
         width={56}
         onSelect={() => {
-          navigate('box');
+          setBoxOpen(true);
         }}
       />
+      <CardBoxOverlay open={boxOpen} onClose={closeBox} />
       <nav aria-label="Main" className={styles.nav}>
         <a
           href={hrefFor('new')}

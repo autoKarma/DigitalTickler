@@ -43,6 +43,43 @@ describe('fileNewCard', () => {
     ).toMatchObject({ ok: true, card: { tabId: 'spring' } });
   });
 
+  it('keeps an idea’s notes and checklist as they are, with no subtask cards (WL 7.7.4.4)', () => {
+    const details = [
+      { id: 'n', type: 'text' as const, text: 'A class on Saturdays?' },
+      {
+        id: 'a',
+        type: 'checklist' as const,
+        text: 'Find a studio',
+        checked: true,
+        subtaskCardId: null,
+      },
+      {
+        id: 'b',
+        type: 'checklist' as const,
+        text: 'Buy clay',
+        checked: false,
+        subtaskCardId: null,
+      },
+    ];
+    const result = fileNewCard(
+      draft({ categoryId: 'idea', title: 'Learn pottery', details }),
+      'idea',
+      today,
+      SETTINGS,
+      ctx,
+    );
+    expect(result).toMatchObject({ ok: true, card: { tabId: 'someday', details } });
+  });
+
+  it('files a custom category that behaves like an idea in Someday too', () => {
+    expect(
+      fileNewCard(draft({ categoryId: 'dreams' }), 'idea', today, SETTINGS, ctx),
+    ).toMatchObject({
+      ok: true,
+      card: { categoryId: 'dreams', tabId: 'someday', status: 'active' },
+    });
+  });
+
   it('needs a tab or a date for one-time cards, and files them there', () => {
     const missing = fileNewCard(draft(), 'oneTime', today, SETTINGS, ctx);
     expect(missing).toMatchObject({ ok: false, problems: [{ code: 'tabOrDateRequired' }] });

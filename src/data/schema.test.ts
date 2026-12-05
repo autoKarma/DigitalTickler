@@ -150,13 +150,31 @@ describe('migrations', () => {
     await v3.settings.put({ ...old, cardsPerView: 6 } as never, SETTINGS_KEY);
     v3.close();
 
-    const v4 = await freshDb({ dexie });
+    const v4 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 4) });
     expect(v4.verno).toBe(4);
     const settings = await v4.settings.get(SETTINGS_KEY);
     expect(settings).toMatchObject({
       schemaVersion: 4,
       routineTextSize: 'medium',
       cardsPerView: 6,
+    });
+  });
+
+  it('v5 shows opened folders as card faces and keeps the other settings', async () => {
+    const dexie = memoryIdb();
+    const v4 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 4) });
+    const old = (await v4.settings.get(SETTINGS_KEY)) as unknown as Record<string, unknown>;
+    delete old.folderView;
+    await v4.settings.put({ ...old, routineTextSize: 'large' } as never, SETTINGS_KEY);
+    v4.close();
+
+    const v5 = await freshDb({ dexie });
+    expect(v5.verno).toBe(5);
+    const settings = await v5.settings.get(SETTINGS_KEY);
+    expect(settings).toMatchObject({
+      schemaVersion: 5,
+      folderView: 'cards',
+      routineTextSize: 'large',
     });
   });
 

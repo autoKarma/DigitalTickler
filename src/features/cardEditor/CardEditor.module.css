@@ -276,3 +276,74 @@
 .missing {
   margin: 0;
 }
+
+/* A project's subtask line: where its card is scheduled, and Open (D-117). */
+.subtaskEnd {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: -0.35em;
+}
+
+.place {
+  padding: 0 0.4em;
+  border: 1px solid var(--swatch-edge);
+  border-radius: var(--radius-pill);
+  font-size: 0.7em;
+  line-height: 1.6;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.scheduleSubtask {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 44px;
+  margin: -6px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.55;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.scheduleSubtask[data-scheduled] {
+  opacity: 1;
+}
+
+.scheduleSubtask[data-dragging] {
+  opacity: 0.3;
+}
+
+.scheduleSubtask:hover,
+.scheduleSubtask:focus-visible {
+  opacity: 1;
+}
+
+.openSubtask {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -6px -10px -6px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.openSubtask:hover,
+.openSubtask:focus-visible {
+  opacity: 1;
+}
+
+.partOf {
+  margin: 0 0 var(--space-2);
+  color: var(--color-ink-muted);
+}

@@ -26,3 +26,43 @@ button.box {
   font-family: var(--font-sans);
   font-weight: 600;
 }
+
+/* The box blown up to open a folder (part 6.4): a button over each tab. */
+.picker {
+  position: relative;
+  max-width: 100%;
+  line-height: 0;
+}
+
+.picker .svg {
+  width: 100%;
+}
+
+.tabButton {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabButton:hover,
+.tabButton:active {
+  background: rgb(0 0 0 / 6%);
+}
+
+.tabButton:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -129,6 +129,25 @@ describe('cards', () => {
     expect(await repos.cards.get(good.id)).toBeUndefined();
   });
 
+  it('saves some cards and deletes others in one go, all or nothing (D-117)', async () => {
+    const project = card({ categoryId: 'project' });
+    const old = card({ projectId: project.id });
+    await repos.cards.saveMany([project, old]);
+    await repos.completions.save(
+      createCompletion({ cardId: old.id, date: d('2026-12-01'), outcome: 'skipped' }, ctx),
+    );
+    const fresh = card({ projectId: project.id });
+    await repos.cards.change([{ ...project, title: 'Renamed' }, fresh], [old.id]);
+    expect((await repos.cards.get(project.id))?.title).toBe('Renamed');
+    expect(await repos.cards.inProject(project.id)).toEqual([fresh]);
+    expect(await repos.completions.forCard(old.id)).toEqual([]);
+
+    await expect(
+      repos.cards.change([card({ categoryId: 'nope' })], [fresh.id]),
+    ).rejects.toMatchObject({ code: 'unknownCategory' });
+    expect(await repos.cards.get(fresh.id)).toEqual(fresh);
+  });
+
   it('deleting a card removes its completions and its links', async () => {
     const daily = card({ categoryId: 'daily' });
     const other = card({ categoryId: 'daily' });

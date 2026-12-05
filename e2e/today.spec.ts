@@ -10,8 +10,12 @@ test.beforeEach(async ({ page }) => {
 
 const TODAY = '2026-12-03';
 
-/** Writes cards with the editor: daily cards, or one-time cards dated today. */
-async function addCards(page: Page, type: 'Daily' | 'One-time' | 'Project', titles: string[]) {
+/** Writes cards with the editor: daily cards, or other cards dated today. */
+async function addCards(
+  page: Page,
+  type: 'Daily' | 'One-time' | 'Project' | 'Idea',
+  titles: string[],
+) {
   await page.getByRole('link', { name: 'New card' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'New card' })).toBeVisible();
   await page.getByRole('radio', { name: type }).click();
@@ -186,14 +190,56 @@ test('with gaps turned off in Settings, completed cards leave no gap', async ({ 
   await expect(page.getByRole('button', { name: 'Condense' })).toHaveCount(0);
 });
 
-test('a project opens from its right half; the pencil edits any card', async ({ page }) => {
+test('an idea moves from its right half, with no skip; the pencil edits it', async ({
+  page,
+}, testInfo) => {
   await start(page);
-  await addCards(page, 'Project', ['Kitchen remodel']);
-  await page.getByRole('button', { name: 'Open: Kitchen remodel' }).click();
+  await addCards(page, 'Idea', ['Learn pottery', 'Plan a garden']);
+  await page.getByRole('button', { name: 'Edit Learn pottery' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Edit card' })).toBeVisible();
   await page.getByRole('link', { name: 'Today' }).click();
-  await page.getByRole('button', { name: 'Edit Kitchen remodel' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit card' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Move: Learn pottery' }).click();
+  const menu = page.getByRole('dialog', { name: 'Move “Learn pottery” to…' });
+  await expect(menu).toBeVisible();
+  await expect(page.getByText('Filed “Plan a garden”')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureScreen(page, testInfo, 'today-idea-move');
+  await menu.getByRole('button', { name: 'File in Someday' }).click();
+  await expect(page.getByText('Moved “Learn pottery” → Someday')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Done: Learn pottery' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Done: Plan a garden' })).toBeVisible();
+});
+
+test('on a short screen, Someday stays in view for an idea without scrolling (D-115)', async ({
+  page,
+}, testInfo) => {
+  await start(page);
+  await addCards(page, 'Idea', ['Learn pottery']);
+  // A phone turned sideways: not even the eight fixed folders fit.
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.getByRole('button', { name: 'Move: Learn pottery' }).click();
+  const menu = page.getByRole('dialog', { name: 'Move “Learn pottery” to…' });
+  const someday = menu.getByRole('button', { name: 'File in Someday' });
+  await expect(someday).toHaveCount(1);
+  await expect(someday).toBeInViewport({ ratio: 1 });
+  await menu.getByRole('button', { name: 'Pick a date…' }).click();
+  await expect(someday).toBeInViewport({ ratio: 1 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await captureScreen(page, testInfo, 'today-idea-move-short');
+  await someday.click();
+  await expect(page.getByText('Moved “Learn pottery” → Someday')).toBeVisible();
+});
+
+test('a project moves from its right half too', async ({ page }) => {
+  await start(page);
+  await addCards(page, 'Project', ['Kitchen remodel']);
+  await page.getByRole('button', { name: 'Move: Kitchen remodel' }).click();
+  await page
+    .getByRole('dialog', { name: 'Move “Kitchen remodel” to…' })
+    .getByRole('button', { name: 'File in Someday' })
+    .click();
+  await expect(page.getByText('Moved “Kitchen remodel” → Someday')).toBeVisible();
 });
 
 test('8 cards fit on one screen; more scroll; nothing scrolls sideways', async ({

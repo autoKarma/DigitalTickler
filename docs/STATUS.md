@@ -3,15 +3,15 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 5 — Daily cards and routines
-- **Branch:** `phase-05-routines` (from `main` after the Phase 4 PR merged)
-- **State:** Phase 5 complete (5.1, 5.2a, 5.2b, 5.3, 5.4). PR #6 to `main` is open, waiting for review and merge by a person.
+- **Phase:** 6 — Ideas and projects
+- **Branch:** `phase-06-ideas-projects` (from `main` after the Phase 5 PR #6 merged)
+- **State:** Phase 6 done (6.1 to 6.5). Phase PR open to `main`, waiting for review.
 
 ## Next up
-**Phase 6, Part 6.1 — Idea cards**, on a new `phase-06-ideas-and-projects` branch from `main`, once the Phase 5 PR is merged (CLAUDE.md §4).
+**Phase 7, Part 7.1 — Card box view**, once a person has merged the Phase 6 PR. Ask the user about the divider look first (D-045).
 
 ## Deferred design decisions (D-045)
-- ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
+- ⏸ **Tab divider look:** partly settled in 6.4 (D-124: three tab positions, full names when they fit, a tall box to tap). Ask the user about colors and shape, with concrete options, before 7.1 (Card box view).
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
@@ -61,10 +61,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 5.4 Routine cards in catch-up — 2026-12-04 (added by the user, D-111)
 
 ### Phase 6 — Ideas and projects
-- [ ] 6.1 Idea cards
-- [ ] 6.2 Project cards and live subtask cards
-- [ ] 6.3 Subtask management
-- [ ] 6.4 Project completion
+- [x] 6.1 Idea cards — 2026-12-04 (D-112–D-115)
+- [x] 6.2a Project subtasks behind the scenes — 2026-12-04 (reshaped and split, D-117, D-118)
+- [x] 6.2b Project card face — 2026-12-04 (D-119, D-120)
+- [x] 6.3a Scheduling subtasks from the card on Today — 2026-12-05 (split, D-121, D-122)
+- [x] 6.3b Scheduling subtasks from the editor — 2026-12-05 (D-121, D-123)
+- [x] 6.4 Opening folders from the card box — 2026-12-05 (moved from 7.1, D-117; D-124 to D-127)
+- [x] 6.5 Project completion — 2026-12-05 (D-128, D-129)
 
 ### Phase 7 — Card box, management and settings
 - [ ] 7.1 Card box view
@@ -94,6 +97,53 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 6.5
+- The user chose (D-128): confetti and "Congratulations!" for about 2s (tap to skip), then a question with only Archive and "Do it again…"; closing it archives. Do it again picks a folder or date, unticks every subtask and reopens the project there. Completing a project from its left half celebrates too.
+- Built (D-129): domain `advance/projectDone.ts` (`isFinished`, `finishesProject`, `archiveProject`, `redoProject`); store `celebration`, `archiveFinished`, `redoFinished`, `undoProjectChange`; `ui/Confetti` (own canvas animation, no dependency); `features/projects/ProjectCelebration`; `FolderMenu.title`.
+- Tests: domain (`projectDone.test.ts`), store (`state/projectDone.test.ts`), confetti pieces, RTL (`ProjectCelebration.test.tsx`), E2E (`e2e/projectDone.spec.ts`; screenshots `project-done-celebration`, `project-done-question`, `project-done-again-menu`).
+- Next: Phase 6 PR review; then Phase 7 (branch `phase-07-card-management` from `main` after the merge).
+
+### 2026-12-05 — Part 6.4
+- The user chose (D-124): tapping the top-bar box blows the card box up front and center, drawn taller so every tab is at least 44px; three tab positions everywhere; no card counts; every folder opens (today's opens Today); card faces with a remembered Cards / List switch; the left half completes a card from any folder (to today's done pile; a repeating card counts as the occurrence it was filed for).
+- Built (D-125): `BoxGeometry`, `tallBox`, `tabTargets`, `tabText` and divider-first squeezing in `ui/MiniCardBox/layout.ts`; `MiniCardBox` `geometry` and `onOpenTab`; `features/cardBox/` `CardBoxOverlay`, `CardBoxPicker`, `FolderPage`; route `#/box/<tab>`; domain `folderCards` and `isTodayFolder`; store `completeInBox`, `moveInBox`, `undoMoveInBox`; `TodayCard.inBox`; `FolderMenu.fromBox`; Finished today names the folder a card goes back to; setting `folderView` (schema v5).
+- Tests: domain (`advance/folders.test.ts`), layout (`MiniCardBox/layout.test.ts`: every tab ≥44px and no overlaps at phone and desktop widths), store (`state/box.test.ts`), RTL (`FolderPage.test.tsx`, `MiniCardBox.test.tsx`, `App.test.tsx`, `TodayPage.test.tsx`), schema v5, E2E (`e2e/cardBox.spec.ts`; screenshots `card-box-open`, `folder-someday`, `folder-list`, and the updated `card-box`).
+- Added at the user's request (D-126): hold a card (or a project's subtask line) in a folder to drag it onto the slide-out folder menu, as on Today; the open folder isn't offered. E2E `a card is dragged from a folder…`, screenshot `folder-drag`. Then (D-127): compact-list rows drag too (screenshot `folder-list-drag`), and the slide-out menu is narrower everywhere.
+- Not done (by design): moving or dragging a repeating card from a folder (7.1 adds pulling to an earlier day, D-102).
+- Next: 6.5, the phase's last part, then the Phase 6 PR.
+
+### 2026-12-05 — Part 6.3b
+- Answered the user's questions on projects in Someday: scheduling a subtask never moves its project. Once 6.4 opens folders, a project in Someday can be opened, fleshed out and its subtasks scheduled from the editor. Showing the green card face (lines, buttons, drag) inside a folder is the recommendation to ask about in 6.4.
+- Built (D-123): `SubtaskLineEnd` (schedule button: calendar or abbreviation; tap opens the menu, hold to drag onto the tab rail; Open on filed projects), `SubtaskMenu`, `CardEditor.onDropLine` and the subtask's mini card while carried; `EditCardPage` saves the project then schedules; `CardEditorPage` uses the store's new `scheduleWhileWriting` (files the project in Someday behind the scenes the first time; File re-files it; Discard takes the subtasks, with Undo); `saveDraft` keeps such a project in Someday; `subtaskScheduledMessage` is shared with Today.
+- Tests: store (`state/subtasks.test.ts`), RTL (`EditCardPage.subtasks.test.tsx`, `CardEditorPage.test.tsx`), E2E (`e2e/projects.spec.ts`: drag a line onto the rail while writing, tap for today, File; screenshots `editor-subtask-drag`, `editor-subtasks-scheduled`).
+- Next: 6.4.
+
+### 2026-12-05 — Part 6.3a
+- The user chose (D-121): drag subtask lines onto folders from the card on Today and from the editor; a button at the end of each line as the tap alternative; "Back to the project" in the menu; subtasks can be scheduled while a new project is written (it counts as filed in Someday behind the scenes, and its metrics start at the final File); Discard takes the subtasks too, with one Undo. 6.3 is split: 6.3a (Today) is done, 6.3b (the editor and new projects) is next.
+- Built (D-122): `scheduleSubtask` and `subtaskMenuTabs` in `@domain/advance/subtasks.ts`; `menuFolders` takes the number always shown; store `scheduleSubtask` / `undoScheduleSubtask`; `ProjectLines` lines are draggable (`SUBTASK_DRAG`), the text is a drag handle, and each open line ends with a schedule button; `FolderMenu` takes `schedule` (heading, today allowed, Back to the project, Cancel).
+- Tests: domain (`subtasks.test.ts`, `today.test.ts`), store (`state/subtasks.test.ts`), RTL (`TodayPage.test.tsx`, `FolderMenu.test.tsx`), E2E (`e2e/projects.spec.ts`: drag and button; screenshots `today-subtask-drag`, `today-subtask-schedule-menu`, `today-subtask-scheduled`). `e2e/drag.ts` gained `carryFrom(page, handle, folder)`.
+- For 6.3b: the editor's line ends (`SubtaskLineEnd`) show the abbreviation and an Open button. Make the abbreviation the same schedule button, and make lines draggable onto the editor's `TabRail`. New projects: drafts currently make *draft* subtask cards (`syncSubtasks`); the D-121 change is to save a new project as active in Someday from its first save, then re-file it on File.
+- Next: 6.3b.
+
+### 2026-12-04 — Part 6.2b
+- The green project card on Today lists its subtasks (`ProjectLines`): the box ticks (store `tickSubtask`), the text opens the subtask's card, and the place abbreviation shows where it's filed. Ticked lines stay, struck through, and move below the open ones (D-120, the user's follow-up). The card grows to 1–3 slots like a routine (`useProjectCapacity`, `projectChrome`), then scrolls with a fade. The title's halves complete or move the project; their hint marks sit at the title row (D-119).
+- `IndexCard` gained `noMetrics` (notes band to the bottom) and `TodayCard` gained `body` and `fill`.
+- Tests: domain (`projectLines`), store (`tickSubtask`), RTL (`TodayPage.test.tsx`, "a project card lists its subtasks"), E2E (`e2e/projects.spec.ts`; screenshot `today-project-card`).
+- Next: 6.3, scheduling a subtask by dragging its line onto a tab (with a tap alternative).
+
+### 2026-12-04 — Part 6.2a
+- The user reshaped projects (D-117): no mini cards; the green card's checklist is the subtask list; each line is backed by a one-time card that travels with the project until scheduled; ticks stay in step both ways; Phase 6 is re-cut (6.2a, 6.2b, 6.3, 6.4 opening folders, moved from 7.1, 6.5 completion). Follow-up tasks logged as a future wish (D-116).
+- Built (D-118): `@domain/advance/subtasks.ts`; `cards.change` in the data layer; the store syncs subtasks on every save/file/edit and lets a project follow its subtask cards (done, renamed, deleted, Undo); editor line ends (abbreviation + Open) and "Part of …"; the project tag on subtask cards on Today and in catch-up; `useHash` keys card pages by address.
+- Tests: domain (`subtasks.test.ts`, 100% lines), data (`cards.change`), store (`state/subtasks.test.ts`), RTL (`EditCardPage.subtasks.test.tsx`, Today tag), E2E (`e2e/projects.spec.ts`; screenshots `project-editor-subtasks`, `today-subtask-card`).
+- Until 6.4, a project can only be reopened if it's on Today, from a scheduled subtask's tag, or via its "Part of" link. The E2E tests file the project for today for that reason.
+- Next: 6.2b, the routine-style project card face (box ticks, text opens the subtask's card).
+
+### 2026-12-04 — Part 6.1
+- Most of 6.1 already existed (D-113). New: on Today, the right half of an idea or project card opens the folder menu to **move** it (no skip, "Moved … → …" toast); the corner pencil is the only way to edit (D-112). `TodayCard` uses `data-half="move"` with the ↷ mark; `TodayPage.skip` opens the menu for one-time, idea and project cards.
+- Tests: domain (`fileNew.test.ts`: idea details kept with no subtask cards; custom idea-like category to Someday), RTL (`TodayPage.test.tsx`: move from the right half for ideas and projects, Keep it for today, pencil), E2E (`e2e/ideas.spec.ts`: the idea journey; `today.spec.ts`: move from the right half, screenshot `today-idea-move`).
+- Seeing Someday's cards waits for 7.1 (user's choice).
+- The folder menu always offers Someday for ideas and projects, pinned between the list and "Pick a date…" so it never needs scrolling (D-114, D-115): `menuFolders` in `@domain/advance` returns `{ folders, pinned }`. E2E covers a 740×360 landscape phone (screenshot `today-idea-move-short`).
+- Branch name follows PLAN.md (`phase-06-ideas-projects`); STATUS said `…-ideas-and-projects` before.
 
 ### 2026-12-04 — Part 5.4 (added to the open Phase 5 PR)
 - **What:** in catch-up, each past day shows its unmarked routine items on **one routine card**, as on Today: tap an item (done) or its skip mark, the title's left half ("Done: all of “Morning” · Fri, Dec 4") or right half ("Skipped the rest …"), each with Undo; hold and drop it on a folder to skip the rest of that day; the pencil; the numbers and the strip. Done items stack under the routine in the day's pile (D-111).

@@ -237,6 +237,35 @@ export function menuTabs(kind: CardKind, today: LocalDate, settings: TabSettings
   return [...dated, ...undated];
 }
 
+/** The menu always offers the other six days, Next week and This month (D-083). */
+export const MENU_ALWAYS = 8;
+
+export interface MenuFolders {
+  /** The folders in the scrolling list, in order. */
+  folders: Tab[];
+  /** A folder pinned below the list, always in view: Someday for ideas and projects. */
+  pinned: Tab | null;
+}
+
+/**
+ * The folders the menu shows, given how many fit in its list (`fits`, from the screen):
+ * never fewer than `MENU_ALWAYS`. Ideas and projects get Someday pinned below the list, so
+ * it is always in view without scrolling (D-115); it is then left out of the list.
+ */
+export function menuFolders(
+  tabs: readonly Tab[],
+  kind: CardKind,
+  fits: number,
+  /** How many folders always show (one more for a subtask, which also offers today). */
+  always = MENU_ALWAYS,
+): MenuFolders {
+  const someday =
+    kind === 'idea' || kind === 'project' ? (tabs.find((t) => t.id === 'someday') ?? null) : null;
+  const listed = someday ? tabs.filter((t) => t !== someday) : tabs;
+  const count = Math.min(listed.length, Math.max(always, fits));
+  return { folders: listed.slice(0, count), pinned: someday };
+}
+
 /**
  * Dragging a card off the Today table onto a folder (D-083). It counts as a skip for
  * today, by type:

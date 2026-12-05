@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import {
   mergeBackward,
   setChecked,
   setText,
   splitBlock,
   type Caret,
+  type ChecklistItem,
   type DetailBlock,
   type DetailsEdit,
   type IdGenerator,
@@ -25,6 +26,8 @@ export interface DetailsEditorProps {
   onChecked: (blocks: DetailBlock[]) => void;
   /** The line the caret is in, for the Checklist button. */
   onCurrentLine: (id: string) => void;
+  /** Shown at the end of a checklist line, e.g. a project subtask's place and Open (D-117). */
+  lineEnd?: ((item: ChecklistItem) => ReactNode) | undefined;
 }
 
 /**
@@ -39,6 +42,7 @@ export function DetailsEditor({
   onEdit,
   onChecked,
   onCurrentLine,
+  lineEnd,
 }: DetailsEditorProps) {
   const fields = useRef(new Map<string, HTMLTextAreaElement>());
 
@@ -107,6 +111,7 @@ export function DetailsEditor({
               onKeyDown(event, block);
             }}
           />
+          {block.type === 'checklist' && lineEnd?.(block)}
         </div>
       ))}
     </div>

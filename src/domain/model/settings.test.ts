@@ -13,6 +13,7 @@ describe('defaultSettings', () => {
       autoCondense: false,
       fontScale: 1,
       routineTextSize: 'medium',
+      folderView: 'cards',
       handwriting: false,
       tabColors: {},
       metrics: {
@@ -28,7 +29,7 @@ describe('defaultSettings', () => {
   });
 
   it('is at schema version 4', () => {
-    expect(SCHEMA_VERSION).toBe(4);
+    expect(SCHEMA_VERSION).toBe(5);
   });
 
   it('returns a fresh object each time', () => {
@@ -103,6 +104,7 @@ describe('settingsProblems', () => {
     expect(codes({ metrics: { ...defaultSettings().metrics, display: 'percent' } })).toEqual([]);
     expect(codes({ routineTextSize: 'large' })).toEqual([]);
     expect(codes({ routineTextSize: 'huge' as never })).toEqual(['invalidRoutineTextSize']);
+    expect(codes({ folderView: 'grid' as never })).toEqual(['invalidFolderView']);
     expect(
       codes({ metrics: { ...defaultSettings().metrics, display: 'fraction' as never } }),
     ).toEqual(['invalidMetricsDisplay']);
