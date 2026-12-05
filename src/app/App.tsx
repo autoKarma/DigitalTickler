@@ -7,6 +7,7 @@ import { createDefaultStore } from './defaultStore';
 import { useHash, useRoute, type Route } from './router';
 import { useDayRefresh } from './useDayRefresh';
 import { StoreToast } from './shell/StoreToast';
+import { ProjectCelebration } from '@features/projects/ProjectCelebration';
 import { TopBar } from './shell/TopBar';
 import styles from './App.module.css';
 
@@ -96,6 +97,7 @@ function Screens() {
           key={route === 'card' || route === 'routine' || route === 'folder' ? hash : route}
         />
       </Suspense>
+      <ProjectCelebration />
       <StoreToast />
     </div>
   );

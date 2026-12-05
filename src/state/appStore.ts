@@ -9,8 +9,11 @@ import {
   CATCH_UP_DAYS,
   catchUpOutcome,
   catchUpMove,
+  archiveProject,
   completeCard,
   condenseTable,
+  finishesProject,
+  redoProject,
   emptyTable,
   fileCard,
   fileNewCard,
@@ -252,6 +255,17 @@ export interface AppState {
   /** Changes some settings and saves them. */
   updateSettings: (changes: Partial<Settings>) => Promise<void>;
   /** The message shown at the bottom of the screen; it outlives the screen that set it. */
+  /**
+   * A project just finished (WL 8.6, part 6.5): confetti and congratulations, then the user
+   * archives it or reschedules it to do it again.
+   */
+  celebration: Celebration | null;
+  /** Archives the finished project; closing the question does this too (D-128). */
+  archiveFinished: () => Promise<ProjectChange | null>;
+  /** Reschedules the finished project to do it again: its subtasks are unticked (D-128). */
+  redoFinished: (target: FileTarget) => Promise<ProjectChange | null>;
+  /** Undo for either: the project and its subtask cards go back as they were. */
+  undoProjectChange: (change: ProjectChange) => Promise<void>;
   toast: ToastMessage | null;
   showToast: (toast: Omit<ToastMessage, 'id'>) => void;
   /** Closes the toast; with an id, only if that toast is still the one showing. */
@@ -262,6 +276,19 @@ export interface AppState {
 export interface LoadedRecords {
   from: LocalDate | null;
   records: CompletionRecord[];
+}
+
+export interface Celebration {
+  projectId: string;
+  title: string;
+}
+
+export interface ProjectChange {
+  /** The cards as they were (the project, and for a reschedule its subtask cards). */
+  before: Card[];
+  after: Card[];
+  /** The table before, when the project was taken off today's done pile. */
+  table?: TodayTable;
 }
 
 export interface ToastMessage {
@@ -352,6 +379,13 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       return next;
     }
 
+    /** A save finished a project (its last line ticked): time to celebrate (WL 8.6). */
+    function celebrateIf(before: Card | undefined, after: Card, kind: CardKind) {
+      if (finishesProject(before, after, kind)) {
+        set({ celebration: { projectId: after.id, title: after.title } });
+      }
+    }
+
     /**
      * Brings a project's subtask cards in step with it (D-117), as `syncSubtasks` says. Any
      * card may have been a project before, so this runs for every card that is saved.
@@ -363,9 +397,11 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
 
     /** Saves a card with its subtask cards in one transaction; returns the card as saved. */
     async function saveWithSubtasks(card: Card, kind: CardKind, today: LocalDate): Promise<Card> {
+      const before = get().cards.find((c) => c.id === card.id);
       const sync = subtaskSync(card, kind, today);
       await (await repositories()).cards.change([sync.project, ...sync.save], sync.remove);
       set({ cards: withCards([sync.project, ...sync.save], sync.remove) });
+      celebrateIf(before, sync.project, kind);
       return sync.project;
     }
 
@@ -378,6 +414,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       if (next === project) return;
       await (await repositories()).cards.save(next);
       set({ cards: upsert(get().cards, next) });
+      celebrateIf(project, next, kindOf(next.categoryId, get().categories) ?? 'oneTime');
     }
 
     /** Runs a filing rule for the card's type and saves the result when it succeeds. */
@@ -405,6 +442,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       const today = toLocalDate(clock.now());
       const result = rule(kind, today, settings);
       if (!result.ok) return result;
+      const previous = get().cards.find((c) => c.id === card.id);
       const sync = subtaskSync(result.card, kind, today);
       const r = await repositories();
       await r.routines.saveCardIn(sync.project, result.move);
@@ -416,6 +454,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         routines: withRoutines(get().routines, result.move.save, result.move.remove),
         today,
       });
+      celebrateIf(previous, sync.project, kind);
       await followProject(sync.project);
       return { ...result, card: sync.project };
     }
@@ -453,6 +492,10 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       await r.meta.setTodayTable(table);
       set({ cards: upsert(get().cards, after), ...loadedRecords(records, removed), table });
       await followProject(after);
+      // Completing a whole project from its title celebrates too (D-128).
+      if (completed && kind === 'project') {
+        set({ celebration: { projectId: after.id, title: after.title } });
+      }
       return { before, after, records, removed, completed };
     }
 
@@ -634,6 +677,44 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
           .then(flushMetrics)
           .catch(() => undefined);
         return metricsFlush;
+      },
+
+      celebration: null,
+
+      async archiveFinished() {
+        const { celebration, cards, settings, today } = get();
+        set({ celebration: null });
+        const before = celebration && cards.find((c) => c.id === celebration.projectId);
+        if (!before) return null;
+        const after = archiveProject(before, today, settings, { clock });
+        await (await repositories()).cards.save(after);
+        set({ cards: upsert(get().cards, after) });
+        return { before: [before], after: [after] };
+      },
+
+      async redoFinished(target) {
+        const { celebration, cards, settings, today, table } = get();
+        set({ celebration: null });
+        const before = celebration && cards.find((c) => c.id === celebration.projectId);
+        if (!before) return null;
+        const subtasks = cards.filter((c) => c.projectId === before.id);
+        const redone = redoProject(before, subtasks, target, today, settings, { clock });
+        const after = [redone.project, ...redone.subtasks];
+        const r = await repositories();
+        await r.cards.saveMany(after);
+        // Off today's done pile (it was completed from its title): it's to do again.
+        const onPile = table.done.includes(before.id);
+        const nextTable = onPile ? tableAfterUndo(table, before.id) : table;
+        if (onPile) await r.meta.setTodayTable(nextTable);
+        set({ cards: withCards(after), table: nextTable });
+        return { before: [before, ...subtasks], after, ...(onPile && { table }) };
+      },
+
+      async undoProjectChange({ before, table }) {
+        const r = await repositories();
+        await r.cards.saveMany(before);
+        if (table) await r.meta.setTodayTable(table);
+        set({ cards: withCards(before), ...(table && { table }) });
       },
 
       toast: null,

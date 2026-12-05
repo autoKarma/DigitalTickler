@@ -35,6 +35,8 @@ export interface FolderMenuProps {
    * skipped, and can go to today too.
    */
   fromBox?: boolean;
+  /** A heading of its own, e.g. "Do “Kitchen remodel” again in…" (part 6.5). */
+  title?: string | undefined;
 }
 
 export interface SubtaskSchedule {
@@ -78,6 +80,7 @@ export function FolderMenu({
   pastDay,
   schedule,
   fromBox = false,
+  title,
 }: FolderMenuProps) {
   const reduced = useReducedMotion() ?? false;
   return (
@@ -115,6 +118,7 @@ export function FolderMenu({
               pastDay={pastDay}
               schedule={schedule}
               fromBox={fromBox}
+              title={title}
             />
           </motion.div>
         </>
@@ -134,6 +138,7 @@ function MenuBody({
   pastDay,
   schedule,
   fromBox = false,
+  title,
 }: FolderMenuProps & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -191,7 +196,7 @@ function MenuBody({
       tabIndex={-1}
     >
       <h2 id={headingId} className={styles.menuTitle}>
-        {menuHeading(card, kind, pastDay, schedule, fromBox)}
+        {title ?? menuHeading(card, kind, pastDay, schedule, fromBox)}
       </h2>
       <p className={styles.menuHint}>
         {kind === 'daily' && !schedule && !fromBox

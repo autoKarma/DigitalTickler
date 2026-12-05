@@ -1,0 +1,75 @@
+/* A finished project (part 6.5): congratulations over everything, then the question. */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(0 0 0 / 40%);
+}
+
+.center {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  pointer-events: none;
+}
+
+.cheer,
+.dialog {
+  pointer-events: auto;
+  max-width: 24rem;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 30%);
+  text-align: center;
+}
+
+.cheer {
+  padding: var(--space-6) var(--space-6);
+  border: 0;
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cheerTitle {
+  margin: 0 0 var(--space-2);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.cheerText {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.dialog {
+  width: 100%;
+  padding: var(--space-6) var(--space-4) var(--space-4);
+}
+
+.dialogTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.dialogText {
+  margin: 0 0 var(--space-4);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: center;
+}
+
+.dialogHint {
+  margin: var(--space-3) 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
