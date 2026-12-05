@@ -9,6 +9,7 @@ import type {
   Routine,
   Settings,
   Zone,
+  Timestamp,
 } from '@domain/model';
 import { MIGRATIONS, upgradeFor, type Migration, type TableName } from './schema';
 
@@ -31,6 +32,8 @@ export interface Meta {
    * again. Not in backups; without it, the whole last week is offered.
    */
   catchUpFrom: LocalDate;
+  /** When the data was last exported (part 7.3c). Not in backups, and kept by an import. */
+  lastExported: Timestamp;
 }
 export type MetaKey = keyof Meta;
 

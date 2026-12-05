@@ -440,3 +440,68 @@ function stripUndefined<T extends object>(record: T): T {
 // Keep the `Backup` type honest: an export must satisfy it without casts.
 export type _ExportIsBackup =
   Awaited<ReturnType<typeof exportBackup>> extends Backup ? true : never;
+
+describe('the backup repository (part 7.3c)', () => {
+  it('reads the time a backup was exported, or null when it has none', () => {
+    const parsed = parseBackup(backupOf(validEmpty()));
+    expect(parsed.ok && parsed.exportedAt).toBe('2026-12-03T12:00:00.000Z');
+    const undated = parseBackup(backupOf(validEmpty(), { exportedAt: 42 }));
+    expect(undated.ok && undated.exportedAt).toBeNull();
+  });
+
+  it('remembers when the data was last exported', async () => {
+    const repos = createRepositories(await freshDb());
+    expect(await repos.meta.lastExported()).toBeNull();
+    await repos.meta.setLastExported('2026-12-03T12:00:00.000Z');
+    expect(await repos.meta.lastExported()).toBe('2026-12-03T12:00:00.000Z');
+  });
+
+  it('replaces the data but keeps when it was last exported', async () => {
+    const target = createRepositories(await freshDb());
+    await target.meta.setLastExported('2026-12-01T08:00:00.000Z');
+    const backup = await exportBackup(await populated(), ctx.clock);
+    const result = await target.backup.replace(backupToJson(backup), ctx);
+    expect(result.ok).toBe(true);
+    expect(await target.cards.list()).toHaveLength(4);
+    expect(await target.meta.lastExported()).toBe('2026-12-01T08:00:00.000Z');
+  });
+
+  it('a refused import changes nothing', async () => {
+    const db = await populated();
+    const repos = createRepositories(db);
+    const before = await snapshot(db);
+    expect(await repos.backup.replace('not json', ctx)).toEqual({
+      ok: false,
+      error: { code: 'invalidJson' },
+    });
+    expect(await snapshot(db)).toEqual(before);
+  });
+
+  it('a snapshot puts everything back, the Today table and catch-up included (Undo)', async () => {
+    const db = await populated();
+    const repos = createRepositories(db);
+    await repos.meta.setCatchUpFrom(d('2026-11-30'));
+    const before = await snapshot(db);
+    const saved = await repos.backup.snapshot(ctx.clock);
+
+    await repos.backup.replace(JSON.stringify(backupOf(validEmpty())), ctx);
+    expect(await repos.cards.list()).toHaveLength(0);
+
+    await repos.backup.restore(saved, ctx);
+    expect(await snapshot(db)).toEqual(before);
+    expect(await repos.meta.catchUpFrom()).toBe('2026-11-30');
+  });
+});
+
+/** The smallest valid backup data: default settings and nothing else. */
+function validEmpty(): Record<string, unknown> {
+  return {
+    settings: defaultSettings(),
+    categories: [],
+    cards: [],
+    completions: [],
+    routines: [],
+    zones: [],
+    meta: { lastOpened: null },
+  };
+}
