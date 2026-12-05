@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StoreToast } from '@app/shell/StoreToast';
@@ -40,7 +40,7 @@ async function newCard({ withRoutine = true } = {}) {
 const rail = () => screen.getByRole('group', { name: 'Routines' });
 
 describe('the routines rail (part 5.1)', () => {
-  it('is offered for daily cards only, in place of the tab rail', async () => {
+  it('is offered for daily cards only; other cards drag to the slide-out folders', async () => {
     await newCard();
     expect(within(rail()).getByRole('button', { name: 'Add to Morning, 2 cards' })).toBeVisible();
     expect(within(rail()).getByRole('button', { name: '+ New routine' })).toBeVisible();
@@ -51,7 +51,21 @@ describe('the routines rail (part 5.1)', () => {
 
     await userEvent.click(screen.getByRole('radio', { name: 'One-time' }));
     expect(screen.queryByRole('group', { name: 'Routines' })).not.toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'File in a tab' })).toBeVisible();
+    expect(screen.getByText('Drag the card to a folder')).toBeVisible();
+  });
+
+  it('carrying a daily card does not slide the folders out (7.4)', async () => {
+    await newCard();
+    fireEvent.mouseDown(screen.getByText('Drag the card to a routine'), {
+      button: 0,
+      clientX: 10,
+      clientY: 10,
+    });
+    fireEvent.mouseMove(document, { clientX: 30, clientY: 30 });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.mouseUp(document, { clientX: 30, clientY: 30 });
+    // dnd-kit stops clicks for 50 ms after a drop.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
   });
 
   it('tapping a routine files the card there and starts a new daily card', async () => {

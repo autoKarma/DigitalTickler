@@ -42,6 +42,11 @@ export interface FolderMenuProps {
    * are offered, with no date to pick.
    */
   pull?: boolean;
+  /**
+   * Filing from the card editor (part 7.4, D-158): today's folder is offered too, as on
+   * the tab rail it replaces.
+   */
+  offersToday?: boolean;
 }
 
 export interface SubtaskSchedule {
@@ -87,6 +92,7 @@ export function FolderMenu({
   fromBox = false,
   title,
   pull = false,
+  offersToday = false,
 }: FolderMenuProps) {
   const reduced = useReducedMotion() ?? false;
   return (
@@ -126,6 +132,7 @@ export function FolderMenu({
               fromBox={fromBox}
               title={title}
               pull={pull}
+              offersToday={offersToday}
             />
           </motion.div>
         </>
@@ -147,6 +154,7 @@ function MenuBody({
   fromBox = false,
   title,
   pull = false,
+  offersToday: alsoToday = false,
 }: FolderMenuProps & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -156,7 +164,7 @@ function MenuBody({
   const [date, setDate] = useState('');
   // A subtask, or a card from the card box, can go to today; a card moved off Today goes to
   // a later day.
-  const offersToday = schedule !== undefined || fromBox;
+  const offersToday = schedule !== undefined || fromBox || alsoToday;
   const earliest = offersToday ? today : addDays(today, 1);
   const shown = menuFolders(tabs, kind, fits, offersToday ? MENU_ALWAYS + 1 : MENU_ALWAYS);
 

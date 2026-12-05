@@ -11,17 +11,28 @@
   max-width: 34rem;
 }
 
-/* Wide screens: the type buttons in a column beside the card, the tab rail at the edge. */
+/*
+ * Wide screens: the type buttons in a column beside the card, and a daily card's routines
+ * at the edge. Other cards have no rail: their folders slide out while dragging (D-158).
+ */
 @media (min-width: 52rem) {
   .editor {
+    grid-template-columns: minmax(0, 34rem) 11rem;
+    grid-template-areas:
+      'card types'
+      'filing types'
+      'bar types';
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    max-width: none;
+  }
+
+  .editor[data-rail] {
     grid-template-columns: minmax(0, 34rem) 11rem 9rem;
     grid-template-areas:
       'card types rail'
       'filing types rail'
       'bar types rail';
-    grid-template-rows: auto auto 1fr;
-    align-items: start;
-    max-width: none;
   }
 }
 

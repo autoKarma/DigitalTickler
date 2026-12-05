@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { createCard } from '@domain/model';
 import { StoreProvider } from '@state/index';
+import { carry } from '../../test/carry';
 import { testCtx } from '../../test/db';
 import { testStore } from '../../test/store';
 import { StoreToast } from '@app/shell/StoreToast';
@@ -137,7 +138,7 @@ describe('CardEditorPage', () => {
     });
   });
 
-  it('tapping a tab files the card there, with Edit in the toast', async () => {
+  it('dropping the card on a slide-out folder files it there, with Edit in the toast', async () => {
     const { store, repos } = await setup();
     await store.getState().load();
     render(
@@ -147,7 +148,8 @@ describe('CardEditorPage', () => {
       </StoreProvider>,
     );
     await userEvent.type(screen.getByRole('textbox', { name: 'Title' }), 'Dentist');
-    await userEvent.click(screen.getByRole('button', { name: 'File in Monday' }));
+    const { drop } = await carry(screen.getByText('Drag the card to a folder'), 'Monday');
+    await drop();
     expect(await screen.findByText('Filed “Dentist”')).toBeInTheDocument();
     const [filed] = await repos.cards.list();
     expect(filed).toMatchObject({ status: 'active', dueDate: '2026-12-07', tabId: null });
@@ -288,10 +290,27 @@ describe('CardEditorPage', () => {
       await waitFor(() => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       });
-      await userEvent.click(screen.getByRole('button', { name: 'File in Spring' }));
+      const { drop } = await carry(screen.getByText('Drag the card to a folder'), 'Spring');
+      await drop();
       expect(await screen.findByText('Filed “Kitchen remodel”')).toBeInTheDocument();
       expect((await repos.cards.get(project?.id ?? ''))?.tabId).toBe('spring');
       expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('');
+    });
+
+    it('a subtask line carried onto a slide-out folder is scheduled there (7.4)', async () => {
+      const { repos } = await writeProject();
+      const { menu, drop } = await carry(
+        screen.getByRole('button', { name: 'Schedule “Call plumber”' }),
+        'Saturday',
+      );
+      expect(menu).toHaveAccessibleName('Schedule “Call plumber”');
+      await drop();
+      expect(await screen.findByText('Scheduled “Call plumber” → Saturday')).toBeInTheDocument();
+      const [project] = (await repos.cards.list()).filter((c) => c.categoryId === 'project');
+      const subtasks = await repos.cards.inProject(project?.id ?? '');
+      expect(subtasks.find((c) => c.title.endsWith('Call plumber'))?.dueDate).toBe('2026-12-05');
+      // The project is still being written.
+      expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Kitchen remodel');
     });
 
     it('needs a title first', async () => {

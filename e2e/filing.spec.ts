@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { carryFrom } from './drag';
 import { finishFirstRun } from './firstRun';
 import { captureScreen } from './screenshot';
 
@@ -14,41 +15,34 @@ async function openEditor(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'New card' })).toBeVisible();
 }
 
-const rail = (page: Page) => page.getByRole('group', { name: 'File in a tab' });
-const railTab = (page: Page, label: string) =>
-  rail(page).getByRole('button', { name: `File in ${label}` });
 const boxButton = (page: Page, cards: number) =>
   page.getByRole('banner').getByRole('button', {
     name:
       cards === 0 ? 'Card box, empty' : `Card box, ${String(cards)} card${cards === 1 ? '' : 's'}`,
   });
 
-/** Picks the card up by its handle and drops it on `target`, moving like a finger would. */
-async function dragCardTo(page: Page, target: Locator) {
-  await target.scrollIntoViewIfNeeded();
-  const handle = page.getByText('Drag the card to a tab');
+/** Picks the card up by its handle and carries it onto a slide-out folder (7.4, D-158). */
+async function dragCardTo(page: Page, folder: string) {
+  const handle = page.getByText('Drag the card to a folder', { exact: true });
   await handle.scrollIntoViewIfNeeded();
-  const from = await handle.boundingBox();
-  const to = await target.boundingBox();
-  if (!from || !to) throw new Error('nothing to drag');
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 - 10, { steps: 4 });
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
-  await expect(target).toHaveAttribute('data-over', 'true');
-  return async () => {
-    await page.mouse.up();
-  };
+  return carryFrom(page, handle, folder);
 }
 
-test('drag a card onto a tab to file it; the pencil edits it later', async ({ page }, testInfo) => {
+test('drag a card onto a slide-out folder to file it; the pencil edits it later', async ({
+  page,
+}, testInfo) => {
   await openEditor(page);
   await page.getByRole('textbox', { name: 'Title' }).fill('Return library books');
-  await expect(page.getByText('Pick a date, or drop the card on a tab.')).toBeVisible();
+  await expect(page.getByText('Pick a date, or drag the card to a folder.')).toBeVisible();
+  // No tab rail: the folders only show while the card is carried (D-158).
+  await expect(page.getByRole('group', { name: 'File in a tab' })).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  const drop = await dragCardTo(page, railTab(page, 'Next week'));
+  const { menu, drop } = await dragCardTo(page, 'Next week');
+  await expect(menu).toHaveAccessibleName('File “Return library books” in…');
   await captureScreen(page, testInfo, 'card-editor-dragging', false);
   await drop();
+  await expect(menu).toBeHidden();
 
   await expect(page.getByText('Filed “Return library books”')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('');
@@ -59,37 +53,42 @@ test('drag a card onto a tab to file it; the pencil edits it later', async ({ pa
   await expect(page.getByRole('heading', { level: 1, name: 'Edit card' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Return library books');
   await expect(page.getByText('Filed in Next week')).toBeVisible();
-  await expect(railTab(page, 'Next week')).toHaveAttribute('aria-current', 'true');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await captureScreen(page, testInfo, 'card-edit');
 
-  // Dropping it on a day tab moves it there, with that day's date.
-  const drop2 = await dragCardTo(page, railTab(page, 'Saturday'));
+  // Dropping it on a day's folder moves it there, with that day's date.
+  const { drop: drop2 } = await dragCardTo(page, 'Saturday');
   await drop2();
   await expect(page.getByText('Saved “Return library books”')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'New card' })).toBeVisible();
 });
 
-test('pick a date and press File, or tap a tab, without dragging', async ({ page }, testInfo) => {
+test('pick a date and press File, or tap a quick date, without dragging', async ({
+  page,
+}, testInfo) => {
   await openEditor(page);
   await page.getByRole('textbox', { name: 'Title' }).fill('Call the dentist');
   await page.getByLabel('Date').fill('2026-12-05');
   await expect(page.getByText(/Dec 5 → files in Saturday/)).toBeVisible();
-  await expect(railTab(page, 'Saturday')).toHaveAttribute('aria-current', 'true');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await captureScreen(page, testInfo, 'card-editor-date');
   await page.getByRole('button', { name: 'File', exact: true }).click();
   await expect(page.getByText('Filed “Call the dentist”')).toBeVisible();
 
-  // A tap on a tab files at once.
+  // A far date reaches a season: an idea for next summer.
   await page.getByRole('textbox', { name: 'Title' }).fill('Plan a party');
   await page.getByRole('radio', { name: 'Idea' }).click();
-  await railTab(page, 'Summer').click();
+  await page.getByLabel('Date').fill('2027-07-04');
+  await expect(page.getByText(/→ files in Summer/)).toBeVisible();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   await expect(page.getByText('Filed “Plan a party”')).toBeVisible();
 
-  // So does the keyboard: Tab to a tab, then Enter.
+  // The keyboard works too: Tab to a quick date, then Enter.
   await page.getByRole('textbox', { name: 'Title' }).fill('Renew passport');
-  await railTab(page, 'Next month').focus();
+  await page
+    .getByRole('group', { name: 'Quick file' })
+    .getByRole('button', { name: 'Next month' })
+    .focus();
   await page.keyboard.press('Enter');
   await expect(page.getByText('Filed “Renew passport”')).toBeVisible();
   await expect(boxButton(page, 3)).toBeVisible();
@@ -99,7 +98,6 @@ test('a recurring card gets a repeat schedule with a Start on date', async ({ pa
   await openEditor(page);
   await page.getByRole('textbox', { name: 'Title' }).fill('Water the plants');
   await page.getByRole('radio', { name: 'Recurring' }).click();
-  await expect(rail(page)).toHaveCount(0);
 
   const repeats = page.getByRole('combobox', { name: 'Repeats' });
   await repeats.selectOption({ label: 'Weekly on Thu' });
@@ -140,7 +138,10 @@ test('Discard throws a half-written card away, with Undo', async ({ page }) => {
 test('Delete removes a filed card, with Undo', async ({ page }) => {
   await openEditor(page);
   await page.getByRole('textbox', { name: 'Title' }).fill('Old errand');
-  await railTab(page, 'Someday').click();
+  await page
+    .getByRole('group', { name: 'Quick file' })
+    .getByRole('button', { name: 'Tomorrow' })
+    .click();
   await page.getByRole('button', { name: 'Edit' }).click();
   await page.getByRole('button', { name: 'Delete card' }).click();
   await expect(page.getByText('Deleted “Old errand”')).toBeVisible();
@@ -149,7 +150,7 @@ test('Delete removes a filed card, with Undo', async ({ page }) => {
   await expect(boxButton(page, 1)).toBeVisible();
 });
 
-test('nothing scrolls sideways with the tab rail on screen', async ({ page }) => {
+test('nothing scrolls sideways in the card editor', async ({ page }) => {
   await openEditor(page);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

@@ -17,14 +17,14 @@ export interface DatePickerProps {
 
 /**
  * The card's date (WL 7.7.3.4): picking one shows which tab File will put the card in.
- * Dropping the card on a tab files it straight away instead (D-078).
+ * Dropping the card on a folder files it straight away instead (D-078, D-158).
  */
 export function DatePicker({ kind, date, tabId, preview, today, onChange }: DatePickerProps) {
   const hint = useId();
   let message: string;
   if (date !== null) message = `${formatShortDate(date)} → files in ${preview?.label ?? ''}`;
   else if (tabId !== null) message = `Filed in ${preview?.label ?? tabId}`;
-  else if (kind === 'oneTime') message = 'Pick a date, or drop the card on a tab.';
+  else if (kind === 'oneTime') message = 'Pick a date, or drag the card to a folder.';
   else message = `Goes in ${preview?.label ?? 'Someday'} unless you pick a date or a tab.`;
 
   return (
