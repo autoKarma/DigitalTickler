@@ -223,8 +223,8 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ## Phase 7 — Card box, management and settings · `phase-07-card-management`
 
 ### 7.1 Card box view
-- Full card-box visual: dividers in order, card counts and colors accurately stacked per tab; tap a divider to open that tab's cards. The mini box in the top bar shares this rendering.
-- ⏸ **Pending design decision (D-045):** the look of the tab dividers (`TabDivider`, and the tabs in `MiniCardBox`) is provisional (6.4 settled three tab positions, full names when they fit, and the tall box for tapping, D-124). Before building this part, show the user the dividers in real use and ask how to tweak them (2–4 concrete options). Any part that uses dividers earlier (e.g. 3.3 Filing) uses the current design and flags this as still open.
+- Full card-box visual: dividers in order and card colors stacked per tab, with no card counts (D-124); tap a divider to open that tab's cards (done in 6.4). The mini box in the top bar shares this rendering.
+- ✅ **Divider look (D-045, settled by D-130):** short tabs with a sliver of each divider below, index-card edges peeking up between dividers, dividers a touch darker toward the back; same in the top-bar box. Tap areas stay ≥44px.
 - **Pull a recurring card to an earlier day (added by the user on 2026-12-04, D-102):** open a later tab (e.g. Saturday) and drag a recurring card onto any earlier day tab, Today included (with a tap alternative). On that day:
   - Done: it moves on to its next natural occurrence, and the occurrence it was pulled from counts as done (Saturday's square, not an extra one on the day it was done).
   - Skipped, or left unmarked when the day ends: it goes back to its usual day, with no skip and no blank.

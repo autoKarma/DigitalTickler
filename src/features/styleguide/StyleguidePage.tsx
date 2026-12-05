@@ -5,6 +5,7 @@ import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { CheckIcon, PencilIcon, PlusIcon, SkipIcon } from '@ui/icons/icons';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
+import { tallBox } from '@ui/MiniCardBox/layout';
 import { MiniCardBox } from '@ui/MiniCardBox/MiniCardBox';
 import { TabDivider } from '@ui/TabDivider/TabDivider';
 import { useTheme } from '@ui/theme/useTheme';
@@ -326,8 +327,18 @@ export default function StyleguidePage() {
             <figcaption>Card box icon</figcaption>
           </figure>
           <figure>
-            <MiniCardBox label="Card box" sections={SAMPLE_BOX} width={340} />
-            <figcaption>Card box, large: front to back, days → future → archive</figcaption>
+            <MiniCardBox
+              label="Card box"
+              sections={SAMPLE_BOX}
+              width={340}
+              geometry={tallBox(SAMPLE_BOX.length, 340, {
+                cardCount: SAMPLE_BOX.reduce((n, s) => n + s.cards.length, 0),
+              })}
+            />
+            <figcaption>
+              Card box, opened: short tabs, a sliver of each divider, card edges between them,
+              darker toward the back (D-130)
+            </figcaption>
           </figure>
         </div>
       </Section>
