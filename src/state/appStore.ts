@@ -12,6 +12,7 @@ import {
   completeCard,
   condenseTable,
   emptyTable,
+  fileCard,
   fileNewCard,
   fileNewCardIn,
   fileNewCardInRoutine,
@@ -209,6 +210,18 @@ export interface AppState {
   restoreCard: (deleted: DeletedCard) => Promise<void>;
   /** Completes a card on the Today table (left half, WL 8.4). */
   completeOnTable: (id: string) => Promise<TableOutcome | null>;
+  /**
+   * Completes a card from an opened folder in the card box (part 6.4): like completing it on
+   * Today, but it goes straight to the done pile, with no gap on the table.
+   */
+  completeInBox: (id: string) => Promise<TableOutcome | null>;
+  /**
+   * Moves a card from an opened folder to another folder or date (part 6.4). Nothing is
+   * recorded: the card wasn't due today, so it isn't a skip.
+   */
+  moveInBox: (id: string, target: FileTarget) => Promise<SubtaskChange | null>;
+  /** Undo for `moveInBox`: the card goes back as it was. */
+  undoMoveInBox: (change: SubtaskChange) => Promise<void>;
   /** Skips a daily or recurring card on the Today table (right half, WL 8.7). */
   skipOnTable: (id: string) => Promise<TableOutcome | null>;
   /**
@@ -412,6 +425,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       id: string,
       completed: boolean,
       action: (card: Card, kind: CardKind, today: LocalDate) => ActionResult,
+      fromBox = false,
     ): Promise<TableOutcome | null> {
       const { cards, categories, settings } = get();
       const before = cards.find((c) => c.id === id);
@@ -434,7 +448,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       // Kept for the Finished today sheet, to put the card back later (D-100).
       const finished = { before, added: records, replaced: removed };
       const table = completed
-        ? tableAfterComplete(get().table, id, !settings.autoCondense, finished)
+        ? tableAfterComplete(get().table, id, !fromBox && !settings.autoCondense, finished)
         : tableAfterSkip(get().table, id, finished);
       await r.meta.setTodayTable(table);
       set({ cards: upsert(get().cards, after), ...loadedRecords(records, removed), table });
@@ -937,6 +951,30 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         return act(id, true, (card, kind, today) =>
           completeCard(card, kind, today, { clock, newId }),
         );
+      },
+
+      completeInBox(id) {
+        return act(
+          id,
+          true,
+          (card, kind, today) => completeCard(card, kind, today, { clock, newId }),
+          true,
+        );
+      },
+
+      async moveInBox(id, target) {
+        const { cards, settings, today } = get();
+        const before = cards.find((c) => c.id === id);
+        if (!before) return null;
+        const after = fileCard(before, target, today, settings, { clock });
+        await (await repositories()).cards.save(after);
+        set({ cards: upsert(get().cards, after) });
+        return { before, after };
+      },
+
+      async undoMoveInBox({ before }) {
+        await (await repositories()).cards.save(before);
+        set({ cards: upsert(get().cards, before) });
       },
 
       skipOnTable(id) {
