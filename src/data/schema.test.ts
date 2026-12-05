@@ -203,6 +203,7 @@ describe('migrations', () => {
       movedFrom: null,
       pulledFrom: null,
       pauses: [],
+      color: null,
     });
   });
 
@@ -246,8 +247,26 @@ describe('migrations', () => {
     await v7.cards.add(oldCard as never);
     v7.close();
 
-    const v8 = await freshDb({ dexie });
+    const v8 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 8) });
     expect(v8.verno).toBe(8);
     expect(await v8.cards.get(card.id)).toMatchObject({ title: 'Stretch', pauses: [] });
+  });
+
+  it('v9 gives existing cards their type’s color and keeps one already set (D-141)', async () => {
+    const dexie = memoryIdb();
+    const v8 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 8) });
+    const card = createCard({ categoryId: 'daily', title: 'Stretch' }, testCtx());
+    const oldCard: Record<string, unknown> = { ...card };
+    delete oldCard.color;
+    await v8.cards.add(oldCard as never);
+    v8.close();
+
+    const v9 = await freshDb({ dexie });
+    expect(v9.verno).toBe(9);
+    expect(await v9.cards.get(card.id)).toMatchObject({ title: 'Stretch', color: null });
+    expect(upgradeFor('cards', 8, MIGRATIONS)({ id: 'c', color: '#ffcc00' })).toEqual({
+      id: 'c',
+      color: '#ffcc00',
+    });
   });
 });

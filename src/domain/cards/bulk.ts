@@ -10,6 +10,9 @@ import { scheduleSubtask } from '../advance/subtasks';
 import type { Card } from '../model/card';
 import { kindOf, type CardKind, type Category, type CategoryId } from '../model/category';
 import { timestamp, type ModelContext } from '../model/ids';
+import { withMetricsOverride } from '../model/metrics';
+import { isHexColor } from '../model/problem';
+import { kindHasMetrics } from '../metrics/cardMetrics';
 import type { LocalDate } from '../model/localDate';
 import type { RecurrenceRule } from '../model/recurrence';
 import type { Routine } from '../model/routine';
@@ -193,3 +196,42 @@ const keep = (card: Card, routines: readonly Routine[]) =>
   card.routineId !== null && routines.some((r) => r.id === card.routineId)
     ? { routineId: card.routineId }
     : null;
+
+/**
+ * Color (part 7.2d, D-141): the card's own paper color, or its type's color again (null).
+ * Null when the card already has that color.
+ */
+export function colorForBulk(
+  card: Card,
+  color: string | null,
+  ctx: Pick<ModelContext, 'clock'>,
+): Card | null {
+  if (color !== null && !isHexColor(color)) throw new RangeError(`Not a color: ${String(color)}`);
+  const next = color?.toLowerCase() ?? null;
+  if (card.color === next) return null;
+  return { ...card, color: next, updatedAt: timestamp(ctx.clock) };
+}
+
+/** Metrics: on or off for these cards, or as in Settings (their own switch taken away). */
+export type MetricsChoice = 'on' | 'off' | 'settings';
+
+/**
+ * Metrics on, off or as in Settings (part 7.2d, D-141). Only the card's own switch changes;
+ * its other metrics overrides stay. `noMetrics`: an idea or project, which has none;
+ * `unchanged`: the card is already set that way.
+ */
+export function metricsForBulk(
+  card: Card,
+  kind: CardKind,
+  choice: MetricsChoice,
+  ctx: Pick<ModelContext, 'clock'>,
+): Card | 'noMetrics' | 'unchanged' {
+  if (!kindHasMetrics(kind)) return 'noMetrics';
+  const enabled = choice === 'settings' ? undefined : choice === 'on';
+  if (card.metrics?.enabled === enabled) return 'unchanged';
+  return {
+    ...card,
+    metrics: withMetricsOverride(card.metrics, 'enabled', enabled),
+    updatedAt: timestamp(ctx.clock),
+  };
+}

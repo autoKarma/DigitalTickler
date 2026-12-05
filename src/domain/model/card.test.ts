@@ -58,6 +58,14 @@ describe('pauses', () => {
   });
 });
 
+describe('color (part 7.2d, D-141)', () => {
+  it('starts as the type’s color; a hex color is fine, anything else is a problem', () => {
+    expect(card().color).toBeNull();
+    expect(cardProblems(card({ color: '#a1b2c3' }))).toEqual([]);
+    expect(cardProblems(card({ color: 'pink' })).map((p) => p.code)).toEqual(['invalidCardColor']);
+  });
+});
+
 describe('createCard', () => {
   it('creates an empty draft with defaults and timestamps from the clock', () => {
     expect(createCard({ categoryId: 'oneTime' }, ctx())).toEqual<Card>({
@@ -72,6 +80,7 @@ describe('createCard', () => {
       zoneId: null,
       projectId: null,
       metrics: null,
+      color: null,
       ownerId: null,
       assigneeId: null,
       status: 'draft',

@@ -126,8 +126,18 @@ const V8: Migration = {
   upgrade: { cards: (card) => ({ pauses: [], ...card }) },
 };
 
+/**
+ * Version 9 (part 7.2d), no index changes. Cards gain `color`, their own paper color
+ * (D-141): none, so they keep their type's color.
+ */
+const V9: Migration = {
+  version: 9,
+  stores: {},
+  upgrade: { cards: (card) => ({ color: null, ...card }) },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6, V7, V8];
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);

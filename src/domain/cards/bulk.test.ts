@@ -10,7 +10,9 @@ import type { RecurrenceRule } from '../model/recurrence';
 import { createRoutine } from '../model/routine';
 import {
   archiveForBulk,
+  colorForBulk,
   hasSchedule,
+  metricsForBulk,
   moveForBulk,
   restoreForBulk,
   retypeForBulk,
@@ -444,5 +446,73 @@ describe('retypeForBulk', () => {
 
   it('an unknown type is refused', () => {
     expect(() => retype(active({ categoryId: 'idea' }), 'nope')).toThrow(RangeError);
+  });
+});
+
+describe('colorForBulk (part 7.2d, D-141)', () => {
+  it('gives the card its own color, or back to its type’s color with null', () => {
+    const card = active({ categoryId: 'idea' });
+    const colored = colorForBulk(card, '#F4B6C2', ctx());
+    expect(colored).toMatchObject({ color: '#f4b6c2', updatedAt: '2026-12-03T12:00:00.000Z' });
+    expect(colored && colorForBulk(colored, null, ctx())?.color).toBeNull();
+  });
+
+  it('null when the card already has that color', () => {
+    expect(colorForBulk(active({ categoryId: 'idea' }), null, ctx())).toBeNull();
+    const card = { ...active({ categoryId: 'idea' }), color: '#f4b6c2' };
+    expect(colorForBulk(card, '#F4B6C2', ctx())).toBeNull();
+  });
+
+  it('refuses a color that isn’t a hex color', () => {
+    expect(() => colorForBulk(active({ categoryId: 'idea' }), 'pink', ctx())).toThrow(RangeError);
+  });
+});
+
+describe('metricsForBulk (part 7.2d, D-141)', () => {
+  const card = (metrics: Card['metrics'] = null) => ({
+    ...active({ categoryId: 'daily' }),
+    metrics,
+  });
+
+  it('On and Off set the card’s own switch; other overrides stay', () => {
+    expect(metricsForBulk(card(), 'daily', 'off', ctx())).toMatchObject({
+      metrics: { enabled: false },
+      updatedAt: '2026-12-03T12:00:00.000Z',
+    });
+    expect(metricsForBulk(card({ display: 'percent' }), 'daily', 'on', ctx())).toMatchObject({
+      metrics: { display: 'percent', enabled: true },
+    });
+  });
+
+  const metricsOf = (result: ReturnType<typeof metricsForBulk>) => {
+    if (typeof result === 'string') throw new Error(`left: ${result}`);
+    return result.metrics;
+  };
+
+  it('As in Settings takes the card’s switch away; nothing left is no override', () => {
+    expect(metricsOf(metricsForBulk(card({ enabled: false }), 'daily', 'settings', ctx()))).toBe(
+      null,
+    );
+    expect(
+      metricsOf(
+        metricsForBulk(card({ enabled: true, display: 'percent' }), 'daily', 'settings', ctx()),
+      ),
+    ).toEqual({ display: 'percent' });
+  });
+
+  it('a one-time card has metrics too', () => {
+    const oneTime = active({ categoryId: 'oneTime' });
+    expect(metricsOf(metricsForBulk(oneTime, 'oneTime', 'off', ctx()))).toEqual({
+      enabled: false,
+    });
+  });
+
+  it('left: an idea or project has no metrics; a card already set that way is unchanged', () => {
+    expect(metricsForBulk(active({ categoryId: 'idea' }), 'idea', 'off', ctx())).toBe('noMetrics');
+    expect(metricsForBulk(active({ categoryId: 'project' }), 'project', 'on', ctx())).toBe(
+      'noMetrics',
+    );
+    expect(metricsForBulk(card({ enabled: false }), 'daily', 'off', ctx())).toBe('unchanged');
+    expect(metricsForBulk(card(), 'daily', 'settings', ctx())).toBe('unchanged');
   });
 });

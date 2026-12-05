@@ -4,7 +4,7 @@ import type { CardKind, CategoryId } from './category';
 import { timestamp, type ModelContext, type Timestamp } from './ids';
 import { isLocalDate, type LocalDate } from './localDate';
 import { metricsOverrideProblems, type MetricsOverride } from './metrics';
-import { hasDuplicates, isFilled, problem, type Problem } from './problem';
+import { hasDuplicates, isFilled, isHexColor, problem, type Problem } from './problem';
 import { recurrenceProblems, type RecurrenceRule } from './recurrence';
 import type { TabId } from './tab';
 
@@ -77,6 +77,11 @@ export interface Card {
   projectId: string | null;
   /** Card-level overrides of the global metrics settings. */
   metrics: MetricsOverride | null;
+  /**
+   * The card's own paper color (part 7.2d, D-141), shown everywhere the card is drawn.
+   * Null = its type's color.
+   */
+  color: string | null;
   /** The day the user last reset this card's metrics (WL 7.5; D-090). Null = never. */
   metricsResetOn: LocalDate | null;
   /** Forward-compatible for family sharing (D-003). Null = the local user. */
@@ -113,6 +118,7 @@ export function createCard(input: CardInput, ctx: ModelContext): Card {
     projectId: null,
     metrics: null,
     metricsResetOn: null,
+    color: null,
     ownerId: null,
     assigneeId: null,
     status: 'draft',
@@ -210,6 +216,7 @@ export type CardProblemCode =
   | 'invalidMovedFrom'
   | 'invalidPulledFrom'
   | 'invalidPauses'
+  | 'invalidCardColor'
   | 'invalidColor'
   | 'invalidResetInterval'
   | 'invalidMetricsDisplay';
@@ -260,6 +267,9 @@ export function cardProblems(card: Card): Problem<CardProblemCode>[] {
   if (!pausesValid(card.pauses)) problems.push(problem('invalidPauses', 'pauses'));
   if (card.metricsResetOn !== null && !isLocalDate(card.metricsResetOn)) {
     problems.push(problem('invalidMetricsResetOn', 'metricsResetOn'));
+  }
+  if (card.color !== null && !isHexColor(card.color)) {
+    problems.push(problem('invalidCardColor', 'color'));
   }
   problems.push(...metricsOverrideProblems(card.metrics));
   return problems;
