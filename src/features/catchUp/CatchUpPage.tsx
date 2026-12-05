@@ -110,7 +110,11 @@ export default function CatchUpPage() {
   const { justDragged, dragEnded } = useDragClickGuard();
   const sensors = useCardSensors();
   const area = useRef<HTMLDivElement>(null);
-  const capacity = useRoutineCapacity(useSlotWidth(area), settings.routineTextSize);
+  const capacity = useRoutineCapacity(
+    useSlotWidth(area),
+    settings.routineTextSize,
+    settings.fontScale,
+  );
 
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
@@ -338,6 +342,7 @@ export default function CatchUpPage() {
                                     items={left.map((e) => e.card)}
                                     categoryId={left[0]?.card.categoryId ?? 'daily'}
                                     textSize={settings.routineTextSize}
+                                    fontScale={settings.fontScale}
                                     overflowing={left.length > capacity[2]}
                                     onCompleteItem={(card) => {
                                       const item = itemOf(card);

@@ -6,7 +6,7 @@ import {
   PROJECT_LINE_HEIGHT,
   projectChrome,
   ROUTINE_HEAD_HEIGHT,
-  ROUTINE_LINE_HEIGHT,
+  routineText,
 } from './routineCardSize';
 
 /** A card slot's height before anything is measured, px. */
@@ -21,6 +21,7 @@ const SLOT_GAP = 12;
 export function useRoutineCapacity(
   cardWidth: number | undefined,
   textSize: RoutineTextSize,
+  fontScale = 1,
 ): readonly [number, number, number] {
   return useMemo(() => {
     const slotHeight =
@@ -29,9 +30,9 @@ export function useRoutineCapacity(
       slotHeight,
       gap: SLOT_GAP,
       chrome: ROUTINE_HEAD_HEIGHT + slotHeight * cardToken.metricsShare + 4,
-      lineHeight: ROUTINE_LINE_HEIGHT[textSize],
+      lineHeight: routineText(textSize, fontScale).line,
     });
-  }, [cardWidth, textSize]);
+  }, [cardWidth, textSize, fontScale]);
 }
 
 /**

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StoreToast } from '@app/shell/StoreToast';
@@ -177,6 +177,24 @@ describe('routine cards on Today (part 5.2a)', () => {
     expect(routineCard()).toHaveAttribute('data-text', 'large');
     // Larger lines: three items need two slots.
     expect(routineCard().closest('li')).toHaveAttribute('data-span', '2');
+  });
+
+  it('follows the card text size when it has no size of its own (D-148)', async () => {
+    await setup(['A', 'B', 'C'], { routineTextSize: 'asCards', fontScale: 1.5 });
+    expect(routineCard()).toHaveAttribute('data-text', 'asCards');
+    expect(routineCard().style.getPropertyValue('--routine-line')).toBe('48px');
+    expect(routineCard().style.getPropertyValue('--routine-font')).toBe('1.4063rem');
+    // Taller lines than medium (two slots for three items): three slots.
+    expect(routineCard().closest('li')).toHaveAttribute('data-span', '3');
+  });
+
+  it('at 100% card text takes the room medium does (D-148)', async () => {
+    await setup(['A', 'B', 'C'], { routineTextSize: 'asCards', fontScale: 1 });
+    expect(routineCard().style.getPropertyValue('--routine-line')).toBe('32px');
+    const asCards = routineCard().closest('li')?.getAttribute('data-span');
+    cleanup();
+    await setup(['A', 'B', 'C'], { routineTextSize: 'medium' });
+    expect(routineCard().closest('li')).toHaveAttribute('data-span', asCards ?? 'none');
   });
 });
 

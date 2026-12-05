@@ -124,7 +124,7 @@ export default function TodayPage() {
       ),
   );
   /** How many item lines fit on a routine card 1, 2 or 3 slots tall (WL 8.2, D-108). */
-  const capacity = useRoutineCapacity(fit?.cardWidth, settings.routineTextSize);
+  const capacity = useRoutineCapacity(fit?.cardWidth, settings.routineTextSize, settings.fontScale);
   const projectCapacity = useProjectCapacity(fit?.cardWidth);
   /** A project card's subtasks, and how many slots its card takes (D-119). */
   const subtasksOf = (card: Card) => {
@@ -412,6 +412,7 @@ export default function TodayPage() {
                               items={items}
                               categoryId={items[0]?.categoryId ?? 'daily'}
                               textSize={settings.routineTextSize}
+                              fontScale={settings.fontScale}
                               overflowing={items.length > capacity[2]}
                               onCompleteItem={complete}
                               onSkipItem={skip}

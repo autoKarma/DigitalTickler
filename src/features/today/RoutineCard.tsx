@@ -1,6 +1,6 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import type { Card, Routine, RoutineTextSize } from '@domain/model';
-import { ROUTINE_HEAD_HEIGHT, ROUTINE_LINE_HEIGHT } from './routineCardSize';
+import { ROUTINE_HEAD_HEIGHT, routineText } from './routineCardSize';
 import { CheckIcon, PencilIcon, SkipIcon } from '@ui/icons/icons';
 import { categorySwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
@@ -19,6 +19,8 @@ export interface RoutineCardProps {
   /** The category the card takes its color from (its items' daily category). */
   categoryId: string;
   textSize: RoutineTextSize;
+  /** The card text size from Settings, which `asCards` follows (D-148). */
+  fontScale?: number;
   /** More items than fit on three slots: the list scrolls (D-108). */
   overflowing?: boolean;
   onCompleteItem: (card: Card) => void;
@@ -47,6 +49,7 @@ export function RoutineCard({
   items,
   categoryId,
   textSize,
+  fontScale = 1,
   overflowing = false,
   onCompleteItem,
   onSkipItem,
@@ -59,9 +62,11 @@ export function RoutineCard({
 }: RoutineCardProps) {
   const theme = useTheme();
   const titleId = useId();
+  const text = routineText(textSize, fontScale);
   const style = {
     ...swatchVars(categorySwatch(theme, categoryId)),
-    '--routine-line': `${String(ROUTINE_LINE_HEIGHT[textSize])}px`,
+    '--routine-line': `${String(text.line)}px`,
+    '--routine-font': `${String(text.font)}rem`,
     '--routine-head': `${String(ROUTINE_HEAD_HEIGHT)}px`,
   } as CSSProperties;
   return (
