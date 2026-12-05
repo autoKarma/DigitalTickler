@@ -77,7 +77,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 7.2b Bulk actions — 2026-12-05 (D-135, D-137; re-cut into 7.2b–d)
 - [x] 7.2c Pausing repeating cards — 2026-12-05 (D-136, D-139, D-140)
 - [x] 7.2d Metrics and colors in bulk — 2026-12-05 (D-141, D-142)
-- [x] 7.3a Page layout and preferences — 2026-12-05 (split from 7.3; D-145, D-146, D-147)
+- [x] 7.3a Page layout and preferences — 2026-12-05 (split from 7.3; D-145–D-148)
 - [ ] 7.3b Colors and categories
 - [ ] 7.3c Backup
 - [ ] 7.4 Slide-out folders in the card editor (added by the user, D-134)
@@ -114,6 +114,8 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - D-145 (Claude): with the Jan–Dec tabs off, a card filed behind a month tab shows behind that month's season (`placeCard` → `shownTab`). The card keeps its month, so it goes back when the tabs are on again.
 - The review day is saved, but nothing uses it until the weekly review (Phase 9). Its hint says so.
 - Tests: domain (`placement.test.ts`), theme, selectors, RTL (`Stepper.test.tsx`, `SettingsPage.test.tsx`), E2E (`e2e/settings.spec.ts`; screenshots `settings`, `settings-text-size`).
+- Follow-up (D-148): routine text size gets **Same as card text** (the new default; schema v10 turns the old default medium into it), which follows the card text slider. When routines keep their own size, moving the slider shows a note with **Use card text size for routines too**. Tests: schema v10, `routineCardSize.test.ts`, RTL (Settings note, routine card), E2E (`settings-routine-note` screenshot).
+- Logged for later (D-149): top, middle and bottom areas on Today (WISHLIST "Added later" 2, PLAN Phase 12+).
 - Next: 7.3b.
 
 ### 2026-12-05 — Part 7.2d
