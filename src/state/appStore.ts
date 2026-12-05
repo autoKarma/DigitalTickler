@@ -21,6 +21,7 @@ import {
   moveToRoutine,
   followSubtask,
   scheduleSubtask,
+  subtaskId,
   syncSubtasks,
   withoutSubtask,
   moveFromToday,
@@ -53,6 +54,7 @@ import {
   toLocalDate,
   touch,
   type Card,
+  type ChecklistItem,
   type CardKind,
   type CategoryId,
   type IdGenerator,
@@ -190,6 +192,17 @@ export interface AppState {
    * the card is not a subtask.
    */
   scheduleSubtask: (cardId: string, target: SubtaskTarget) => Promise<SubtaskChange | null>;
+  /**
+   * Schedules a subtask of a project still being written (6.3b, D-121). The project is
+   * filed first, behind the scenes, as File would (Someday unless it has a tab or a date),
+   * so its subtask cards are real; File later puts it in its place. Fails as File does
+   * (a title is needed). `change` is null when the line has no text.
+   */
+  scheduleWhileWriting: (
+    project: Card,
+    lineId: string,
+    target: SubtaskTarget,
+  ) => Promise<WritingSchedule>;
   /** Undo for `scheduleSubtask`: the card goes back where it was. */
   undoScheduleSubtask: (change: SubtaskChange) => Promise<void>;
   /** Puts a deleted card back, with its completion records (Undo). */
@@ -294,6 +307,9 @@ export interface SubtaskChange {
   before: Card;
   after: Card;
 }
+
+export type WritingSchedule =
+  { ok: true; project: Card; change: SubtaskChange | null } | Extract<FileNewResult, { ok: false }>;
 
 export type AppStore = StoreApi<AppState>;
 
@@ -707,7 +723,15 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
 
       async saveDraft(card) {
         const kind = kindOf(card.categoryId, get().categories) ?? 'oneTime';
-        await saveWithSubtasks(card, kind, toLocalDate(clock.now()));
+        // A project filed behind the scenes (D-121) stays in Someday if its date is cleared.
+        const placed =
+          kind === 'project' &&
+          card.status === 'active' &&
+          card.tabId === null &&
+          card.dueDate === null
+            ? { ...card, tabId: 'someday' }
+            : card;
+        await saveWithSubtasks(placed, kind, toLocalDate(clock.now()));
       },
 
       async fileDraft(card) {
@@ -884,6 +908,24 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         await (await repositories()).cards.save(after);
         set({ cards: upsert(get().cards, after) });
         return { before, after };
+      },
+
+      async scheduleWhileWriting(project, lineId, target) {
+        const { categories, settings } = get();
+        const kind = kindOf(project.categoryId, categories) ?? 'oneTime';
+        const today = toLocalDate(clock.now());
+        let filed = project;
+        if (project.status === 'draft') {
+          const result = fileNewCard(project, kind, today, settings, { clock });
+          if (!result.ok) return result;
+          filed = result.card;
+        }
+        const saved = await saveWithSubtasks(filed, kind, today);
+        const line = saved.details.find(
+          (b): b is ChecklistItem => b.type === 'checklist' && b.id === lineId,
+        );
+        const change = line ? await get().scheduleSubtask(subtaskId(line), target) : null;
+        return { ok: true, project: saved, change };
       },
 
       async undoScheduleSubtask({ before }) {

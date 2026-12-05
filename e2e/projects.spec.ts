@@ -54,7 +54,9 @@ test('a project’s subtasks are one-time cards that wait until scheduled (D-117
 
   // Back on the project: the line shows where its card is.
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Kitchen remodel');
-  await expect(page.getByLabel('In Thursday', { exact: true })).toHaveText('Thu');
+  await expect(page.getByRole('button', { name: 'Schedule “Pick tiles”, in Thursday' })).toHaveText(
+    'Thu',
+  );
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur();
   });
@@ -218,4 +220,82 @@ test('a subtask is scheduled from its line: dragged onto a folder, or by its but
   await expect(
     page.getByRole('button', { name: 'Done: Kitchen remodel: Call plumber' }),
   ).toHaveCount(0);
+});
+
+test('subtasks are scheduled while the project is being written (6.3b, D-121)', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  await finishFirstRun(page);
+  await page.getByRole('link', { name: 'New card' }).click();
+  await page.getByRole('radio', { name: 'Project' }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Kitchen remodel');
+  await page.getByRole('textbox', { name: 'Details' }).click();
+  await page.keyboard.type('[] Pick tiles');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Call plumber');
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  // Hold "Call plumber"'s schedule button and drop it on the Saturday tab beside the card.
+  const handle = page.getByRole('button', { name: 'Schedule “Call plumber”' });
+  const target = page
+    .getByRole('group', { name: 'File in a tab' })
+    .getByRole('button', { name: 'File in Saturday' });
+  await target.scrollIntoViewIfNeeded();
+  await handle.scrollIntoViewIfNeeded();
+  const from = await handle.boundingBox();
+  if (!from) throw new Error('no handle');
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 10, {
+    steps: 4,
+  });
+  const to = await target.boundingBox();
+  if (!to) throw new Error('no tab');
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+  await expect(target).toHaveAttribute('data-over', 'true');
+  await captureScreen(page, testInfo, 'editor-subtask-drag', false);
+  await page.mouse.up();
+  await expect(page.getByText('Scheduled “Call plumber” → Saturday')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Schedule “Call plumber”, in Saturday' }),
+  ).toHaveText('Sat');
+
+  // The tap alternative: "Pick tiles" for today.
+  const pickTiles = page.getByRole('dialog', { name: 'Schedule “Pick tiles”' });
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Schedule “Pick tiles”' }).click();
+    await expect(pickTiles).toBeVisible({ timeout: 300 });
+  }).toPass();
+  await pickTiles.getByRole('button', { name: 'File in Thursday' }).click();
+  await expect(page.getByText('Scheduled “Pick tiles” → Today')).toBeVisible();
+  // Still writing the project, as before.
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Kitchen remodel');
+  await expect(page.getByText('Goes in Someday unless you pick a date or a tab.')).toBeVisible();
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Scheduled “Pick tiles”' })
+    .getByRole('button', { name: 'Dismiss' })
+    .click();
+  await expect(page.getByText(/^Scheduled “/)).toHaveCount(0);
+  await captureScreen(page, testInfo, 'editor-subtasks-scheduled');
+
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.getByText('Filed “Kitchen remodel”')).toBeVisible();
+  await page.getByRole('link', { name: 'Today' }).click();
+  // The project is in Someday; its subtask for today is on the table, tagged.
+  await expect(
+    page.getByRole('button', { name: 'Done: Kitchen remodel: Pick tiles' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Done: Kitchen remodel', exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open the project “Kitchen remodel”' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Schedule “Call plumber”, in Saturday' }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Date')).toHaveValue('');
 });

@@ -20,7 +20,7 @@ import {
   type TableEntry,
 } from '@domain/advance';
 import { kindOf, type Card, type CardKind, type Routine } from '@domain/model';
-import { findTab, tabLayout } from '@domain/tabs';
+import { findTab } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
@@ -43,6 +43,7 @@ import { TodayCard } from './TodayCard';
 import { useTableFit } from './useTableFit';
 import { projectTag } from './projectTag';
 import { ProjectLines, SUBTASK_DRAG } from './ProjectLines';
+import { subtaskScheduledMessage } from './subtaskMessages';
 import styles from './Today.module.css';
 
 const edit = (card: Card) => {
@@ -232,25 +233,14 @@ export default function TodayPage() {
     try {
       const change = await scheduleSubtask(card.id, target);
       if (!change) return;
-      const name = row.line.text.trim();
       showToast({
-        message:
-          target === 'project'
-            ? `“${name}” is back with the project`
-            : `Scheduled “${name}” → ${placeName(target)}`,
+        message: subtaskScheduledMessage(row.line.text.trim(), target, today, settings),
         actionLabel: 'Undo',
         onAction: () => void undoScheduleSubtask(change),
       });
     } finally {
       busy.current.delete(card.id);
     }
-  };
-
-  /** "Today", a date, or a folder's name, for a toast. */
-  const placeName = (target: FileTarget) => {
-    if ('date' in target) return target.date === today ? 'Today' : formatShortDate(target.date);
-    if (target.tabId === tabLayout(today, settings).tabFor(today)) return 'Today';
-    return findTab(target.tabId, settings)?.label ?? target.tabId;
   };
 
   const move = (card: Card, kind: CardKind, target: FileTarget) => {

@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hrefForCard } from '@app/router';
-import type { Card, TabId } from '@domain/model';
-import type { FileNewResult, RoutineChoice, RoutineFileResult } from '@domain/advance';
+import { kindOf, type Card, type ChecklistItem, type TabId } from '@domain/model';
+import {
+  subtaskId,
+  subtaskPlace,
+  type FileNewResult,
+  type RoutineChoice,
+  type RoutineFileResult,
+  type SubtaskTarget,
+} from '@domain/advance';
+import { subtaskScheduledMessage } from '@features/today/subtaskMessages';
 import { latestDraft, useAppStore } from '@state/index';
 import { Page } from '@ui/Page/Page';
 import { CardEditor } from './CardEditor';
+import { SubtaskLineEnd } from './SubtaskLineEnd';
+import { SubtaskMenu } from './SubtaskMenu';
 
 const SAVE_DELAY_MS = 400;
 
@@ -25,11 +35,16 @@ export default function CardEditorPage() {
   const deleteCard = useAppStore((s) => s.deleteCard);
   const restoreCard = useAppStore((s) => s.restoreCard);
   const showToast = useAppStore((s) => s.showToast);
+  const dismissToast = useAppStore((s) => s.dismissToast);
   const categories = useAppStore((s) => s.categories);
   const settings = useAppStore((s) => s.settings);
   const today = useAppStore((s) => s.today);
   const cards = useAppStore((s) => s.cards);
   const newId = useAppStore((s) => s.newId);
+  const scheduleWhileWriting = useAppStore((s) => s.scheduleWhileWriting);
+  const undoScheduleSubtask = useAppStore((s) => s.undoScheduleSubtask);
+  /** The subtask line whose folder menu is open (6.3b). */
+  const [scheduling, setScheduling] = useState<ChecklistItem | null>(null);
   const [card, setCard] = useState<Card>(() => latestDraft(cards) ?? newDraft());
 
   // Debounced draft saving; whatever is pending is saved when leaving the screen.
@@ -106,6 +121,59 @@ export default function CardEditorPage() {
     });
   };
 
+  /**
+   * Schedules a subtask of the project being written (6.3b, D-121). The first time, the
+   * project is filed behind the scenes (in Someday, unless it has a tab or a date), so its
+   * subtask cards are real. The editor stays on it: File then puts it in its place, and
+   * Discard throws it away with all its subtasks.
+   */
+  const scheduleLine = async (item: ChecklistItem, target: SubtaskTarget) => {
+    setScheduling(null);
+    cancelSave();
+    // A save already on its way must land first, or it could undo the filing.
+    await saving.current.catch(() => undefined);
+    const result = await scheduleWhileWriting(card, item.id, target);
+    if (!result.ok) {
+      showToast({ message: 'Give the project a title first.' });
+      return;
+    }
+    // Filed behind the scenes: the editor keeps the user's own tab and date (Someday shows
+    // as where File will put it, as before); saves keep the project in Someday.
+    const { status, filedOn } = result.project;
+    setCard((current) => ({ ...current, status, filedOn }));
+    const { change } = result;
+    if (!change) return;
+    showToast({
+      message: subtaskScheduledMessage(item.text.trim(), target, today, settings),
+      actionLabel: 'Undo',
+      onAction: () => void undoScheduleSubtask(change),
+    });
+  };
+
+  const lineById = (id: string) =>
+    card.details.find((b): b is ChecklistItem => b.type === 'checklist' && b.id === id);
+  const placeOf = (item: ChecklistItem) => {
+    const subtask = cards.find((c) => c.id === subtaskId(item));
+    return subtask ? subtaskPlace(subtask, today, settings) : null;
+  };
+  // No Open buttons here: the project isn't filed yet as far as the user is concerned, and
+  // coming back would start a new card.
+  const subtaskLineEnd =
+    kindOf(card.categoryId, categories) === 'project'
+      ? (item: ChecklistItem) =>
+          item.text.trim() === '' || item.checked ? null : (
+            <SubtaskLineEnd
+              lineId={item.id}
+              text={item.text}
+              place={placeOf(item)}
+              onSchedule={() => {
+                dismissToast();
+                setScheduling(item);
+              }}
+            />
+          )
+      : undefined;
+
   return (
     <Page title="New card">
       <CardEditor
@@ -121,6 +189,22 @@ export default function CardEditorPage() {
         routines={routines}
         onFileInRoutine={fileInRoutine}
         onDelete={() => void discard()}
+        lineEnd={subtaskLineEnd}
+        onDropLine={(lineId, tabId) => {
+          const item = lineById(lineId);
+          if (item) void scheduleLine(item, { tabId });
+        }}
+      />
+      <SubtaskMenu
+        line={scheduling}
+        card={card}
+        place={scheduling && placeOf(scheduling)}
+        today={today}
+        settings={settings}
+        onSchedule={(item, target) => void scheduleLine(item, target)}
+        onClose={() => {
+          setScheduling(null);
+        }}
       />
     </Page>
   );

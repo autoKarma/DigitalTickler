@@ -192,3 +192,81 @@ describe('scheduling a subtask (6.3a)', () => {
     expect((await repos.cards.get(draft.id))?.tabId).toBe('someday');
   });
 });
+
+describe('scheduling a subtask while the project is being written (6.3b, D-121)', () => {
+  it('files the project in Someday behind the scenes, then schedules the subtask', async () => {
+    const { store, repos, draft } = await setup();
+    await store.getState().saveDraft(draft);
+    const plumber = must(lines(draft)[1]);
+
+    const result = await store.getState().scheduleWhileWriting(draft, plumber.id, { tabId: 'sat' });
+    if (!result.ok) throw new Error('not scheduled');
+    expect(result.project).toMatchObject({ status: 'active', tabId: 'someday' });
+    expect(result.change?.after).toMatchObject({ dueDate: '2026-12-05', status: 'active' });
+    expect(await repos.cards.get(draft.id)).toMatchObject({ status: 'active', tabId: 'someday' });
+    const subtasks = await repos.cards.inProject(draft.id);
+    expect(subtasks.map((c) => [c.title, c.status, c.dueDate])).toEqual([
+      ['Kitchen remodel: Pick tiles', 'active', null],
+      ['Kitchen remodel: Call plumber', 'active', '2026-12-05'],
+    ]);
+  });
+
+  it('needs a title first, and changes nothing without one', async () => {
+    const { store, repos, draft } = await setup();
+    const untitled = { ...draft, title: '  ' };
+    await store.getState().saveDraft(untitled);
+    const result = await store
+      .getState()
+      .scheduleWhileWriting(untitled, must(lines(draft)[0]).id, { tabId: 'sat' });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.problems.map((p) => p.code)).toContain('titleRequired');
+    expect((await repos.cards.get(draft.id))?.status).toBe('draft');
+  });
+
+  it('keeps the project where it is once filed; File then puts it in its place', async () => {
+    const { store, repos, ctx, draft } = await setup();
+    const first = await store
+      .getState()
+      .scheduleWhileWriting(draft, must(lines(draft)[0]).id, { tabId: 'sat' });
+    if (!first.ok) throw new Error('not scheduled');
+    // A second line, typed afterwards, scheduled for today.
+    const more = {
+      ...first.project,
+      details: [...first.project.details, checklistItem('Buy grout', ctx)],
+    };
+    const second = await store
+      .getState()
+      .scheduleWhileWriting(more, must(lines(more)[2]).id, { tabId: 'thu' });
+    if (!second.ok) throw new Error('not scheduled');
+    expect(second.change?.after.dueDate).toBe('2026-12-03');
+
+    // An autosave that cleared the date keeps the project in Someday.
+    await store.getState().saveDraft({ ...second.project, tabId: null, dueDate: null });
+    expect((await repos.cards.get(draft.id))?.tabId).toBe('someday');
+
+    const filed = await store.getState().fileDraftIn(second.project, 'spring');
+    expect(filed.ok).toBe(true);
+    expect(await repos.cards.get(draft.id)).toMatchObject({ tabId: 'spring', status: 'active' });
+    expect((await repos.cards.inProject(draft.id)).map((c) => c.dueDate)).toEqual([
+      '2026-12-05',
+      null,
+      '2026-12-03',
+    ]);
+  });
+
+  it('discards the project with all its subtask cards, and Undo brings them back', async () => {
+    const { store, repos, draft } = await setup();
+    const result = await store
+      .getState()
+      .scheduleWhileWriting(draft, must(lines(draft)[0]).id, { tabId: 'sat' });
+    if (!result.ok) throw new Error('not scheduled');
+    const deleted = must(await store.getState().deleteCard(draft.id));
+    expect(await repos.cards.inProject(draft.id)).toEqual([]);
+    expect(store.getState().cards).toEqual([]);
+    await store.getState().restoreCard(deleted);
+    expect((await repos.cards.inProject(draft.id)).map((c) => c.dueDate)).toEqual([
+      '2026-12-05',
+      null,
+    ]);
+  });
+});

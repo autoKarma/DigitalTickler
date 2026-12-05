@@ -242,4 +242,89 @@ describe('CardEditorPage', () => {
       expect(screen.queryByRole('button', { name: 'Repeats' })).not.toBeInTheDocument();
     });
   });
+
+  describe('scheduling a subtask while writing a project (6.3b, D-121)', () => {
+    async function writeProject(title = 'Kitchen remodel') {
+      const { store, repos } = await setup();
+      await store.getState().load();
+      render(
+        <StoreProvider store={store}>
+          <CardEditorPage />
+          <StoreToast />
+        </StoreProvider>,
+      );
+      await userEvent.click(screen.getByRole('radio', { name: 'Project' }));
+      if (title) await userEvent.type(screen.getByRole('textbox', { name: 'Title' }), title);
+      await userEvent.click(screen.getByRole('textbox', { name: 'Details' }));
+      await userEvent.keyboard('[[] Pick tiles{Enter}Call plumber');
+      return { store, repos };
+    }
+
+    it('files the project in Someday behind the scenes and schedules the subtask', async () => {
+      const { repos } = await writeProject();
+      // No Open buttons while the project is being written.
+      expect(screen.queryByRole('button', { name: /^Open “/ })).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Schedule “Call plumber”' }));
+      const menu = screen.getByRole('dialog', { name: 'Schedule “Call plumber”' });
+      await userEvent.click(within(menu).getByRole('button', { name: 'File in Saturday' }));
+      expect(await screen.findByText('Scheduled “Call plumber” → Saturday')).toBeInTheDocument();
+      const [project] = (await repos.cards.list()).filter((c) => c.categoryId === 'project');
+      expect(project).toMatchObject({ status: 'active', tabId: 'someday' });
+      const subtasks = await repos.cards.inProject(project?.id ?? '');
+      expect(subtasks.map((c) => [c.title, c.dueDate])).toEqual([
+        ['Kitchen remodel: Pick tiles', null],
+        ['Kitchen remodel: Call plumber', '2026-12-05'],
+      ]);
+      // Still writing it: the title is kept, the line shows Saturday, File is there.
+      expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Kitchen remodel');
+      expect(
+        screen.getByRole('button', { name: 'Schedule “Call plumber”, in Saturday' }),
+      ).toHaveTextContent('Sat');
+
+      // File then puts it in its place, and a new card starts.
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'File in Spring' }));
+      expect(await screen.findByText('Filed “Kitchen remodel”')).toBeInTheDocument();
+      expect((await repos.cards.get(project?.id ?? ''))?.tabId).toBe('spring');
+      expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('');
+    });
+
+    it('needs a title first', async () => {
+      const { repos } = await writeProject('');
+      await userEvent.click(screen.getByRole('button', { name: 'Schedule “Pick tiles”' }));
+      await userEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: 'File in Saturday' }),
+      );
+      expect(await screen.findByText('Give the project a title first.')).toBeInTheDocument();
+      expect((await repos.cards.list()).every((c) => c.status === 'draft')).toBe(true);
+    });
+
+    it('Discard throws away the project and its subtasks; Undo brings them back', async () => {
+      const { repos } = await writeProject();
+      await userEvent.click(screen.getByRole('button', { name: 'Schedule “Pick tiles”' }));
+      await userEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: 'File in Thursday' }),
+      );
+      expect(await screen.findByText('Scheduled “Pick tiles” → Today')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Discard card' }));
+      const toast = (await screen.findByText('Discarded “Kitchen remodel”')).closest(
+        '[role="status"]',
+      );
+      await waitFor(async () => {
+        expect(await repos.cards.list()).toEqual([]);
+      });
+      if (!(toast instanceof HTMLElement)) throw new Error('no toast');
+      await userEvent.click(within(toast).getByRole('button', { name: 'Undo' }));
+      await waitFor(async () => {
+        expect((await repos.cards.list()).map((c) => c.title).sort()).toEqual([
+          'Kitchen remodel',
+          'Kitchen remodel: Call plumber',
+          'Kitchen remodel: Pick tiles',
+        ]);
+      });
+      expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Kitchen remodel');
+    });
+  });
 });

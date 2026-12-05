@@ -4,11 +4,14 @@ import {
   useDraggable,
   pointerWithin,
   type DragEndEvent,
+  type DragStartEvent,
 } from '@dnd-kit/core';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   filingPreview,
   quickFileChips,
+  SUBTASK_CATEGORY,
+  subtaskTitle,
   type RoutineChoice,
   type RoutineFileProblemCode,
 } from '@domain/advance';
@@ -43,6 +46,7 @@ import { FILE_PROBLEM_TEXT } from './messages';
 import { QuickDates } from './QuickDates';
 import { RecurrencePicker } from './RecurrencePicker';
 import { RoutineRail } from './RoutineRail';
+import { LINE_DRAG } from './SubtaskLineEnd';
 import { routineDropTarget } from './routineDrop';
 import { TabRail } from './TabRail';
 import { TypePicker } from './TypePicker';
@@ -78,6 +82,8 @@ export interface CardEditorProps {
   metricsPanel?: ReactNode;
   /** The end of each checklist line: a project subtask's place and Open (D-117). */
   lineEnd?: DetailsEditorProps['lineEnd'];
+  /** A project's subtask line dropped on a tab (its line end's button, 6.3b, D-121). */
+  onDropLine?: (lineId: string, tabId: TabId) => void;
 }
 
 /** The card, as something to pick up and drop on a tab. */
@@ -132,6 +138,7 @@ export function CardEditor({
   metrics,
   metricsPanel,
   lineEnd,
+  onDropLine,
 }: CardEditorProps) {
   const keyboard = useKeyboardInset();
   // Toasts ("Filed …") sit above the File bar, so they never cover File (D-082).
@@ -163,13 +170,18 @@ export function CardEditor({
   );
   const previewId = filingPreview(card, kind, today, settings);
   const preview = tabs.find((t) => t.id === previewId);
-  const [dragging, setDragging] = useState(false);
+  /** What is being carried: the card, or one of its subtask lines (`LINE_DRAG`). */
+  const [dragging, setDragging] = useState<string | null>(null);
   const chips = useMemo(() => quickFileChips(today, settings), [today, settings]);
   /** The Date and Repeats controls, for More… and Repeats (D-103). */
   const filingArea = useRef<HTMLDivElement>(null);
   const sensors = useCardSensors();
 
   const blocks = useMemo(() => editableDetails(card.details, { newId }), [card.details, newId]);
+  const draggedLine =
+    dragging?.startsWith(LINE_DRAG) === true
+      ? blocks.find((b) => b.id === dragging.slice(LINE_DRAG.length))
+      : undefined;
   const category = categories.find((c) => c.id === card.categoryId);
 
   const update = (changes: Partial<Card>) => {
@@ -236,9 +248,14 @@ export function CardEditor({
     }
   };
 
-  const dragEnd = ({ over }: DragEndEvent) => {
-    setDragging(false);
+  const dragEnd = ({ active, over }: DragEndEvent) => {
+    setDragging(null);
     if (!over) return;
+    const id = String(active.id);
+    if (id.startsWith(LINE_DRAG)) {
+      onDropLine?.(id.slice(LINE_DRAG.length), String(over.id));
+      return;
+    }
     const routine = routineDropTarget(String(over.id));
     if (routine === null) void file(String(over.id));
     else if (routine === 'new') startNewRoutine();
@@ -249,11 +266,11 @@ export function CardEditor({
     <DndContext
       sensors={sensors}
       collisionDetection={pointerWithin}
-      onDragStart={() => {
-        setDragging(true);
+      onDragStart={({ active }: DragStartEvent) => {
+        setDragging(String(active.id));
       }}
       onDragCancel={() => {
-        setDragging(false);
+        setDragging(null);
       }}
       onDragEnd={dragEnd}
     >
@@ -449,13 +466,21 @@ export function CardEditor({
         />
       </div>
       <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
-        {dragging && (
+        {dragging !== null && (
           <div className={styles.overlay}>
-            <MiniCard
-              categoryId={card.categoryId}
-              title={card.title.trim() || 'New card'}
-              width={120}
-            />
+            {draggedLine ? (
+              <MiniCard
+                categoryId={SUBTASK_CATEGORY}
+                title={subtaskTitle(card.title, draggedLine.text)}
+                width={120}
+              />
+            ) : (
+              <MiniCard
+                categoryId={card.categoryId}
+                title={card.title.trim() || 'New card'}
+                width={120}
+              />
+            )}
           </div>
         )}
       </DragOverlay>

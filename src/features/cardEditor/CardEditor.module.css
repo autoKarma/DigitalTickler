@@ -296,6 +296,34 @@
   white-space: nowrap;
 }
 
+.scheduleSubtask {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 44px;
+  margin: -6px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.55;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.scheduleSubtask[data-scheduled] {
+  opacity: 1;
+}
+
+.scheduleSubtask[data-dragging] {
+  opacity: 0.3;
+}
+
+.scheduleSubtask:hover,
+.scheduleSubtask:focus-visible {
+  opacity: 1;
+}
+
 .openSubtask {
   display: inline-grid;
   place-items: center;
