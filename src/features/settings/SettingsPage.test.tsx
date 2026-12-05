@@ -36,7 +36,7 @@ describe('SettingsPage', () => {
       </StoreProvider>,
     );
     const size = screen.getByRole('combobox', { name: 'Text size on routine cards' });
-    expect(size).toHaveValue('medium');
+    expect(size).toHaveValue('asCards');
     await userEvent.selectOptions(size, 'Large');
     await waitFor(async () => {
       expect((await repos.settings.get()).routineTextSize).toBe('large');
@@ -115,6 +115,38 @@ describe('SettingsPage', () => {
       const sample = screen.getByRole('figure', { name: 'Sample card' });
       expect(sample.style.getPropertyValue('--card-text-scale')).toBe('1.5');
       expect(within(sample).getByRole('heading', { name: 'Water the plants' })).toBeInTheDocument();
+    });
+
+    it('lets routine cards follow the card text size without a note (D-148)', async () => {
+      await openPage();
+      expect(
+        screen.getByRole('combobox', { name: 'Text size on routine cards' }),
+      ).toHaveDisplayValue('Same as card text');
+      fireEvent.change(screen.getByRole('slider', { name: 'Text size on cards' }), {
+        target: { value: '1.25' },
+      });
+      expect(screen.queryByText(/Routine cards keep their own text size/)).toBeNull();
+    });
+
+    it('says when routine cards keep their own size and offers to change them too (D-148)', async () => {
+      const { saved } = await openPage({ firstRunDone: true, routineTextSize: 'large' });
+      expect(screen.queryByText(/Routine cards keep their own text size/)).toBeNull();
+      fireEvent.change(screen.getByRole('slider', { name: 'Text size on cards' }), {
+        target: { value: '1.25' },
+      });
+      expect(
+        await screen.findByText('Routine cards keep their own text size (large).'),
+      ).toBeVisible();
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Use card text size for routines too' }),
+      );
+      await waitFor(async () => {
+        expect(await saved()).toMatchObject({ routineTextSize: 'asCards', fontScale: 1.25 });
+      });
+      expect(screen.queryByText(/Routine cards keep their own text size/)).toBeNull();
+      expect(
+        screen.getByRole('combobox', { name: 'Text size on routine cards' }),
+      ).toHaveDisplayValue('Same as card text');
     });
 
     it('turns the handwritten card text on', async () => {

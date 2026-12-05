@@ -99,3 +99,26 @@
   width: min(100%, 300px);
   justify-self: center;
 }
+
+/* Routine cards keep their own text size: say so under the sample card (D-148). */
+.note {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-table);
+  font-size: var(--text-sm);
+}
+
+.noteButton {
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}

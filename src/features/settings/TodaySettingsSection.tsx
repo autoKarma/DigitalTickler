@@ -6,13 +6,8 @@ import {
 } from '@domain/model';
 import { useAppStore } from '@state/index';
 import { Stepper } from '@ui/Stepper/Stepper';
+import { TEXT_SIZE_LABELS } from './wording';
 import styles from './Settings.module.css';
-
-const TEXT_SIZE_LABELS: Record<RoutineTextSize, string> = {
-  small: 'Small',
-  medium: 'Medium',
-  large: 'Large',
-};
 
 /** Today: cards on one screen (WL 8.1), the gaps (D-081) and routine text size (D-108). */
 export function TodaySettingsSection() {
@@ -72,7 +67,8 @@ export function TodaySettingsSection() {
             </select>
           </label>
           <span className={styles.hint}>
-            Bigger text fits fewer items, so long routines take two or three card slots sooner.
+            Same as card text follows the text size under Cards. Bigger text fits fewer items, so
+            long routines take two or three card slots sooner.
           </span>
         </div>
       </div>

@@ -1,7 +1,8 @@
-import { useId, type CSSProperties } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN } from '@domain/model';
 import { useAppStore } from '@state/index';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
+import { TEXT_SIZE_LABELS } from './wording';
 import styles from './Settings.module.css';
 
 const percent = (scale: number) => `${String(Math.round(scale * 100))}%`;
@@ -14,6 +15,9 @@ export function CardsSettingsSection() {
   const sliderId = useId();
   const fontScale = useAppStore((s) => s.settings.fontScale);
   const handwriting = useAppStore((s) => s.settings.handwriting);
+  const routineTextSize = useAppStore((s) => s.settings.routineTextSize);
+  /** The slider was moved on this visit: tell the user if routines keep their own size. */
+  const [moved, setMoved] = useState(false);
   const updateSettings = useAppStore((s) => s.updateSettings);
   // The sample sets the scale itself, so it follows the slider even before the theme does.
   const sampleStyle = { '--card-text-scale': String(fontScale) } as CSSProperties;
@@ -41,7 +45,10 @@ export function CardsSettingsSection() {
             step={0.05}
             value={fontScale}
             aria-valuetext={percent(fontScale)}
-            onChange={(event) => void updateSettings({ fontScale: Number(event.target.value) })}
+            onChange={(event) => {
+              setMoved(true);
+              void updateSettings({ fontScale: Number(event.target.value) });
+            }}
           />
           <span className={styles.hint}>
             The title and details on every card. Long titles show fewer words when the text is
@@ -53,6 +60,21 @@ export function CardsSettingsSection() {
             Ferns on Monday, cactus every other week.
           </IndexCard>
         </div>
+        {moved && routineTextSize !== 'asCards' && (
+          <div className={styles.note} role="status">
+            <span>
+              Routine cards keep their own text size (
+              {TEXT_SIZE_LABELS[routineTextSize].toLowerCase()}).
+            </span>
+            <button
+              type="button"
+              className={styles.noteButton}
+              onClick={() => void updateSettings({ routineTextSize: 'asCards' })}
+            >
+              Use card text size for routines too
+            </button>
+          </div>
+        )}
       </div>
       <label className={styles.toggle}>
         <input

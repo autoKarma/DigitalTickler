@@ -100,3 +100,24 @@ test('a week starting on Monday puts Monday at the front of the card box', async
   await expect(box.getByRole('button').first()).toHaveAccessibleName(/^Monday/);
   await expect(box.getByRole('button', { name: /^January/ })).toBeVisible();
 });
+
+test('routine cards with their own text size: a note offers the card text size (D-148)', async ({
+  page,
+}, testInfo) => {
+  await openSettings(page);
+  const routineSize = page.getByRole('combobox', { name: 'Text size on routine cards' });
+  await expect(routineSize).toHaveValue('asCards');
+  await routineSize.selectOption('Large');
+
+  await page.getByRole('slider', { name: 'Text size on cards' }).fill('1.25');
+  const note = page.getByText('Routine cards keep their own text size (large).');
+  await expect(note).toBeVisible();
+  await note.evaluate((el) => {
+    el.scrollIntoView({ block: 'center' });
+  });
+  await captureScreen(page, testInfo, 'settings-routine-note', false);
+
+  await page.getByRole('button', { name: 'Use card text size for routines too' }).click();
+  await expect(note).toBeHidden();
+  await expect(routineSize).toHaveValue('asCards');
+});
