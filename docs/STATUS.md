@@ -110,6 +110,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - Built (D-142): `Card.color` (schema v9); domain `colorForBulk`, `metricsForBulk`; store `bulkColor`, `bulkMetrics`; theme `cardSwatch`, `inkFor` (white text on dark chips, lighter squares there), `cardColorPresets`; `IndexCard`/`MiniCard` `color` prop and the card box; `ui/CardColorPicker`; `features/cards/` `ColorSheet`, `MetricsSheet`, `ChoiceButton` (moved out of the schedule pop-up), More in `BulkBar`; editor `ColorRow`.
 - Tests: domain (bulk, card model, schema v9), theme (every chip readable), store (`state/bulk.test.ts`), RTL (`CardColorPicker.test.tsx`, `CardsPage.bulk.test.tsx`, `EditCardPage.color.test.tsx`, messages), E2E (`e2e/bulk.spec.ts`; screenshots `cards-bulk-color`, `cards-colored-grid`, `cards-bulk-metrics`, `editor-color`, `today-colored`). 1391 unit/component tests, line coverage 95.8%; all 164 E2E pass.
 - Note: on a phone the Color button shares the last row of type buttons, because an extra row put the editor's drag handle and the tab rail too far apart and two drag E2E tests failed (D-142). 7.5 will rework that row.
+- Follow-up (D-144): five borderline dark chips darkened so white text reads clearly; text is black or white, whichever reads better; every chip ≥ 5.3:1.
 - Follow-up (D-143): the palette is now 12 pastels and 24 bolder colors with six neons; the skipped gray steps darker on a paper where it wouldn't show.
 - Next: 7.3.
 
