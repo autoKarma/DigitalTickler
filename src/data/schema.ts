@@ -86,8 +86,18 @@ const V4: Migration = {
   upgrade: { settings: (settings) => ({ routineTextSize: 'medium', ...settings }) },
 };
 
+/**
+ * Version 5 (part 6.4), no index changes. Settings gain `folderView`, how an opened folder
+ * in the card box shows its cards: card faces.
+ */
+const V5: Migration = {
+  version: 5,
+  stores: {},
+  upgrade: { settings: (settings) => ({ folderView: 'cards', ...settings }) },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4];
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);
