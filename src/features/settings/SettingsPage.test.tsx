@@ -56,6 +56,101 @@ describe('SettingsPage', () => {
     );
   });
 
+  async function openPage(initial: Parameters<typeof testStore>[0] = { firstRunDone: true }) {
+    const { store, repos } = await testStore(initial);
+    await store.getState().load();
+    render(
+      <StoreProvider store={store}>
+        <SettingsPage />
+      </StoreProvider>,
+    );
+    return { store, saved: () => repos.settings.get() };
+  }
+
+  it('shows the sections in order on one page (D-146)', async () => {
+    await openPage();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Today',
+      'Cards',
+      'Calendar',
+      'Metrics',
+    ]);
+  });
+
+  describe('Today (part 7.3a)', () => {
+    it('steps the cards on one screen between 4 and 16 and saves each step', async () => {
+      const { saved } = await openPage();
+      const section = screen.getByRole('region', { name: 'Today' });
+      const stepper = within(section).getByRole('group', { name: 'Cards on one screen' });
+      expect(stepper).toHaveTextContent('8 cards');
+      await userEvent.click(within(stepper).getByRole('button', { name: /^More/ }));
+      await waitFor(async () => {
+        expect((await saved()).cardsPerView).toBe(9);
+      });
+      expect(stepper).toHaveTextContent('9 cards');
+    });
+
+    it('stops at the smallest number', async () => {
+      const { saved } = await openPage({ firstRunDone: true, cardsPerView: 5 });
+      const fewer = screen.getByRole('button', { name: 'Fewer: Cards on one screen' });
+      await userEvent.click(fewer);
+      await waitFor(async () => {
+        expect((await saved()).cardsPerView).toBe(4);
+      });
+      expect(fewer).toBeDisabled();
+    });
+  });
+
+  describe('Cards (part 7.3a)', () => {
+    it('sets the card text size with the slider and scales the sample card', async () => {
+      const { saved } = await openPage();
+      const slider = screen.getByRole('slider', { name: 'Text size on cards' });
+      expect(slider).toHaveValue('1');
+      expect(slider).toHaveAttribute('aria-valuetext', '100%');
+      fireEvent.change(slider, { target: { value: '1.5' } });
+      await waitFor(async () => {
+        expect((await saved()).fontScale).toBe(1.5);
+      });
+      expect(screen.getByText('150%')).toBeInTheDocument();
+      const sample = screen.getByRole('figure', { name: 'Sample card' });
+      expect(sample.style.getPropertyValue('--card-text-scale')).toBe('1.5');
+      expect(within(sample).getByRole('heading', { name: 'Water the plants' })).toBeInTheDocument();
+    });
+
+    it('turns the handwritten card text on', async () => {
+      const { saved } = await openPage();
+      await userEvent.click(screen.getByRole('checkbox', { name: /Handwritten card text/ }));
+      await waitFor(async () => {
+        expect((await saved()).handwriting).toBe(true);
+      });
+    });
+  });
+
+  describe('Calendar (part 7.3a)', () => {
+    it('sets the week start and the review day', async () => {
+      const { saved } = await openPage();
+      const weekStart = screen.getByRole('combobox', { name: 'Week starts on' });
+      const review = screen.getByRole('combobox', { name: 'Weekly review day' });
+      expect(weekStart).toHaveDisplayValue('Sunday');
+      expect(review).toHaveDisplayValue('Sunday');
+      await userEvent.selectOptions(weekStart, 'Monday');
+      await userEvent.selectOptions(review, 'Friday');
+      await waitFor(async () => {
+        expect(await saved()).toMatchObject({ weekStartsOn: 1, reviewDay: 5 });
+      });
+    });
+
+    it('turns the month tabs on', async () => {
+      const { saved } = await openPage();
+      const months = screen.getByRole('checkbox', { name: /A tab for each month/ });
+      expect(months).not.toBeChecked();
+      await userEvent.click(months);
+      await waitFor(async () => {
+        expect((await saved()).showMonthTabs).toBe(true);
+      });
+    });
+  });
+
   describe('Metrics (part 4.3)', () => {
     async function open() {
       const { store, repos } = await testStore({ firstRunDone: true });
