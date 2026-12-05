@@ -572,3 +572,6 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **The folder setting:** `Settings.folderView` (`'cards'` | `'list'`), schema version 5 with a migration that sets `'cards'`.
 - Subtask lines on a project in a folder can be ticked, opened and scheduled from their button; holding them doesn't drag (there are no folders to drop on), so the page uses the app's card sensors, which also stops a press from swallowing the next tap.
 
+**D-126 · 2026-12-05 · 6.4 · user + Claude** — **Cards can be dragged from an opened folder** (*the user's request*, after 6.4 first shipped tap-only). Holding a card picks it up and the folders slide out from the right, as on Today; dropping it on one moves it there (no skip, Undo). The right half's tap menu stays as the alternative.
+- *Claude's choices within this:* the menu leaves out the folder that is open (the card is already in it) and offers today first, in both the drag and the tap menu. A project's subtask lines can be dragged too, to schedule them, as on Today. A repeating card can't be picked up in a folder, matching its right half (D-125). The compact list stays tap-only (each row opens the card).
+

@@ -210,7 +210,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 6.4 Opening folders from the card box
 - Moved here from 7.1 by the user (D-117): tap a divider in the card box to see that folder's cards, so projects and ideas (most often in Someday) can be opened. 7.1 keeps the full card-box visual.
-- As built (D-124, D-125): tapping the top-bar box blows the card box up front and center, taller so every tab is at least 44px, with three tab positions and no card counts. Every folder opens (today's opens Today) and shows Today's card faces, with a remembered Cards / List switch. The left half completes a card from any folder (to today's done pile; a repeating card counts as the occurrence it was filed for). The right half moves a card to another folder with no skip; off for repeating cards until 7.1.
+- As built (D-124, D-125): tapping the top-bar box blows the card box up front and center, taller so every tab is at least 44px, with three tab positions and no card counts. Every folder opens (today's opens Today) and shows Today's card faces, with a remembered Cards / List switch. The left half completes a card from any folder (to today's done pile; a repeating card counts as the occurrence it was filed for). The right half moves a card to another folder with no skip, and holding a card drags it onto the slide-out folder menu (D-126); both off for repeating cards until 7.1.
 - **WL:** 3.
 
 ### 6.5 Project completion
