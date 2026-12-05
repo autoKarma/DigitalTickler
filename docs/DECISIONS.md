@@ -575,3 +575,7 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 **D-126 · 2026-12-05 · 6.4 · user + Claude** — **Cards can be dragged from an opened folder** (*the user's request*, after 6.4 first shipped tap-only). Holding a card picks it up and the folders slide out from the right, as on Today; dropping it on one moves it there (no skip, Undo). The right half's tap menu stays as the alternative.
 - *Claude's choices within this:* the menu leaves out the folder that is open (the card is already in it) and offers today first, in both the drag and the tap menu. A project's subtask lines can be dragged too, to schedule them, as on Today. A repeating card can't be picked up in a folder, matching its right half (D-125). The compact list stays tap-only (each row opens the card).
 
+**D-127 · 2026-12-05 · 6.4 · user** — **Two follow-ups to D-126:**
+- **The compact list's rows can be dragged too**, onto the slide-out folder menu. A tap still opens the card; letting go of a drag doesn't. Repeating cards can't be picked up, as in the card view. *Claude:* each row is a drag handle (`data-drag-handle`, no native link drag, no long-press link preview on touch).
+- **The slide-out folder menu is narrower**, so it covers less of the screen: `min(11.5rem, 48vw)` instead of `min(15rem, 62vw)` (about 187px instead of 242px on a 390px phone). It's the same menu everywhere (Today, catch-up, the card box), so all of them change. Long headings wrap onto two lines.
+

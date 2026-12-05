@@ -66,7 +66,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 6.2b Project card face — 2026-12-04 (D-119, D-120)
 - [x] 6.3a Scheduling subtasks from the card on Today — 2026-12-05 (split, D-121, D-122)
 - [x] 6.3b Scheduling subtasks from the editor — 2026-12-05 (D-121, D-123)
-- [x] 6.4 Opening folders from the card box — 2026-12-05 (moved from 7.1, D-117; D-124, D-125, D-126)
+- [x] 6.4 Opening folders from the card box — 2026-12-05 (moved from 7.1, D-117; D-124 to D-127)
 - [ ] 6.5 Project completion
 
 ### Phase 7 — Card box, management and settings
@@ -102,8 +102,8 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - The user chose (D-124): tapping the top-bar box blows the card box up front and center, drawn taller so every tab is at least 44px; three tab positions everywhere; no card counts; every folder opens (today's opens Today); card faces with a remembered Cards / List switch; the left half completes a card from any folder (to today's done pile; a repeating card counts as the occurrence it was filed for).
 - Built (D-125): `BoxGeometry`, `tallBox`, `tabTargets`, `tabText` and divider-first squeezing in `ui/MiniCardBox/layout.ts`; `MiniCardBox` `geometry` and `onOpenTab`; `features/cardBox/` `CardBoxOverlay`, `CardBoxPicker`, `FolderPage`; route `#/box/<tab>`; domain `folderCards` and `isTodayFolder`; store `completeInBox`, `moveInBox`, `undoMoveInBox`; `TodayCard.inBox`; `FolderMenu.fromBox`; Finished today names the folder a card goes back to; setting `folderView` (schema v5).
 - Tests: domain (`advance/folders.test.ts`), layout (`MiniCardBox/layout.test.ts`: every tab ≥44px and no overlaps at phone and desktop widths), store (`state/box.test.ts`), RTL (`FolderPage.test.tsx`, `MiniCardBox.test.tsx`, `App.test.tsx`, `TodayPage.test.tsx`), schema v5, E2E (`e2e/cardBox.spec.ts`; screenshots `card-box-open`, `folder-someday`, `folder-list`, and the updated `card-box`).
-- Added at the user's request (D-126): hold a card (or a project's subtask line) in a folder to drag it onto the slide-out folder menu, as on Today; the open folder isn't offered. E2E `a card is dragged from a folder…`, screenshot `folder-drag`.
-- Not done (by design): moving or dragging a repeating card from a folder (7.1 adds pulling to an earlier day, D-102). The compact list is tap-only.
+- Added at the user's request (D-126): hold a card (or a project's subtask line) in a folder to drag it onto the slide-out folder menu, as on Today; the open folder isn't offered. E2E `a card is dragged from a folder…`, screenshot `folder-drag`. Then (D-127): compact-list rows drag too (screenshot `folder-list-drag`), and the slide-out menu is narrower everywhere.
+- Not done (by design): moving or dragging a repeating card from a folder (7.1 adds pulling to an earlier day, D-102).
 - Next: 6.5, the phase's last part, then the Phase 6 PR.
 
 ### 2026-12-05 — Part 6.3b
