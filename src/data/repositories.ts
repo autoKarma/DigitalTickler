@@ -16,6 +16,7 @@ import {
   type Routine,
   type Settings,
   type TabId,
+  type Timestamp,
   type Zone,
 } from '@domain/model';
 import { SETTINGS_KEY, type TicklerDb } from './db';
@@ -88,6 +89,39 @@ function categoriesRepo(db: TicklerDb) {
           throw new IntegrityError('categoryInUse', id);
         }
         await db.categories.delete(id);
+      });
+    },
+    /**
+     * Deletes a custom category, first moving its cards to `toId` (D-154), all or nothing.
+     * Returns the moved cards as they were, for Undo (`restore`).
+     */
+    async deleteMovingCards(id: string, toId: string, updatedAt: Timestamp): Promise<Card[]> {
+      return db.transaction('rw', db.categories, db.cards, async () => {
+        const category = await db.categories.get(id);
+        if (!category) return [];
+        if (category.builtIn) throw new IntegrityError('builtInCategory', id);
+        if (toId === id || !(await db.categories.get(toId))) {
+          throw new IntegrityError('unknownCategory', toId);
+        }
+        const cards = await db.cards.where('categoryId').equals(id).toArray();
+        const moved = cards.map((card) => ({ ...card, categoryId: toId, updatedAt }));
+        moved.forEach((card) => {
+          assertValid('cards', card);
+        });
+        await db.cards.bulkPut(moved);
+        await db.categories.delete(id);
+        return cards;
+      });
+    },
+    /** Puts a deleted category and its cards back (Undo of `deleteMovingCards`). */
+    async restore(category: Category, cards: readonly Card[]): Promise<void> {
+      assertValid('categories', category);
+      cards.forEach((card) => {
+        assertValid('cards', card);
+      });
+      await db.transaction('rw', db.categories, db.cards, async () => {
+        await db.categories.put(category);
+        await db.cards.bulkPut([...cards]);
       });
     },
   };
