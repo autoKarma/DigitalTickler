@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { createTheme } from '@ui/theme/theme';
-import { BOX } from './layout';
+import { BOX, tallBox } from './layout';
 import { MiniCardBox, type CardBoxSection } from './MiniCardBox';
 import { sampleCards } from './sampleCards';
 
@@ -49,7 +49,7 @@ describe('MiniCardBox', () => {
     const { container, rerender } = render(<MiniCardBox label="Box" sections={sections} />);
     expect(container.querySelectorAll('text')).toHaveLength(0);
     rerender(<MiniCardBox label="Box" sections={sections} width={320} />);
-    expect([...container.querySelectorAll('text')].map((t) => t.textContent)).toContain('Sun');
+    expect([...container.querySelectorAll('text')].map((t) => t.textContent)).toContain('Sunday');
     rerender(<MiniCardBox label="Box" sections={sections} showLabels={false} width={320} />);
     expect(container.querySelectorAll('text')).toHaveLength(0);
   });
@@ -104,5 +104,27 @@ describe('sampleCards', () => {
     const sample = sampleCards(input, 8);
     expect(sample).toHaveLength(8);
     expect(sample.filter((x) => x === 'a')).toHaveLength(4);
+  });
+
+  it('opens a folder from its tab when the box is a folder picker (part 6.4)', async () => {
+    const onOpenTab = vi.fn();
+    render(
+      <MiniCardBox
+        label="Card box"
+        sections={sections}
+        width={340}
+        geometry={tallBox(sections.length, 340)}
+        onOpenTab={onOpenTab}
+      />,
+    );
+    const box = screen.getByRole('group', { name: 'Card box' });
+    // Front of the box first, named after the folder only: no card counts.
+    expect(
+      within(box)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Sunday', 'Next week', 'Archive']);
+    await userEvent.click(screen.getByRole('button', { name: 'Next week' }));
+    expect(onOpenTab).toHaveBeenCalledWith('next');
   });
 });

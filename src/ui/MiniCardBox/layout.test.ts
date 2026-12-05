@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { BOX, itemSpan, layoutCardBox, rimY, type CardBoxSection } from './layout';
+import {
+  BOX,
+  itemSpan,
+  layoutCardBox,
+  rimY,
+  tabTargets,
+  tabText,
+  tallBox,
+  viewBoxOf,
+  type CardBoxSection,
+  type DividerShape,
+} from './layout';
 
 const section = (
   id: string,
@@ -96,5 +107,109 @@ describe('layoutCardBox', () => {
   it('narrows items slightly with depth', () => {
     expect(itemSpan(40).left).toBeGreaterThan(itemSpan(0).left);
     expect(itemSpan(40).right).toBeLessThan(itemSpan(0).right);
+  });
+
+  it('uses three tab positions by default: left, center and right (part 6.4)', () => {
+    const { shapes } = layoutCardBox(
+      Array.from({ length: 4 }, (_, i) => section(`s${String(i)}`, 0)),
+    );
+    const dividers = shapes.filter((s): s is DividerShape => s.kind === 'divider').reverse();
+    expect(dividers[0]?.tab.width).toBeCloseTo((dividers[0]?.width ?? 0) / 3, 5);
+    expect(dividers[3]?.tab.x).toBeCloseTo(dividers[0]?.tab.x ?? NaN, 0);
+  });
+
+  it('keeps the dividers evenly spaced in a full box, squeezing only the cards', () => {
+    const sections = Array.from({ length: 10 }, (_, i) => section(`s${String(i)}`, 30));
+    const { shapes, squeezed } = layoutCardBox(sections);
+    expect(squeezed).toBe(true);
+    const z = shapes
+      .filter((s) => s.kind === 'divider')
+      .reverse()
+      .map((d) => d.z);
+    const gaps = z.slice(1).map((v, i) => v - (z[i] ?? 0));
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(BOX.dividerThickness - 1e-9);
+  });
+});
+
+describe('tabText', () => {
+  it('draws the full name when it fits, else the short one', () => {
+    const [divider] = layoutCardBox([{ ...section('someday', 0), label: 'Someday', abbr: 'Smdy' }])
+      .shapes as DividerShape[];
+    if (!divider) throw new Error('no divider');
+    expect(tabText(divider)).toBe('Someday');
+    expect(tabText({ ...divider, tab: { ...divider.tab, width: 12 } })).toBe('Smdy');
+    expect(tabText({ ...divider, tab: { ...divider.tab, width: 3 } })).toBe('S');
+  });
+});
+
+describe('tallBox: the card box blown up to tap a folder (part 6.4)', () => {
+  const sixteen = Array.from({ length: 16 }, (_, i) => section(`s${String(i)}`, i % 4));
+  const many = Array.from({ length: 28 }, (_, i) => section(`s${String(i)}`, 25));
+
+  for (const [name, sections, widthPx] of [
+    ['16 folders on a phone', sixteen, 343],
+    ['28 very full folders on a narrow phone', many, 288],
+    ['16 folders on a desktop', sixteen, 560],
+  ] as const) {
+    it(`${name}: every tab is at least 44px tall and 72px wide, and none overlap`, () => {
+      const cardCount = sections.reduce((n, s) => n + s.cards.length, 0);
+      const box = tallBox(sections.length, widthPx, { cardCount });
+      const layout = layoutCardBox(sections, 3, box);
+      const view = viewBoxOf(box);
+      const heightPx = (widthPx / view.width) * view.height;
+      const px = tabTargets(layout, box).map((t) => ({
+        left: (t.left / 100) * widthPx,
+        right: ((t.left + t.width) / 100) * widthPx,
+        top: (t.top / 100) * heightPx,
+        bottom: ((t.top + t.height) / 100) * heightPx,
+      }));
+      expect(px).toHaveLength(sections.length);
+      for (const t of px) {
+        expect(t.bottom - t.top).toBeGreaterThanOrEqual(44 - 1e-6);
+        expect(t.right - t.left).toBeGreaterThanOrEqual(72);
+        expect(t.top).toBeGreaterThanOrEqual(0);
+      }
+      for (let i = 0; i < px.length; i += 1) {
+        for (let j = i + 1; j < px.length; j += 1) {
+          const a = px[i];
+          const b = px[j];
+          if (!a || !b) continue;
+          const apart =
+            a.right <= b.left + 0.5 ||
+            b.right <= a.left + 0.5 ||
+            a.bottom <= b.top + 1e-6 ||
+            b.bottom <= a.top + 1e-6;
+          expect(apart, `tabs ${String(i)} and ${String(j)} overlap`).toBe(true);
+        }
+      }
+    });
+  }
+
+  it('keeps the usual proportions when the tabs are already big enough', () => {
+    const box = tallBox(3, 2000, { positions: 5 });
+    expect(box.rise).toBe(BOX.rise);
+    expect(box.tabHeight).toBe(BOX.tabHeight);
+  });
+
+  it('is as deep as its dividers and cards need, the cards taking at most 40%', () => {
+    const empty = tallBox(16, 343);
+    const some = tallBox(16, 343, { cardCount: 10 });
+    const full = tallBox(16, 343, { cardCount: 500 });
+    expect(some.depth).toBeGreaterThan(empty.depth);
+    expect(full.depth).toBeGreaterThan(some.depth);
+    expect(tallBox(16, 343, { cardCount: 5000 }).depth).toBe(full.depth);
+    // The cards fill it: little is left empty at the back.
+    const layout = layoutCardBox(
+      Array.from({ length: 16 }, (_, i) => section(`s${String(i)}`, i < 10 ? 1 : 0)),
+      3,
+      some,
+    );
+    expect(layout.fill).toBeGreaterThan(0.9);
+  });
+
+  it('keeps the front rim below the back of the box', () => {
+    const box = tallBox(16, 343);
+    expect(rimY(box.depth, box)).toBeGreaterThan(0);
+    expect(box.height).toBeGreaterThan(box.frontRim);
   });
 });
