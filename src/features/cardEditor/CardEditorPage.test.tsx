@@ -66,7 +66,10 @@ describe('CardEditorPage', () => {
     );
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Make bed');
     await userEvent.click(screen.getByRole('button', { name: 'File' }));
-    expect(await screen.findByText('Filed “Make bed”')).toBeVisible();
+    // The toast fades in; on a busy machine it can be found before it is visible.
+    await waitFor(() => {
+      expect(screen.getByText('Filed “Make bed”')).toBeVisible();
+    });
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('');
     expect(screen.getByRole('radio', { name: 'Daily' })).toHaveAttribute('aria-checked', 'true');
     expect(await repos.cards.list()).toMatchObject([{ title: 'Make bed', status: 'active' }]);
