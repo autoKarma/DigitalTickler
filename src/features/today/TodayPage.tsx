@@ -45,6 +45,7 @@ import { useTableFit } from './useTableFit';
 import { projectTag } from './projectTag';
 import { ProjectLines, SUBTASK_DRAG } from './ProjectLines';
 import { subtaskScheduledMessage } from './subtaskMessages';
+import { pulledLabel } from './pulledLabel';
 import styles from './Today.module.css';
 
 const edit = (card: Card) => {
@@ -458,6 +459,7 @@ export default function TodayPage() {
                                 : undefined
                             }
                             tag={dueLabel(card)}
+                            pulled={pulledLabel(card, today)}
                             project={projectTag(card, cards)}
                             fill={(project?.span ?? 1) > 1}
                             body={

@@ -16,6 +16,7 @@ import {
   redoProject,
   emptyTable,
   fileCard,
+  pullCard,
   fileNewCard,
   fileNewCardIn,
   fileNewCardInRoutine,
@@ -220,7 +221,8 @@ export interface AppState {
   completeInBox: (id: string) => Promise<TableOutcome | null>;
   /**
    * Moves a card from an opened folder to another folder or date (part 6.4). Nothing is
-   * recorded: the card wasn't due today, so it isn't a skip.
+   * recorded: the card wasn't due today, so it isn't a skip. A recurring card is pulled to
+   * an earlier day instead (part 7.1, D-102).
    */
   moveInBox: (id: string, target: FileTarget) => Promise<SubtaskChange | null>;
   /** Undo for `moveInBox`: the card goes back as it was. */
@@ -1047,7 +1049,11 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const { cards, settings, today } = get();
         const before = cards.find((c) => c.id === id);
         if (!before) return null;
-        const after = fileCard(before, target, today, settings, { clock });
+        // A recurring card is pulled to an earlier day (part 7.1, D-102); others are filed.
+        const after =
+          kindOf(before.categoryId, get().categories) === 'recurring'
+            ? pullCard(before, target, today, settings, { clock })
+            : fileCard(before, target, today, settings, { clock });
         await (await repositories()).cards.save(after);
         set({ cards: upsert(get().cards, after) });
         return { before, after };

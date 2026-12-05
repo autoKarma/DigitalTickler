@@ -5,6 +5,7 @@ import { IndexCard } from '@ui/IndexCard/IndexCard';
 import { categorySwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import styles from './Today.module.css';
+import type { PulledLabel } from './pulledLabel';
 
 export interface TodayCardProps {
   card: Card;
@@ -40,9 +41,16 @@ export interface TodayCardProps {
   disabled?: boolean;
   /**
    * In an opened folder of the card box (part 6.4) the right half moves any card, never
-   * skips it; a repeating card can't be moved from there yet, so its right half is off.
+   * skips it (a repeating card is pulled to an earlier day, part 7.1).
    */
   inBox?: boolean;
+  /** Turns the right half off, e.g. a repeating card in the box with no earlier day to go to. */
+  noMove?: boolean;
+  /**
+   * A recurring card pulled to an earlier day (D-102): a small tag by its type, e.g. "From
+   * Sat", read out as "Pulled from Saturday".
+   */
+  pulled?: PulledLabel | undefined;
 }
 
 /** Two taps on the Skip half within this long count as a double tap. */
@@ -73,11 +81,12 @@ export function TodayCard({
   metrics,
   disabled = false,
   inBox = false,
+  noMove = false,
+  pulled,
 }: TodayCardProps) {
   const theme = useTheme();
   const noMetrics = movesInstead(kind);
   const moves = inBox || noMetrics;
-  const noMove = inBox && kind === 'recurring';
   const pending = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -108,17 +117,24 @@ export function TodayCard({
       title={card.title}
       onEdit={onEdit}
       badge={
-        project && (
-          <button
-            type="button"
-            className={styles.projectTag}
-            style={swatchVars(categorySwatch(theme, project.categoryId))}
-            aria-label={`Open the project “${project.title}”`}
-            disabled={disabled}
-            onClick={project.onOpen}
-          >
-            {project.title}
-          </button>
+        pulled && !project ? (
+          <span className={styles.pulledTag}>
+            <span aria-hidden="true">{pulled.short}</span>
+            <span className={styles.visuallyHidden}>{pulled.full}</span>
+          </span>
+        ) : (
+          project && (
+            <button
+              type="button"
+              className={styles.projectTag}
+              style={swatchVars(categorySwatch(theme, project.categoryId))}
+              aria-label={`Open the project “${project.title}”`}
+              disabled={disabled}
+              onClick={project.onOpen}
+            >
+              {project.title}
+            </button>
+          )
         )
       }
       metrics={noMetrics ? undefined : metrics}

@@ -229,6 +229,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
   - Done: it moves on to its next natural occurrence, and the occurrence it was pulled from counts as done (Saturday's square, not an extra one on the day it was done).
   - Skipped, or left unmarked when the day ends: it goes back to its usual day, with no skip and no blank.
   - Tests: domain test-first (pulled across a week or month boundary, onto Today or another earlier day, done, skipped, untouched at rollover, metrics on the occurrence), store, RTL and E2E.
+  - ✅ On the earlier day it shows a "From Sat" tag (D-131).
 - **WL:** 3.
 
 ### 7.2 Cards management

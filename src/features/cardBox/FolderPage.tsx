@@ -11,6 +11,7 @@ import { folderIdFromHash, hrefForCard, useHash } from '@app/router';
 import {
   folderCards,
   projectLines,
+  pullTabs,
   routineSpan,
   subtaskMenuTabs,
   type FileTarget,
@@ -28,6 +29,7 @@ import { ProjectLines, SUBTASK_DRAG } from '@features/today/ProjectLines';
 import { useDragClickGuard } from '@features/today/useDragClickGuard';
 import { projectTag } from '@features/today/projectTag';
 import { subtaskScheduledMessage } from '@features/today/subtaskMessages';
+import { pulledLabel } from '@features/today/pulledLabel';
 import { TodayCard } from '@features/today/TodayCard';
 import { useProjectCapacity } from '@features/today/useRoutineCapacity';
 import { useTableFit } from '@features/today/useTableFit';
@@ -98,6 +100,9 @@ export default function FolderPage() {
   const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
   const categoryName = (card: Card) => categories.find((c) => c.id === card.categoryId)?.name ?? '';
   const view = settings.folderView;
+  /** A repeating card can only be pulled to an earlier day, if there is one (D-102). */
+  const canMove = (card: Card) =>
+    kindFor(card) !== 'recurring' || pullTabs(card, today, settings).length > 0;
 
   const once = async (id: string, action: () => Promise<void>) => {
     if (busy.current.has(id)) return;
@@ -130,7 +135,10 @@ export default function FolderPage() {
       const change = await moveInBox(card.id, target);
       if (!change) return;
       showToast({
-        message: `Moved “${card.title}” → ${where(target)}`,
+        message:
+          kindFor(card) === 'recurring'
+            ? `Pulled “${card.title}” → ${where(target)}`
+            : `Moved “${card.title}” → ${where(target)}`,
         actionLabel: 'Undo',
         onAction: () => void undoMoveInBox(change),
       });
@@ -149,6 +157,8 @@ export default function FolderPage() {
       });
     });
   };
+
+  const pulling = moving !== null && !moving.subtask && moving.kind === 'recurring';
 
   const closeMenu = useCallback(() => {
     setMoving(null);
@@ -242,7 +252,7 @@ export default function FolderPage() {
             <FolderList
               cards={inFolder}
               categoryName={categoryName}
-              canDrag={(card) => kindFor(card) !== 'recurring'}
+              canDrag={canMove}
               justDragged={justDragged}
             />
           )}
@@ -263,8 +273,8 @@ export default function FolderPage() {
                 return (
                   <CardSlot key={card.id} span={span}>
                     <div className={styles.slotCard}>
-                      {/* A repeating card can't be moved from a folder yet (D-125). */}
-                      <Draggable id={card.id} disabled={kind === 'recurring'}>
+                      {/* A repeating card is pulled to an earlier day, if any (D-102). */}
+                      <Draggable id={card.id} disabled={!canMove(card)}>
                         <TodayCard
                           card={card}
                           kind={kind}
@@ -281,6 +291,8 @@ export default function FolderPage() {
                             edit(card);
                           }}
                           inBox
+                          noMove={!canMove(card)}
+                          pulled={pulledLabel(card, today)}
                           project={projectTag(card, cards)}
                           fill={span > 1}
                           body={
@@ -320,8 +332,15 @@ export default function FolderPage() {
         <FolderMenu
           card={moving?.card ?? null}
           kind={moving?.kind ?? 'oneTime'}
-          // Every folder but this one, today first.
-          tabs={moving ? subtaskMenuTabs(today, settings).filter((t) => t.id !== tab.id) : []}
+          // Every folder but this one, today first; a repeating card: the earlier days (D-102).
+          tabs={
+            !moving
+              ? []
+              : pulling
+                ? pullTabs(moving.card, today, settings)
+                : subtaskMenuTabs(today, settings).filter((t) => t.id !== tab.id)
+          }
+          pull={pulling}
           mode={moving?.mode ?? 'tap'}
           today={today}
           fromBox={!moving?.subtask}
@@ -360,7 +379,7 @@ function FolderList({
 }: {
   cards: readonly Card[];
   categoryName: (card: Card) => string;
-  /** A repeating card can't be moved from a folder yet (D-125). */
+  /** A repeating card is pulled to an earlier day, if there is one (D-102). */
   canDrag: (card: Card) => boolean;
   /** Set for a moment after a drag ends, so letting go doesn't also open the card. */
   justDragged: RefObject<boolean>;

@@ -37,6 +37,11 @@ export interface FolderMenuProps {
   fromBox?: boolean;
   /** A heading of its own, e.g. "Do “Kitchen remodel” again in…" (part 6.5). */
   title?: string | undefined;
+  /**
+   * Pulling a recurring card to an earlier day (part 7.1, D-102): only the day tabs given
+   * are offered, with no date to pick.
+   */
+  pull?: boolean;
 }
 
 export interface SubtaskSchedule {
@@ -81,6 +86,7 @@ export function FolderMenu({
   schedule,
   fromBox = false,
   title,
+  pull = false,
 }: FolderMenuProps) {
   const reduced = useReducedMotion() ?? false;
   return (
@@ -119,6 +125,7 @@ export function FolderMenu({
               schedule={schedule}
               fromBox={fromBox}
               title={title}
+              pull={pull}
             />
           </motion.div>
         </>
@@ -139,6 +146,7 @@ function MenuBody({
   schedule,
   fromBox = false,
   title,
+  pull = false,
 }: FolderMenuProps & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -196,16 +204,21 @@ function MenuBody({
       tabIndex={-1}
     >
       <h2 id={headingId} className={styles.menuTitle}>
-        {title ?? menuHeading(card, kind, pastDay, schedule, fromBox)}
+        {title ??
+          (pull ? `Pull “${card.title}” to…` : menuHeading(card, kind, pastDay, schedule, fromBox))}
       </h2>
       <p className={styles.menuHint}>
-        {kind === 'daily' && !schedule && !fromBox
-          ? pastDay === undefined
-            ? 'Drop it on any folder. It’s back tomorrow.'
-            : 'Drop it on any folder. It carries on as usual.'
-          : mode === 'drag'
-            ? 'Drop it on a folder.'
-            : 'Tap a folder.'}
+        {pull
+          ? mode === 'drag'
+            ? 'Drop it on an earlier day.'
+            : 'Tap an earlier day.'
+          : kind === 'daily' && !schedule && !fromBox
+            ? pastDay === undefined
+              ? 'Drop it on any folder. It’s back tomorrow.'
+              : 'Drop it on any folder. It carries on as usual.'
+            : mode === 'drag'
+              ? 'Drop it on a folder.'
+              : 'Tap a folder.'}
       </p>
       <div ref={list} className={styles.menuList}>
         <TabRail
@@ -231,7 +244,7 @@ function MenuBody({
       )}
       {mode === 'tap' && (
         <div className={styles.menuFooter}>
-          {picking ? (
+          {pull ? null : picking ? (
             <form className={styles.dateRow} onSubmit={submit}>
               <label className={styles.dateField}>
                 <span>Date</span>

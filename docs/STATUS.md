@@ -3,15 +3,15 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 6 — Ideas and projects
-- **Branch:** `phase-06-ideas-projects` (from `main` after the Phase 5 PR #6 merged)
-- **State:** Phase 6 done (6.1 to 6.5). Phase PR open to `main`, waiting for review.
+- **Phase:** 7 — Card box, management and settings
+- **Branch:** `phase-07-card-management` (from `main` after the Phase 6 PR #7 merged)
+- **State:** 7.1 done. 7.2 next.
 
 ## Next up
-**Phase 7, Part 7.1 — Card box view**, once a person has merged the Phase 6 PR. Ask the user about the divider look first (D-045).
+**Phase 7, Part 7.2 — Cards management** (list and grid of all cards, sort/filter, search, bulk actions). Ask the user about the layout and the filters first.
 
 ## Deferred design decisions (D-045)
-- ⏸ **Tab divider look:** partly settled in 6.4 (D-124: three tab positions, full names when they fit, a tall box to tap). Ask the user about colors and shape, with concrete options, before 7.1 (Card box view).
+- ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
@@ -19,7 +19,6 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
 - **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
 
-- **7.1:** pulling a recurring card to an earlier day was added there (D-102). Ask then how it looks while it sits on the earlier day (e.g. a "From Sat" tag).
 
 ## Part checklist
 
@@ -70,7 +69,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 6.5 Project completion — 2026-12-05 (D-128, D-129)
 
 ### Phase 7 — Card box, management and settings
-- [ ] 7.1 Card box view
+- [x] 7.1 Card box view — 2026-12-05 (D-130, D-131)
 - [ ] 7.2 Cards management
 - [ ] 7.3 Settings
 
@@ -97,6 +96,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 7.1
+- Most of the box view already came with 6.4; card counts stay off (D-124), so that line was taken out of the plan.
+- **Divider look (D-130):** from mockups, the user chose C3: drawn tabs about 28px tall, a full-width sliver of each divider below its tab (no light band), index-card edges peeking up between dividers, dividers a touch darker toward the back; the top-bar box too. Tap areas stay ≥44px (tab + sliver). Built in `ui/MiniCardBox/layout.ts` (`tallBox` `tabPx`, `tabTargets` down to the divider in front, `depthShade`, `BOX.tabHeight` 3.2, `cardUp` = `dividerUp`) and `MiniCardBox.tsx`. The style guide's large box uses `tallBox`.
+- **Pulling a recurring card earlier (D-102, D-131):** domain `advance/pull.ts` (`pullTabs`, `pullCard`, `unpull`, `occurrenceOf`), `Card.pulledFrom` (schema v6), rules in `actOnRecurring`, `skipCard`, `rollover`, `moveFromToday`, `fileCard`, `saveCardEdits`, `putBackCard`. Store `moveInBox` pulls recurring cards. UI: the folder's right half and drag offer the earlier days (`FolderMenu.pull`); `TodayCard.pulled` shows "From Sat" (`features/today/pulledLabel.ts`); `TodayCard.noMove` replaces the old "recurring in the box" rule.
+- Tests: domain (`advance/pull.test.ts`, 24), layout (`MiniCardBox/layout.test.ts`), `MiniCardBox.test.tsx`, schema v6, store (`state/box.test.ts`), RTL (`FolderPage.test.tsx`, `TodayPage.test.tsx`, `pulledLabel.test.ts`), E2E (`e2e/pull.spec.ts`; screenshots `pull-menu`, `pull-drag`, `today-pulled`, `folder-pulled`, and the updated `card-box-open`, `styleguide`).
+- Next: 7.2.
 
 ### 2026-12-05 — Part 6.5
 - The user chose (D-128): confetti and "Congratulations!" for about 2s (tap to skip), then a question with only Archive and "Do it again…"; closing it archives. Do it again picks a folder or date, unticks every subtask and reopens the project there. Completing a project from its left half celebrates too.

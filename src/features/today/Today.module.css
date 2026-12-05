@@ -553,3 +553,25 @@ button.projectLineText:hover {
 .projectLine[data-dragging] {
   opacity: 0.4;
 }
+
+/* A recurring card pulled to an earlier day (D-102): "From Sat", by its type. */
+.pulledTag {
+  align-self: flex-start;
+  margin: 0.3em 0 0;
+  padding: 0.1em 0.6em;
+  border: 1px dashed currentcolor;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: max(10px, 3.2cqw);
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -197,6 +197,31 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
     });
   });
 
+  it('tags a card pulled from Saturday; skipped, it goes back to Saturday with no skip (D-102)', async () => {
+    const { repos } = await setup([
+      {
+        title: 'Water plants',
+        categoryId: 'recurring',
+        recurrence: {
+          freq: 'weekly',
+          interval: 1,
+          byWeekday: [6],
+          start: d('2026-11-07'),
+          end: { type: 'never' },
+        },
+        pulledFrom: d('2026-12-05'),
+      },
+    ]);
+    expect(screen.getByText('From Sat')).toBeVisible();
+    expect(screen.getByText('Pulled from Saturday')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Skip: Water plants' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: 'Water plants' })).not.toBeInTheDocument();
+    });
+    expect(await repos.cards.get('c0')).toMatchObject({ dueDate: '2026-12-05', pulledFrom: null });
+    expect(await repos.completions.forCard('c0')).toEqual([]);
+  });
+
   it('shows Condense beside the heading, not above the cards', async () => {
     await setup([{ title: 'Call mom' }, { title: 'Pay rent' }]);
     await userEvent.click(screen.getByRole('button', { name: 'Done: Call mom' }));
