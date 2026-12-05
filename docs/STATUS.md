@@ -5,17 +5,17 @@
 ## Current position
 - **Phase:** 7 — Card box, management and settings
 - **Branch:** `phase-07-card-management` (from `main` after the Phase 6 PR #7 merged)
-- **State:** 7.1 and 7.2 (a–d) done. 7.3 next.
+- **State:** 7.1, 7.2 (a–d) and 7.3a done. 7.3b next.
 
 ## Next up
-**Phase 7, Part 7.3 — Settings**: category colors (tabs and cards), custom categories with color and default frequency, font size, cards per view, auto-condense, week start, review day, export/import backup (D-067). Likely too big for one part: propose a split first. Ask the user about the layout of the Settings page and how a type's new color treats cards that have their own (D-141: a card's own color wins).
+**Phase 7, Part 7.3b — Colors and categories**: a color for each type (its tab and its cards), custom categories with a name, color and default frequency, and the editor pre-filling a new card's frequency from its category. First ask the open D-141 question below, and where in Settings the colors and categories go (one Colors section, or colors inside a Categories section).
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
-- **7.3 (D-141):** when a type gets a new color in Settings, cards with their own color keep it; confirm that, and whether Settings also offers "clear every card's own color".
+- **7.3b (D-141):** when a type gets a new color in Settings, cards with their own color keep it; confirm that, and whether Settings also offers "clear every card's own color".
 - **7.5 (D-138):** how the one-letter type buttons look and are told apart, and whether full names show when they fit.
 - **7.4 (D-134):** with slide-out folders when dragging in the editor, does the bottom tab rail go away or stay for tapping and for showing where the card will be filed?
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
@@ -77,7 +77,9 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 7.2b Bulk actions — 2026-12-05 (D-135, D-137; re-cut into 7.2b–d)
 - [x] 7.2c Pausing repeating cards — 2026-12-05 (D-136, D-139, D-140)
 - [x] 7.2d Metrics and colors in bulk — 2026-12-05 (D-141, D-142)
-- [ ] 7.3 Settings
+- [x] 7.3a Page layout and preferences — 2026-12-05 (split from 7.3; D-145, D-146, D-147)
+- [ ] 7.3b Colors and categories
+- [ ] 7.3c Backup
 - [ ] 7.4 Slide-out folders in the card editor (added by the user, D-134)
 - [ ] 7.5 Card types on one row in the editor (added by the user, D-138)
 
@@ -104,6 +106,15 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 7.3a
+- 7.3 split into 7.3a (layout and preferences), 7.3b (colors and categories) and 7.3c (backup), as agreed with the user.
+- The user chose (D-146): one scrolling page with headings (Today, Cards, Calendar, Metrics); card text size as a slider (75–200%, 5% steps) with a sample card; cards on one screen as a − / + stepper from 4 to 16.
+- Built (D-147): `ui/Stepper`; `features/settings/` `TodaySettingsSection` (stepper, gaps, routine text size), `CardsSettingsSection` (slider, sample `IndexCard`, handwriting), `CalendarSettingsSection` (week start, review day, Jan–Dec tabs); theme `fontScale` → `--card-text-scale`, multiplying the title and details sizes in `IndexCard.module.css`; `CARDS_PER_VIEW_MIN/MAX` in the domain.
+- D-145 (Claude): with the Jan–Dec tabs off, a card filed behind a month tab shows behind that month's season (`placeCard` → `shownTab`). The card keeps its month, so it goes back when the tabs are on again.
+- The review day is saved, but nothing uses it until the weekly review (Phase 9). Its hint says so.
+- Tests: domain (`placement.test.ts`), theme, selectors, RTL (`Stepper.test.tsx`, `SettingsPage.test.tsx`), E2E (`e2e/settings.spec.ts`; screenshots `settings`, `settings-text-size`).
+- Next: 7.3b.
 
 ### 2026-12-05 — Part 7.2d
 - The user chose (D-141): 36 color chips (first 24 soft and 12 bolder; changed to 12 pastels and 24 bolder with neons, D-143) plus Type's color, no free picker; set from the Cards page (More → Color) and in the editor (a Color button by the type buttons, folded away); shown everywhere the card is drawn; bulk metrics On / Off / As in Settings.

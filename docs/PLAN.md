@@ -256,9 +256,22 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - ✅ Built as D-142. The user's choices (D-141): 36 chips plus Type's color (now 12 pastels and 24 bolder, neons included: D-143); set from the Cards page (More → Color) and in the editor (a Color button by the type buttons); shown everywhere the card is drawn; metrics On / Off / As in Settings.
 - **WL:** 7.10, 5.9.
 
-### 7.3 Settings
-- Category colors (tabs and cards), custom categories with color and default frequency, font size, cards per view, auto-condense, week start, review day, export/import backup UI (import replaces everything; offer an export of the current data first, then confirm — D-067).
+### 7.3 Settings (split into 7.3a–c on 2026-12-05)
 - **WL:** 5.9, 8.1, 8.9.
+
+#### 7.3a Page layout and preferences ✅
+- One scrolling page with headings (D-146): Today (cards on one screen, gaps, routine text size), Cards (text size slider with a sample card, handwriting), Calendar (week start, review day, Jan–Dec tabs), Metrics.
+- Cards behind month tabs show behind their season while the month tabs are off (D-145).
+- Tests: domain, theme, RTL, E2E (`e2e/settings.spec.ts`).
+
+#### 7.3b Colors and categories
+- A color for each type (its tab and its cards; a card's own color wins, D-141), custom categories with a name, color and default frequency; the editor pre-fills a new card's frequency from its category.
+- ⏸ Ask then: the D-141 question (keep cards' own colors; offer "clear every card's own color"?) and where colors and categories sit on the page.
+- Tests: domain (category rules, deleting a category that has cards), repositories, RTL, E2E.
+
+#### 7.3c Backup
+- Export and import (import replaces everything; offer an export of the current data first, then confirm — D-067).
+- Tests: RTL, integration round trip, E2E download and upload.
 
 ### 7.4 Slide-out folders in the card editor (added by the user on 2026-12-05, D-134)
 - When a card (or a subtask line) is dragged in the card editor, the folders slide out from the right, as on Today and in the card box, instead of the tab rail along the bottom.
