@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { hrefForCard } from '@app/router';
+import { hrefFor, hrefForCard } from '@app/router';
 import { pauseDate, subtaskMenuTabs, type FileTarget } from '@domain/advance';
 import { wouldPause } from '@domain/cards/bulk';
 import {
@@ -206,6 +206,7 @@ export default function CardsPage() {
   return (
     <Page
       title="Cards"
+      back={{ href: hrefFor('cards'), label: 'Cards/Zones' }}
       actions={
         <div className={styles.headerActions}>
           {selecting ? (

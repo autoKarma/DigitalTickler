@@ -52,8 +52,8 @@ test('the top bar reaches every screen', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('dialog', { name: 'Card box' })).toHaveCount(0);
 
-  await nav.getByRole('link', { name: 'Cards' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Cards' })).toBeVisible();
+  await nav.getByRole('link', { name: 'Cards/Zones' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Cards/Zones' })).toBeVisible();
 
   await nav.getByRole('link', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();

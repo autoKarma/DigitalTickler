@@ -49,3 +49,20 @@
   text-decoration: underline;
   text-underline-offset: 0.3em;
 }
+
+/* A narrow phone: tighter spacing, so Cards/Zones and Settings stay on one line (D-162). */
+@media (max-width: 26rem) {
+  .bar {
+    gap: var(--space-1);
+    padding: var(--space-2);
+  }
+
+  .newCard {
+    margin-right: 0;
+    padding: 0 var(--space-2) 0 var(--space-1);
+  }
+
+  .link {
+    padding: 0 var(--space-1);
+  }
+}

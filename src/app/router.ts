@@ -8,6 +8,8 @@ export const ROUTES = [
   'today',
   'new',
   'cards',
+  'cards/all',
+  'zones',
   'box',
   'settings',
   'catch-up',

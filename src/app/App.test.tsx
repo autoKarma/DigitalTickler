@@ -83,12 +83,24 @@ describe('App shell', () => {
       'page',
     );
 
-    await userEvent.click(within(nav).getByRole('link', { name: 'Cards' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Cards' })).toBeVisible();
-    expect(within(nav).getByRole('link', { name: 'Cards' })).toHaveAttribute(
-      'aria-current',
-      'page',
+    // Cards/Zones (part 8.1): a landing page with two halves, each opening its own list.
+    const cardsZones = () => within(nav).getByRole('link', { name: 'Cards/Zones' });
+    await userEvent.click(cardsZones());
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cards/Zones' })).toBeVisible();
+    expect(cardsZones()).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(
+      screen.getByRole('link', { name: /^Cards\s*Every card, to find and change$/ }),
     );
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cards' })).toBeVisible();
+    expect(cardsZones()).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Cards/Zones' }),
+    );
+    await userEvent.click(
+      await screen.findByRole('link', { name: /^Zones\s*Lists of tasks for one area or group$/ }),
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: 'Zones' })).toBeVisible();
+    expect(cardsZones()).toHaveAttribute('aria-current', 'page');
 
     await userEvent.click(within(nav).getByRole('link', { name: 'Settings' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();

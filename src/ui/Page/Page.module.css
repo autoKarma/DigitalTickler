@@ -36,3 +36,18 @@
 .page a {
   color: var(--color-ink);
 }
+
+.page a.back {
+  justify-self: start;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.page a.back:hover {
+  color: var(--color-ink);
+  text-decoration: underline;
+}

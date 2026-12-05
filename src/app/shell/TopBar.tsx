@@ -6,9 +6,10 @@ import { MiniCardBox } from '@ui/MiniCardBox/MiniCardBox';
 import { hrefFor, type PlainRoute, type Route } from '../router';
 import styles from './TopBar.module.css';
 
-const NAV: { route: PlainRoute; label: string }[] = [
+const NAV: { route: PlainRoute; label: string; also?: Route[] }[] = [
   { route: 'today', label: 'Today' },
-  { route: 'cards', label: 'Cards' },
+  // Cards/Zones (part 8.1, D-162): the card list and the zones open from its landing page.
+  { route: 'cards', label: 'Cards/Zones', also: ['cards/all', 'zones'] },
   { route: 'settings', label: 'Settings' },
 ];
 
@@ -57,7 +58,9 @@ export function TopBar({ route }: { route: Route }) {
             key={item.route}
             href={hrefFor(item.route)}
             className={styles.link}
-            aria-current={route === item.route ? 'page' : undefined}
+            aria-current={
+              route === item.route || item.also?.includes(route) === true ? 'page' : undefined
+            }
           >
             {item.label}
           </a>
