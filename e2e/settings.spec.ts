@@ -43,6 +43,7 @@ test('Settings is one page with a section per area (parts 7.3a, 7.3b)', async ({
     'Tab colors',
     'Calendar',
     'Metrics',
+    'Backup',
   ]);
   await captureScreen(page, testInfo, 'settings');
 });

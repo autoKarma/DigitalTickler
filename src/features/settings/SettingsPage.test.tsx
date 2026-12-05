@@ -76,6 +76,7 @@ describe('SettingsPage', () => {
       'Tab colors',
       'Calendar',
       'Metrics',
+      'Backup',
     ]);
   });
 

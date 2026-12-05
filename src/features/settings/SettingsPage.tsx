@@ -1,5 +1,6 @@
 import { hrefFor } from '@app/router';
 import { Page } from '@ui/Page/Page';
+import { BackupSection } from './BackupSection';
 import { CalendarSettingsSection } from './CalendarSettingsSection';
 import { CardsSettingsSection } from './CardsSettingsSection';
 import { CardTypesSection } from './CardTypesSection';
@@ -10,7 +11,7 @@ import styles from './Settings.module.css';
 
 /**
  * Settings (part 7.3): one scrolling page with a short section per area (D-146). Every
- * change is saved at once. Backup comes in 7.3c.
+ * change is saved at once.
  */
 export default function SettingsPage() {
   return (
@@ -21,6 +22,7 @@ export default function SettingsPage() {
       <TabColorsSection />
       <CalendarSettingsSection />
       <MetricsSettingsSection />
+      <BackupSection />
       <p className={styles.footer}>
         <a href={hrefFor('styleguide')}>Style guide</a>
       </p>
