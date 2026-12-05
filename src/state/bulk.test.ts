@@ -325,3 +325,51 @@ describe('pausing (part 7.2c)', () => {
     expect(await repos.cards.get(id)).toMatchObject({ tabId: 'someday' });
   });
 });
+
+describe('color and metrics (part 7.2d, D-141)', () => {
+  it('bulk Color gives the cards their own color, or their type’s again; Undo', async () => {
+    const { store, repos, ids } = await start((ctx) => ({
+      cards: make(ctx, [{}, { color: '#cdeee2' }, { color: '#f9d5df' }]),
+    }));
+    const change = await store.getState().bulkColor(ids, '#cdeee2');
+    expect(change.changed).toEqual([ids[0], ids[2]]);
+    expect(change.left).toEqual([{ id: ids[1], reason: 'unchanged' }]);
+    expect((await repos.cards.list()).map((c) => c.color)).toEqual([
+      '#cdeee2',
+      '#cdeee2',
+      '#cdeee2',
+    ]);
+    await store.getState().undoBulk(change);
+    expect(store.getState().cards.map((c) => c.color)).toEqual([null, '#cdeee2', '#f9d5df']);
+
+    await store.getState().bulkColor(ids, null);
+    expect((await repos.cards.list()).every((c) => c.color === null)).toBe(true);
+  });
+
+  it('bulk Metrics turns metrics on or off, or back to Settings; ideas have none; Undo', async () => {
+    const { store, repos, ids } = await start((ctx) => ({
+      cards: make(ctx, [
+        { categoryId: 'daily' },
+        { categoryId: 'idea', tabId: 'someday' },
+        { metrics: { enabled: false, display: 'percent' } },
+      ]),
+    }));
+    const off = await store.getState().bulkMetrics(ids, 'off');
+    expect(off.changed).toEqual([ids[0]]);
+    expect(off.left).toEqual([
+      { id: ids[1], reason: 'noMetrics' },
+      { id: ids[2], reason: 'unchanged' },
+    ]);
+    expect((await repos.cards.get(ids[0] ?? ''))?.metrics).toEqual({ enabled: false });
+
+    const settings = await store.getState().bulkMetrics(ids, 'settings');
+    expect(settings.changed).toEqual([ids[0], ids[2]]);
+    expect((await repos.cards.get(ids[0] ?? ''))?.metrics).toBeNull();
+    expect((await repos.cards.get(ids[2] ?? ''))?.metrics).toEqual({ display: 'percent' });
+    await store.getState().undoBulk(settings);
+    expect((await repos.cards.get(ids[2] ?? ''))?.metrics).toEqual({
+      enabled: false,
+      display: 'percent',
+    });
+  });
+});

@@ -77,10 +77,13 @@ import {
 } from '@domain/model';
 import {
   archiveForBulk,
+  colorForBulk,
+  metricsForBulk,
   moveForBulk,
   restoreForBulk,
   retypeForBulk,
   type LeftOut,
+  type MetricsChoice,
 } from '@domain/cards/bulk';
 import { covers, metricsWindow } from '@domain/metrics';
 import { addDays } from '@domain/tabs';
@@ -220,6 +223,10 @@ export interface AppState {
     categoryId: CategoryId,
     rules?: Readonly<Record<string, RecurrenceRule | null>>,
   ) => Promise<BulkChange>;
+  /** The cards' own color, or their type's again (null) (part 7.2d, D-141). */
+  bulkColor: (ids: readonly string[], color: string | null) => Promise<BulkChange>;
+  /** Metrics on, off, or as in Settings for the cards (part 7.2d, D-141). */
+  bulkMetrics: (ids: readonly string[], choice: MetricsChoice) => Promise<BulkChange>;
   undoBulk: (change: BulkChange) => Promise<void>;
   /** Deletes the cards (with what each takes along); Undo is `restoreAll`. */
   deleteAll: (ids: readonly string[]) => Promise<DeletedCard[]>;
@@ -379,12 +386,15 @@ export interface DeletedCard {
   project?: Card;
 }
 
+/** Why a bulk action left a card as it was. `noMetrics`: an idea or project (D-141). */
+export type BulkLeftOut = LeftOut | 'unchanged' | 'noMetrics';
+
 /** What a bulk action changed (part 7.2b), with what is needed to undo it in one go. */
 export interface BulkChange {
   /** The selected cards it changed. */
   changed: string[];
   /** The selected cards it left as they were, and why (when there is a reason to say). */
-  left: { id: string; reason: LeftOut | 'unchanged' }[];
+  left: { id: string; reason: BulkLeftOut }[];
   /** Every card it changed or removed, as it was (subtask cards and projects included). */
   cardsBefore: Card[];
   /** Cards it made (a project's subtask cards). */
@@ -475,7 +485,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
      */
     async function bulk(
       ids: readonly string[],
-      each: (card: Card, kind: CardKind, today: LocalDate) => Promise<LeftOut | 'unchanged' | null>,
+      each: (card: Card, kind: CardKind, today: LocalDate) => Promise<BulkLeftOut | null>,
     ): Promise<BulkChange> {
       const cardsBefore = get().cards;
       const routinesBefore = get().routines;
@@ -1136,6 +1146,24 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
             { ...card, categoryId },
           );
           return result.ok ? null : 'unchanged';
+        });
+      },
+
+      bulkColor(ids, color) {
+        return bulk(ids, async (card, _kind, today) => {
+          const after = colorForBulk(card, color, { clock });
+          if (!after) return 'unchanged';
+          await saveBulk(after, today);
+          return null;
+        });
+      },
+
+      bulkMetrics(ids, choice) {
+        return bulk(ids, async (card, kind, today) => {
+          const after = metricsForBulk(card, kind, choice, { clock });
+          if (typeof after === 'string') return after;
+          await saveBulk(after, today);
+          return null;
         });
       },
 
