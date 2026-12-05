@@ -121,11 +121,11 @@ describe('createTheme', () => {
 describe('card colors (part 7.2d, D-141)', () => {
   const theme = createTheme();
 
-  it('36 distinct named chips: 24 soft, then 12 bolder', () => {
+  it('36 distinct named chips: 12 pastels, then 24 bolder (D-143)', () => {
     expect(cardColorPresets).toHaveLength(36);
     expect(new Set(cardColorPresets.map((p) => p.color)).size).toBe(36);
     expect(new Set(cardColorPresets.map((p) => p.name)).size).toBe(36);
-    for (const { color } of cardColorPresets.slice(0, 24)) {
+    for (const { color } of cardColorPresets.slice(0, 12)) {
       expect(swatchFromBase(color).ink).not.toBe('#ffffff');
     }
   });

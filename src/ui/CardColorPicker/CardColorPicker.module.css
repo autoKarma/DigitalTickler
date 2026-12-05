@@ -25,7 +25,7 @@
   white-space: nowrap;
 }
 
-/* Six to a row: four rows of soft colors, then two of bolder ones. */
+/* Six to a row: two rows of pastels, then four of bolder colors (D-143). */
 .grid {
   display: grid;
   grid-template-columns: repeat(6, 36px);

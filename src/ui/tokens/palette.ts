@@ -62,50 +62,51 @@ export const metricsSkipPresets: readonly { name: string; color: string }[] = [
 ];
 
 /**
- * A card's own color (part 7.2d, D-141): 36 chips, no free color picker. Four rows of soft
- * card-stock colors, then a row of bolder ones (dark enough ones get white text, by
- * contrast: `swatchFromBase`). The names are for screen readers.
+ * A card's own color (part 7.2d, D-141, D-143): 36 chips, no free color picker. Two rows of
+ * pastels (one of each family, so no two look alike), then four rows of bolder colors:
+ * warm and cool brights, neons, and deep shades. Dark ones get white text, by contrast
+ * (`swatchFromBase`). The names are for screen readers.
  */
 export const cardColorPresets: readonly { name: string; color: string }[] = [
-  // Pinks, reds and oranges
+  // Pastels
   { name: 'Blush', color: '#f9d5df' },
-  { name: 'Rose', color: '#f5c0cc' },
-  { name: 'Coral', color: '#f8c9bc' },
   { name: 'Peach', color: '#fbd8bf' },
-  { name: 'Apricot', color: '#fde3c5' },
   { name: 'Butter', color: '#fff1c4' },
-  // Yellows, greens and teals
-  { name: 'Lemon', color: '#fbf0b9' },
-  { name: 'Pear', color: '#ebf2bf' },
   { name: 'Mint', color: '#d6eed3' },
-  { name: 'Sage', color: '#dfe8d2' },
-  { name: 'Seafoam', color: '#cdeee2' },
-  { name: 'Aqua', color: '#c9ebed' },
-  // Blues and purples
   { name: 'Sky', color: '#d4e5f7' },
-  { name: 'Powder', color: '#cdd9f2' },
-  { name: 'Periwinkle', color: '#d9d7f4' },
   { name: 'Lavender', color: '#e3d6f2' },
-  { name: 'Lilac', color: '#eed5ee' },
-  { name: 'Orchid', color: '#f4d1e5' },
-  // Whites and grays
   { name: 'White', color: '#fffdf8' },
-  { name: 'Cream', color: '#f8f1e3' },
   { name: 'Sand', color: '#ece2cf' },
-  { name: 'Stone', color: '#e3e0d8' },
-  { name: 'Mist', color: '#dfe5ea' },
+  { name: 'Pear', color: '#ebf2bf' },
+  { name: 'Seafoam', color: '#cdeee2' },
+  { name: 'Periwinkle', color: '#d9d7f4' },
   { name: 'Silver', color: '#dcdcdc' },
-  // Bolder
+  // Warm brights
   { name: 'Strawberry', color: '#e5677f' },
+  { name: 'Tomato', color: '#e8563f' },
   { name: 'Tangerine', color: '#f0904a' },
   { name: 'Sunflower', color: '#f5c43c' },
   { name: 'Lime', color: '#9ccc4f' },
   { name: 'Emerald', color: '#3fa577' },
+  // Cool brights
   { name: 'Teal', color: '#2b8f8d' },
+  { name: 'Turquoise', color: '#2fb8c4' },
   { name: 'Ocean', color: '#3a78b8' },
   { name: 'Indigo', color: '#5359b8' },
   { name: 'Violet', color: '#8352b8' },
   { name: 'Magenta', color: '#b84d8f' },
+  // Neons
+  { name: 'Neon pink', color: '#ff3fa4' },
+  { name: 'Neon orange', color: '#ff7a1a' },
+  { name: 'Neon yellow', color: '#f2ff26' },
+  { name: 'Neon green', color: '#39ff6a' },
+  { name: 'Neon blue', color: '#1ff0ff' },
+  { name: 'Neon purple', color: '#b14bff' },
+  // Deep shades
+  { name: 'Burgundy', color: '#8c2f45' },
+  { name: 'Rust', color: '#b5532b' },
+  { name: 'Olive', color: '#6f7d2c' },
+  { name: 'Navy', color: '#2f3f73' },
   { name: 'Cocoa', color: '#7f5f4b' },
   { name: 'Slate', color: '#56636f' },
 ];

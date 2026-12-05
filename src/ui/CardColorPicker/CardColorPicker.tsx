@@ -14,8 +14,8 @@ export interface CardColorPickerProps {
 }
 
 /**
- * A card's own color (part 7.2d, D-141): "Type's color", then 36 chips in rows of six (soft
- * card-stock colors, then bolder ones). Radios, so the arrow keys move between them.
+ * A card's own color (part 7.2d, D-141): "Type's color", then 36 chips in rows of six (pastels,
+ * then bolder colors and neons; D-143). Radios, so the arrow keys move between them.
  */
 export function CardColorPicker({
   legend,

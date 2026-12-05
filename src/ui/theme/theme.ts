@@ -97,10 +97,20 @@ export function swatchFromBase(base: string, skip?: string): Swatch {
   return { paper: base.toLowerCase(), edge, metric, skip: skip ?? skipGrayFor(base, dark), ink };
 }
 
+/**
+ * The skipped gray for any paper. On a dark paper (white text) it is lighter than the paper.
+ * On a saturated mid-tone (e.g. a neon) the usual gray can be as bright as the paper, so it
+ * steps darker until it shows (D-143).
+ */
 function skipGrayFor(base: string, dark: boolean): string {
-  if (!dark) return skipGray(base);
   const { h, l } = rgbToHsl(hexToRgb(base));
-  return rgbToHex(hslToRgb({ h, s: 8, l: Math.round(l + 14) }));
+  if (dark) return rgbToHex(hslToRgb({ h, s: 8, l: Math.round(l + 14) }));
+  let gray = skipGray(base);
+  for (let step = 5; contrastRatio(base, gray) < 1.15 && step <= 50; step += 5) {
+    const hue = h >= 290 || h < 10 ? 10 : h;
+    gray = rgbToHex(hslToRgb({ h: hue, s: 11, l: Math.min(Math.round(l - 10), 82) - step }));
+  }
+  return gray;
 }
 
 function pickColor(candidate: string | undefined, fallback: string): string {
