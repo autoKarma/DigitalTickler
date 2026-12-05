@@ -5,13 +5,13 @@
 ## Current position
 - **Phase:** 6 — Ideas and projects
 - **Branch:** `phase-06-ideas-projects` (from `main` after the Phase 5 PR #6 merged)
-- **State:** 6.1 to 6.3b done.
+- **State:** 6.1 to 6.4 done.
 
 ## Next up
-**Phase 6, Part 6.4 — Opening folders from the card box** (tap a divider to see that folder's cards, so projects and ideas in Someday can be opened; moved from 7.1, D-117). Ask the user how a project looks in a folder (the green card face with its lines and buttons is the recommendation).
+**Phase 6, Part 6.5 — Project completion** (confetti and congratulations when the last subtask is completed, then reschedule or archive). The last part of Phase 6: open the phase PR when it's done.
 
 ## Deferred design decisions (D-045)
-- ⏸ **Tab divider look:** provisional. Ask the user how to tweak it, with concrete options, before 7.1 (Card box view), or earlier if dividers appear in a user-facing part.
+- ⏸ **Tab divider look:** partly settled in 6.4 (D-124: three tab positions, full names when they fit, a tall box to tap). Ask the user about colors and shape, with concrete options, before 7.1 (Card box view).
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
@@ -66,7 +66,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 6.2b Project card face — 2026-12-04 (D-119, D-120)
 - [x] 6.3a Scheduling subtasks from the card on Today — 2026-12-05 (split, D-121, D-122)
 - [x] 6.3b Scheduling subtasks from the editor — 2026-12-05 (D-121, D-123)
-- [ ] 6.4 Opening folders from the card box (moved from 7.1, D-117)
+- [x] 6.4 Opening folders from the card box — 2026-12-05 (moved from 7.1, D-117; D-124, D-125)
 - [ ] 6.5 Project completion
 
 ### Phase 7 — Card box, management and settings
@@ -97,6 +97,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 6.4
+- The user chose (D-124): tapping the top-bar box blows the card box up front and center, drawn taller so every tab is at least 44px; three tab positions everywhere; no card counts; every folder opens (today's opens Today); card faces with a remembered Cards / List switch; the left half completes a card from any folder (to today's done pile; a repeating card counts as the occurrence it was filed for).
+- Built (D-125): `BoxGeometry`, `tallBox`, `tabTargets`, `tabText` and divider-first squeezing in `ui/MiniCardBox/layout.ts`; `MiniCardBox` `geometry` and `onOpenTab`; `features/cardBox/` `CardBoxOverlay`, `CardBoxPicker`, `FolderPage`; route `#/box/<tab>`; domain `folderCards` and `isTodayFolder`; store `completeInBox`, `moveInBox`, `undoMoveInBox`; `TodayCard.inBox`; `FolderMenu.fromBox`; Finished today names the folder a card goes back to; setting `folderView` (schema v5).
+- Tests: domain (`advance/folders.test.ts`), layout (`MiniCardBox/layout.test.ts`: every tab ≥44px and no overlaps at phone and desktop widths), store (`state/box.test.ts`), RTL (`FolderPage.test.tsx`, `MiniCardBox.test.tsx`, `App.test.tsx`, `TodayPage.test.tsx`), schema v5, E2E (`e2e/cardBox.spec.ts`; screenshots `card-box-open`, `folder-someday`, `folder-list`, and the updated `card-box`).
+- Not done (by design): moving a repeating card from a folder (its right half is off there; 7.1 adds pulling to an earlier day, D-102). Dragging from a folder (tap only; there are no folders to drop on while one is open).
+- Next: 6.5, the phase's last part, then the Phase 6 PR.
 
 ### 2026-12-05 — Part 6.3b
 - Answered the user's questions on projects in Someday: scheduling a subtask never moves its project. Once 6.4 opens folders, a project in Someday can be opened, fleshed out and its subtasks scheduled from the editor. Showing the green card face (lines, buttons, drag) inside a folder is the recommendation to ask about in 6.4.
