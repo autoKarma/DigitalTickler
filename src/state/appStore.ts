@@ -74,6 +74,7 @@ import {
   type LocalDate,
   type ModeId,
   type Routine,
+  type Zone,
   type Settings,
   type TabId,
 } from '@domain/model';
@@ -110,6 +111,8 @@ export interface AppState {
   cards: Card[];
   /** The routines: daily cards grouped onto one routine card (part 5.1). */
   routines: Routine[];
+  /** The zones: lists of tasks for one area or group (Phase 8). */
+  zones: Zone[];
   /** The local calendar day the app is showing. */
   today: LocalDate;
   /** Completion records dated today (a daily card with one is finished for the day). */
@@ -760,6 +763,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         loaded,
         routines,
         lastExported,
+        zones,
       ] = await Promise.all([
         r.settings.get(),
         r.categories.list(),
@@ -769,6 +773,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         r.cards.list(),
         r.routines.list(),
         r.meta.lastExported(),
+        r.zones.list(),
       ]);
       let cards = loaded;
       const pastFrom = addDays(today, -CATCH_UP_DAYS);
@@ -803,6 +808,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         categories,
         cards,
         routines,
+        zones,
         today,
         todayRecords,
         pastRecords,
@@ -820,6 +826,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       categories: [],
       cards: [],
       routines: [],
+      zones: [],
       today: toLocalDate(clock.now()),
       todayRecords: [],
       pastRecords: [],
