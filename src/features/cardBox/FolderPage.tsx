@@ -1,4 +1,11 @@
-import { DndContext } from '@dnd-kit/core';
+import {
+  DndContext,
+  DragOverlay,
+  MeasuringStrategy,
+  pointerWithin,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { folderIdFromHash, hrefForCard, useHash } from '@app/router';
 import {
@@ -12,11 +19,13 @@ import {
 } from '@domain/advance';
 import { kindOf, type Card, type CardKind, type FolderView } from '@domain/model';
 import { tabLayout } from '@domain/tabs';
-import { useCardSensors } from '@features/cardEditor/dragToTab';
+import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
 import { FolderMenu } from '@features/today/FolderMenu';
-import { ProjectLines } from '@features/today/ProjectLines';
+import { Draggable } from '@features/today/Draggable';
+import { ProjectLines, SUBTASK_DRAG } from '@features/today/ProjectLines';
+import { useDragClickGuard } from '@features/today/useDragClickGuard';
 import { projectTag } from '@features/today/projectTag';
 import { subtaskScheduledMessage } from '@features/today/subtaskMessages';
 import { TodayCard } from '@features/today/TodayCard';
@@ -24,9 +33,11 @@ import { useProjectCapacity } from '@features/today/useRoutineCapacity';
 import { useTableFit } from '@features/today/useTableFit';
 import { useAppStore } from '@state/index';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
+import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { Page } from '@ui/Page/Page';
 import { categorySwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
+import todayStyles from '@features/today/Today.module.css';
 import styles from './CardBox.module.css';
 
 const edit = (card: Card) => {
@@ -36,6 +47,8 @@ const edit = (card: Card) => {
 interface Moving {
   card: Card;
   kind: CardKind;
+  /** "drag": carried to a folder in the menu. "tap": the menu was opened from the right half. */
+  mode: 'drag' | 'tap';
   /** A project's subtask being scheduled from its line (6.3a); `card` is its card. */
   subtask?: ProjectLine;
 }
@@ -44,7 +57,9 @@ interface Moving {
  * One folder of the card box, opened by tapping its tab (part 6.4, D-117): the cards behind
  * it, as card faces like on Today or as a compact list (remembered). The left half of a card
  * completes it wherever it is: it goes to today's done pile, and a repeating card counts as
- * the day it was filed for. The right half moves it to another folder, with no skip.
+ * the day it was filed for. The right half moves it to another folder, with no skip; or hold
+ * a card (or a project's subtask line) and drop it on a folder in the menu that slides out,
+ * as on Today (D-126).
  */
 export default function FolderPage() {
   const hash = useHash();
@@ -76,9 +91,9 @@ export default function FolderPage() {
   const busy = useRef(new Set<string>());
   const area = useRef<HTMLDivElement>(null);
   const fit = useTableFit(area, settings.cardsPerView);
-  // Subtask lines are draggable on Today; here they only need their taps, so a press must
-  // not start a drag (which would swallow the next click).
+  // Hold to pick a card up (a press alone must not start a drag, which would swallow the tap).
   const sensors = useCardSensors();
+  const { justDragged, dragEnded } = useDragClickGuard();
   const projectCapacity = useProjectCapacity(fit?.cardWidth);
   const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
   const categoryName = (card: Card) => categories.find((c) => c.id === card.categoryId)?.name ?? '';
@@ -139,6 +154,43 @@ export default function FolderPage() {
     setMoving(null);
   }, []);
 
+  /** Puts a card in a folder or on a date, or schedules a subtask there. */
+  const file = (target: FileTarget) => {
+    const current = moving;
+    setMoving(null);
+    if (!current) return;
+    if (current.subtask) schedule(current.subtask, target);
+    else move(current.card, target);
+  };
+
+  const dragStart = ({ active }: DragStartEvent) => {
+    const id = String(active.id);
+    dismissToast();
+    if (id.startsWith(SUBTASK_DRAG)) {
+      const cardId = id.slice(SUBTASK_DRAG.length);
+      const subtask = cards.find((c) => c.id === cardId);
+      const project = subtask && cards.find((c) => c.id === subtask.projectId);
+      const row =
+        project &&
+        projectLines(
+          project,
+          cards.filter((c) => c.projectId === project.id),
+          today,
+          settings,
+        ).find((r) => r.card?.id === cardId);
+      if (row?.card) setMoving({ card: row.card, kind: 'oneTime', mode: 'drag', subtask: row });
+      return;
+    }
+    const card = inFolder.find((c) => c.id === id);
+    if (card) setMoving({ card, kind: kindFor(card), mode: 'drag' });
+  };
+
+  const dragEnd = ({ over }: DragEndEvent) => {
+    dragEnded();
+    if (moving && over) file({ tabId: String(over.id) });
+    else setMoving(null);
+  };
+
   const setView = (next: FolderView) => {
     if (next !== view) void updateSettings({ folderView: next });
   };
@@ -172,7 +224,18 @@ export default function FolderPage() {
         </div>
       }
     >
-      <DndContext sensors={sensors}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={pointerWithin}
+        // The folders slide in after the card is picked up: re-measure them while it's carried.
+        measuring={{ droppable: { strategy: MeasuringStrategy.WhileDragging, frequency: 100 } }}
+        onDragStart={dragStart}
+        onDragCancel={() => {
+          dragEnded();
+          setMoving(null);
+        }}
+        onDragEnd={dragEnd}
+      >
         <div ref={area} className={styles.folder}>
           {inFolder.length === 0 && <p className={styles.empty}>No cards behind {tab.label}.</p>}
           {inFolder.length > 0 && view === 'list' && (
@@ -195,44 +258,53 @@ export default function FolderPage() {
                 return (
                   <CardSlot key={card.id} span={span}>
                     <div className={styles.slotCard}>
-                      <TodayCard
-                        card={card}
-                        kind={kind}
-                        categoryLabel={categoryName(card)}
-                        onComplete={() => {
-                          complete(card);
-                        }}
-                        onSkip={() => {
-                          dismissToast();
-                          setMoving({ card, kind });
-                        }}
-                        onEdit={() => {
-                          edit(card);
-                        }}
-                        inBox
-                        project={projectTag(card, cards)}
-                        fill={span > 1}
-                        body={
-                          lines && (
-                            <ProjectLines
-                              lines={lines}
-                              overflowing={lines.length > projectCapacity[2]}
-                              onTick={(row, checked) =>
-                                void tickSubtask(card.id, row.line.id, checked)
-                              }
-                              onOpen={(row) => {
-                                if (row.card) edit(row.card);
-                              }}
-                              onSchedule={(row) => {
-                                if (!row.card) return;
-                                dismissToast();
-                                setMoving({ card: row.card, kind: 'oneTime', subtask: row });
-                              }}
-                            />
-                          )
-                        }
-                        metrics={<CardMetricsStrip card={card} />}
-                      />
+                      {/* A repeating card can't be moved from a folder yet (D-125). */}
+                      <Draggable id={card.id} disabled={kind === 'recurring'}>
+                        <TodayCard
+                          card={card}
+                          kind={kind}
+                          categoryLabel={categoryName(card)}
+                          onComplete={() => {
+                            if (!justDragged.current) complete(card);
+                          }}
+                          onSkip={() => {
+                            if (justDragged.current) return;
+                            dismissToast();
+                            setMoving({ card, kind, mode: 'tap' });
+                          }}
+                          onEdit={() => {
+                            edit(card);
+                          }}
+                          inBox
+                          project={projectTag(card, cards)}
+                          fill={span > 1}
+                          body={
+                            lines && (
+                              <ProjectLines
+                                lines={lines}
+                                overflowing={lines.length > projectCapacity[2]}
+                                onTick={(row, checked) =>
+                                  void tickSubtask(card.id, row.line.id, checked)
+                                }
+                                onOpen={(row) => {
+                                  if (row.card && !justDragged.current) edit(row.card);
+                                }}
+                                onSchedule={(row) => {
+                                  if (!row.card || justDragged.current) return;
+                                  dismissToast();
+                                  setMoving({
+                                    card: row.card,
+                                    kind: 'oneTime',
+                                    mode: 'tap',
+                                    subtask: row,
+                                  });
+                                }}
+                              />
+                            )
+                          }
+                          metrics={<CardMetricsStrip card={card} />}
+                        />
+                      </Draggable>
                     </div>
                   </CardSlot>
                 );
@@ -243,17 +315,12 @@ export default function FolderPage() {
         <FolderMenu
           card={moving?.card ?? null}
           kind={moving?.kind ?? 'oneTime'}
-          tabs={moving ? subtaskMenuTabs(today, settings) : []}
-          mode="tap"
+          // Every folder but this one, today first.
+          tabs={moving ? subtaskMenuTabs(today, settings).filter((t) => t.id !== tab.id) : []}
+          mode={moving?.mode ?? 'tap'}
           today={today}
           fromBox={!moving?.subtask}
-          onFile={(target) => {
-            const current = moving;
-            setMoving(null);
-            if (!current) return;
-            if (current.subtask) schedule(current.subtask, target);
-            else move(current.card, target);
-          }}
+          onFile={file}
           onClose={closeMenu}
           schedule={
             moving?.subtask && {
@@ -267,6 +334,13 @@ export default function FolderPage() {
             }
           }
         />
+        <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
+          {moving?.mode === 'drag' && (
+            <div className={todayStyles.dragOverlay}>
+              <MiniCard categoryId={moving.card.categoryId} title={moving.card.title} width={120} />
+            </div>
+          )}
+        </DragOverlay>
       </DndContext>
     </Page>
   );

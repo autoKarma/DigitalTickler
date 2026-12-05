@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { carryTo } from './drag';
 import { finishFirstRun } from './firstRun';
 import { captureScreen } from './screenshot';
 
@@ -119,4 +120,27 @@ test('a card is moved from a folder to another, and the list view is remembered 
   await expect(page.getByRole('link', { name: /Pick up the cake/ })).toBeVisible();
   await page.getByRole('link', { name: /Pick up the cake/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Edit card' })).toBeVisible();
+});
+
+test('a card is dragged from a folder onto another folder in the slide-out menu (D-126)', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  await finishFirstRun(page);
+  await fileCard(page, 'Learn pottery', 'Idea');
+  await fileCard(page, 'Clean out the garage', 'Project');
+
+  await openFolder(page, 'Someday');
+  const { menu, drop } = await carryTo(page, 'Learn pottery', 'Next month');
+  await expect(menu.getByRole('heading', { name: 'Move “Learn pottery” to…' })).toBeVisible();
+  // This folder isn't offered: the card is already in it.
+  await expect(menu.getByRole('button', { name: 'File in Someday' })).toHaveCount(0);
+  await captureScreen(page, testInfo, 'folder-drag', false);
+  await drop();
+
+  await expect(page.getByText('Moved “Learn pottery” → Next month')).toBeVisible();
+  await expect(folderCards(page)).toHaveCount(1);
+  await openFolder(page, 'Next month');
+  await expect(folderCards(page)).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Learn pottery' })).toBeVisible();
 });
