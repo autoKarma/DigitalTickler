@@ -44,6 +44,16 @@ describe('boxSections', () => {
     expect(sections).toHaveLength(28);
   });
 
+  it('keeps a card filed behind a month tab behind its season while month tabs are off (D-145)', () => {
+    const april = card({ tabId: 'apr' });
+    const behind = (on: boolean) =>
+      boxSections({ ...settings, showMonthTabs: on }, categories, [april], today)
+        .filter((s) => s.cards.length > 0)
+        .map((s) => s.id);
+    expect(behind(false)).toEqual(['spring']);
+    expect(behind(true)).toEqual(['apr']);
+  });
+
   it('puts each card behind the tab it belongs to today', () => {
     const sections = boxSections(
       settings,
@@ -96,19 +106,20 @@ describe('boxSections', () => {
 });
 
 describe('themeSettings', () => {
-  it('passes on the colors the user chose and the handwriting setting', () => {
+  it('passes on the colors the user chose, the handwriting and the card text size', () => {
     const chores = createCustomCategory(
       { name: 'Chores', kind: 'oneTime', color: '#88cc88', order: 5 },
       ctx,
     );
-    const theme = themeSettings({ ...settings, tabColors: { day: '#ffccdd' }, handwriting: true }, [
-      ...categories,
-      chores,
-    ]);
+    const theme = themeSettings(
+      { ...settings, tabColors: { day: '#ffccdd' }, handwriting: true, fontScale: 1.5 },
+      [...categories, chores],
+    );
     expect(theme).toEqual({
       categoryColors: { [chores.id]: '#88cc88' },
       tabColors: { day: '#ffccdd' },
       handwriting: true,
+      fontScale: 1.5,
     });
   });
 });
