@@ -5,16 +5,17 @@
 ## Current position
 - **Phase:** 7 — Card box, management and settings
 - **Branch:** `phase-07-card-management` (from `main` after the Phase 6 PR #7 merged)
-- **State:** 7.1, 7.2a, 7.2b and 7.2c done. 7.2d next.
+- **State:** 7.1 and 7.2 (a–d) done. 7.3 next.
 
 ## Next up
-**Phase 7, Part 7.2d — Metrics and colors in bulk** (D-135): turn metrics on or off for the selected cards, and give cards a color of their own from a large palette of chips. Ask the user about the palette (how many chips, which colors, where else a card's own color can be set, e.g. the editor) and how a card's own color interacts with category colors in 7.3.
+**Phase 7, Part 7.3 — Settings**: category colors (tabs and cards), custom categories with color and default frequency, font size, cards per view, auto-condense, week start, review day, export/import backup (D-067). Likely too big for one part: propose a split first. Ask the user about the layout of the Settings page and how a type's new color treats cards that have their own (D-141: a card's own color wins).
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
+- **7.3 (D-141):** when a type gets a new color in Settings, cards with their own color keep it; confirm that, and whether Settings also offers "clear every card's own color".
 - **7.5 (D-138):** how the one-letter type buttons look and are told apart, and whether full names show when they fit.
 - **7.4 (D-134):** with slide-out folders when dragging in the editor, does the bottom tab rail go away or stay for tapping and for showing where the card will be filed?
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
@@ -75,7 +76,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 7.2a Browsing every card — 2026-12-05 (split from 7.2, D-133)
 - [x] 7.2b Bulk actions — 2026-12-05 (D-135, D-137; re-cut into 7.2b–d)
 - [x] 7.2c Pausing repeating cards — 2026-12-05 (D-136, D-139, D-140)
-- [ ] 7.2d Metrics and colors in bulk (D-135)
+- [x] 7.2d Metrics and colors in bulk — 2026-12-05 (D-141, D-142)
 - [ ] 7.3 Settings
 - [ ] 7.4 Slide-out folders in the card editor (added by the user, D-134)
 - [ ] 7.5 Card types on one row in the editor (added by the user, D-138)
@@ -103,6 +104,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 7.2d
+- The user chose (D-141): 36 color chips (24 soft card-stock colors, 12 bolder) plus Type's color, no free picker; set from the Cards page (More → Color) and in the editor (a Color button by the type buttons, folded away); shown everywhere the card is drawn; bulk metrics On / Off / As in Settings.
+- Built (D-142): `Card.color` (schema v9); domain `colorForBulk`, `metricsForBulk`; store `bulkColor`, `bulkMetrics`; theme `cardSwatch`, `inkFor` (white text on dark chips, lighter squares there), `cardColorPresets`; `IndexCard`/`MiniCard` `color` prop and the card box; `ui/CardColorPicker`; `features/cards/` `ColorSheet`, `MetricsSheet`, `ChoiceButton` (moved out of the schedule pop-up), More in `BulkBar`; editor `ColorRow`.
+- Tests: domain (bulk, card model, schema v9), theme (every chip readable), store (`state/bulk.test.ts`), RTL (`CardColorPicker.test.tsx`, `CardsPage.bulk.test.tsx`, `EditCardPage.color.test.tsx`, messages), E2E (`e2e/bulk.spec.ts`; screenshots `cards-bulk-color`, `cards-colored-grid`, `cards-bulk-metrics`, `editor-color`, `today-colored`). 1391 unit/component tests, line coverage 95.8%; all 164 E2E pass.
+- Note: on a phone the Color button shares the last row of type buttons, because an extra row put the editor's drag handle and the tab rail too far apart and two drag E2E tests failed (D-142). 7.5 will rework that row.
+- Next: 7.3.
 
 ### 2026-12-05 — Part 7.2c
 - The user chose (D-139): a dashed tag with a pause icon ("⏸ till Dec 19", the icon alone in Someday) instead of the word; Resume now in the editor, and moving to Today resumes; paused cards move from their folder too.

@@ -253,6 +253,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 7.2d Metrics and colors in bulk (D-135)
 - Bulk: turn metrics on or off for the selected cards; give them a color of their own from a large palette of color chips (not a full color picker). A card's own color overrides its type's color everywhere it is drawn. Data change (schema bump).
+- ✅ Built as D-142. The user's choices (D-141): 36 chips (24 soft, 12 bolder) plus Type's color; set from the Cards page (More → Color) and in the editor (a Color button by the type buttons); shown everywhere the card is drawn; metrics On / Off / As in Settings.
 - **WL:** 7.10, 5.9.
 
 ### 7.3 Settings
