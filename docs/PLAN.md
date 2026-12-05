@@ -274,9 +274,9 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - Tests: RTL, integration round trip, E2E download and upload.
 - Settled (D-156, D-157): a Backup section last; one summary sheet with Export my data first / Replace my data / Cancel; Undo after an import; Last exported date.
 
-### 7.4 Slide-out folders in the card editor (added by the user on 2026-12-05, D-134)
+### 7.4 Slide-out folders in the card editor (added by the user on 2026-12-05, D-134) ✅
 - When a card (or a subtask line) is dragged in the card editor, the folders slide out from the right, as on Today and in the card box, instead of the tab rail along the bottom.
-- ⏸ Ask then: whether the bottom rail goes away entirely or stays for tapping (and showing where the card will be filed), and what the tap alternative is if it goes.
+- ✅ Settled (D-158): the rail goes away entirely. Tapping files through the quick dates and the Date field. Built as D-159.
 - Tests: RTL and E2E for dragging onto the slide-out folders from the editor (new card, editing, a subtask line), updated screenshots.
 
 ### 7.5 Card types on one row in the editor (added by the user on 2026-12-05, D-138)
