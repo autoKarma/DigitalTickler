@@ -97,3 +97,30 @@ test('a repeating card is dragged from Saturday onto Friday, and left unmarked i
   await expect(table(page).getByRole('article', { name: 'Water the plants' })).toBeVisible();
   await expect(page.getByText('From Sat', { exact: true })).toHaveCount(0);
 });
+
+test('pulled to today, then moved past its usual day: a striped, temporary skip (D-091, D-132)', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  await finishFirstRun(page);
+  await fileSaturdayCard(page, 'Water the plants');
+  await openFolder(page, 'Saturday');
+  await page.getByRole('button', { name: 'Move: Water the plants' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'File in Thursday' }).click();
+  await page.getByRole('link', { name: 'Today' }).click();
+
+  // Moved on to Sunday: after Saturday, before next Saturday.
+  const { drop } = await carryTo(page, 'Water the plants', 'Sunday');
+  await drop();
+  await expect(table(page).getByRole('article', { name: 'Water the plants' })).toHaveCount(0);
+
+  // On Saturday the skip shows, striped: done on Sunday it still counts as Saturday's.
+  await page.clock.setFixedTime(new Date('2026-12-05T10:00:00'));
+  await page.goto('/');
+  await openFolder(page, 'Sunday');
+  const card = page.getByRole('article', { name: 'Water the plants' });
+  await expect(card.locator('[data-state="skippedForNow"]')).toHaveCount(1);
+  await captureScreen(page, testInfo, 'skipped-for-now');
+  await page.getByRole('button', { name: 'Done: Water the plants' }).click();
+  await expect(page.getByText('No cards behind Sunday.')).toBeVisible();
+});

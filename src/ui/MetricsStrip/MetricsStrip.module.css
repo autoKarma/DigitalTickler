@@ -42,6 +42,15 @@
   border-color: var(--strip-skip, var(--swatch-skip, var(--color-skip)));
 }
 
+/* A skip that is only for now (D-091, D-132): diagonal stripes of the skipped gray. */
+.square[data-state='skippedForNow'] {
+  --strip-gray: var(--strip-skip, var(--swatch-skip, var(--color-skip)));
+  /* Under the border too: the squares are only 6–11px, so every pixel counts. */
+  background: repeating-linear-gradient(-45deg, var(--strip-gray) 0 1px, transparent 1px 2.2px)
+    border-box;
+  border-color: transparent;
+}
+
 /* A routine's day (D-110): from the skipped gray (none done) to the done shade (all done). */
 .square[data-state='partial'] {
   --strip-shade: color-mix(
