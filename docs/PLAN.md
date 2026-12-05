@@ -289,11 +289,13 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ## Phase 8 — Zone/group creation · `phase-08-zones`
 
-### 8.1 Creation chooser
+### 8.1 Creation chooser ✅
 - "Cards" area: half-screen split, individual card (picture and short explanation) vs zone/group (a list turning into cards).
+- ✅ Settled (D-162): + New card stays a shortcut to the editor; "Cards" becomes "Cards/Zones", a landing page with the Cards and Zones halves side by side on every screen; Zones opens a list of zones (creating and opening a zone is 8.2).
 - **WL:** 7.1, 7.2.
 
 ### 8.2 Zone page
+- "+ New zone" on the Zones page (D-162); tapping a zone in the list opens its page.
 - Title, optional zone color, a table of task / frequency (daily, weekly, monthly) / card-exists indicator. Revisit and extend later.
 - **WL:** 7.11.1–4.
 

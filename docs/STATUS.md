@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 7 — Card box, management and settings
-- **Branch:** `phase-07-card-management` (from `main` after the Phase 6 PR #7 merged)
-- **State:** Phase 7 done (7.1 to 7.5). Phase PR open to `main`, waiting for review.
+- **Phase:** 8 — Zone/group creation
+- **Branch:** `phase-08-zones` (from `main` after the Phase 7 PR #8 merged)
+- **State:** 8.1 done. 8.2 next.
 
 ## Next up
-**Phase 8, Part 8.1 — Creation chooser**, once a person has merged the Phase 7 PR. Run the start protocol and check PLAN.md for anything to ask first.
+**Phase 8, Part 8.2 — Zone page**: "+ New zone" on the Zones page, and a zone's page with its title, optional color and a task / frequency / card-exists table. Ask first about the table's layout on a phone and how a task is added and edited.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -81,7 +81,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 7.5 Card types on one row in the editor (added by the user, D-138) — 2026-12-05 (D-161)
 
 ### Phase 8 — Zone/group creation
-- [ ] 8.1 Creation chooser
+- [x] 8.1 Creation chooser — 2026-12-06 (D-162)
 - [ ] 8.2 Zone page
 - [ ] 8.3 Bulk generation and review
 
@@ -103,6 +103,12 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-06 — Part 8.1
+- "Cards" in the top bar is now "Cards/Zones" (D-162): a landing page with the Cards and Zones halves side by side on every screen size. The card list moved to `#/cards/all` (unchanged, plus a "‹ Cards/Zones" back link); `#/zones` lists zones with "N tasks, M with cards", or explains zones when there are none.
+- The store now loads `zones`. New `src/domain/zones/` (summary, sort). `Page` has an optional `back` link. The top bar's spacing tightens on narrow phones so it stays on one line.
+- E2E: new `e2e/cardsZones.spec.ts`; `e2e/nav.ts` has `openCards` for specs that open the card list. Screenshots `cards-zones`, `zones-empty`.
+- Next: 8.2.
 
 ### 2026-12-05 — Part 7.5
 - Card type buttons on a phone: rows of five, built-in types first, the Color swatch at the end of the first row; custom types start a second row. Full names when they fit, otherwise short labels (D R O I P; Pr and Pe when types share a letter). Wide screens unchanged (D-161).
