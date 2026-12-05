@@ -279,9 +279,9 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - ✅ Settled (D-158): the rail goes away entirely. Tapping files through the quick dates and the Date field. Built as D-159. Someday is pinned below the folders for every card, everywhere (D-160).
 - Tests: RTL and E2E for dragging onto the slide-out folders from the editor (new card, editing, a subtask line), updated screenshots.
 
-### 7.5 Card types on one row in the editor (added by the user on 2026-12-05, D-138)
+### 7.5 Card types on one row in the editor (added by the user on 2026-12-05, D-138) ✅
 - On the card editor (new card and editing), the card type buttons fit on **one row**, even if that means shrinking each to a one-letter abbreviation of its type (e.g. D, R, O, I, P). Today they can wrap onto three rows on a phone, which takes too much room.
-- ⏸ Ask then: how the abbreviations look and are told apart (two types can share a first letter once custom categories exist, 7.3), whether full names come back when they fit (e.g. on desktop), and how many types one row holds before something else happens.
+- ✅ Settled (D-161): full names when they fit, else short labels (D R O I P, more letters when shared); rows of five on a phone with the built-in types first and custom types on a second row; the Color swatch ends the first row.
 - Tests: RTL (every type still reachable and named for screen readers), E2E at phone and desktop widths (one row, no sideways scroll), updated screenshots.
 - **WL:** 7.4.6.
 

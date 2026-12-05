@@ -5,17 +5,16 @@
 ## Current position
 - **Phase:** 7 — Card box, management and settings
 - **Branch:** `phase-07-card-management` (from `main` after the Phase 6 PR #7 merged)
-- **State:** 7.1, 7.2 (a–d), 7.3 (a–c) and 7.4 done. 7.5 next.
+- **State:** Phase 7 done (7.1 to 7.5). Phase PR open to `main`, waiting for review.
 
 ## Next up
-**Phase 7, Part 7.5 — Card types on one row in the editor** (D-138). Ask first (open question below) how the one-letter type buttons look and are told apart, and whether full names show when they fit. 7.5 is the last part of Phase 7 and ends with the phase PR.
+**Phase 8, Part 8.1 — Creation chooser**, once a person has merged the Phase 7 PR. Run the start protocol and check PLAN.md for anything to ask first.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
 ## Open questions for the user
-- **7.5 (D-138):** how the one-letter type buttons look and are told apart, and whether full names show when they fit.
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
 - **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
 - **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
@@ -79,7 +78,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 7.3b Colors and categories — 2026-12-05 (D-152, D-153, D-154, D-155)
 - [x] 7.3c Backup — 2026-12-05 (D-156, D-157)
 - [x] 7.4 Slide-out folders in the card editor — 2026-12-05 (added by the user, D-134; D-158–D-160)
-- [ ] 7.5 Card types on one row in the editor (added by the user, D-138)
+- [x] 7.5 Card types on one row in the editor (added by the user, D-138) — 2026-12-05 (D-161)
 
 ### Phase 8 — Zone/group creation
 - [ ] 8.1 Creation chooser
@@ -104,6 +103,11 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-05 — Part 7.5
+- Card type buttons on a phone: rows of five, built-in types first, the Color swatch at the end of the first row; custom types start a second row. Full names when they fit, otherwise short labels (D R O I P; Pr and Pe when types share a letter). Wide screens unchanged (D-161).
+- New pure function `typeAbbreviations` (`src/domain/cards/typeLabels.ts`) with tests. RTL tests for names and order; new E2E `e2e/typeRow.spec.ts` (phone: one row, second row for a custom type, no sideways scroll; desktop: full names). Screenshots `card-editor-type-row`, `card-editor-type-rows` (scrolled so the types show above the floating File bar).
+- Phase 7 is complete: PR opened to `main`.
 
 ### 2026-12-05 — Part 7.4
 - In the card editor, carrying the card or a project's subtask line slides the folders out from the right (`FolderMenu`, drag mode). The bottom tab rail is gone (D-158). Tapping to file uses the quick dates and the Date field.
