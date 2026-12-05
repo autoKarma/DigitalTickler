@@ -147,4 +147,5 @@ Make family groups, assign roles to group members. Yams are assigned to a differ
    1. The user can drag a card into any of the three areas.
    2. For a daily or recurring card, the app remembers the area the user chose and puts the card there by default the next time it comes up. Dragging it to another area updates that default every time.
    3. Condense doesn't change a card's area, and no extra blank space is needed to mark a break between the areas.
-   4. Why: when the user opens Today, the cards should be in the rough order the day's tasks need doing, so a card for right before bed isn't first on the table while a morning card is last and off the screen. The user is open to better ways of doing this.
+   4. One-time cards appear in the middle area by default (added 2026-12-05).
+   5. Why: when the user opens Today, the cards should be in the rough order the day's tasks need doing, so a card for right before bed isn't first on the table while a morning card is last and off the screen. The user is open to better ways of doing this.
