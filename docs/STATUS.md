@@ -16,6 +16,7 @@
 
 ## Open questions for the user
 - **7.2c (D-136):** how a paused card looks (in its folder, on its Cards row, its metrics strip), and what editing a paused card does.
+- **7.5 (D-138):** how the one-letter type buttons look and are told apart, and whether full names show when they fit.
 - **7.4 (D-134):** with slide-out folders when dragging in the editor, does the bottom tab rail go away or stay for tapping and for showing where the card will be filed?
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
 - **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
@@ -78,6 +79,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 7.2d Metrics and colors in bulk (D-135)
 - [ ] 7.3 Settings
 - [ ] 7.4 Slide-out folders in the card editor (added by the user, D-134)
+- [ ] 7.5 Card types on one row in the editor (added by the user, D-138)
 
 ### Phase 8 — Zone/group creation
 - [ ] 8.1 Creation chooser
