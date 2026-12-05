@@ -449,7 +449,12 @@ export default function CatchUpPage() {
         <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
           {moving?.mode === 'drag' && (
             <div className={styles.dragOverlay}>
-              <MiniCard categoryId={moving.card.categoryId} title={moving.card.title} width={120} />
+              <MiniCard
+                categoryId={moving.card.categoryId}
+                color={moving.card.color}
+                title={moving.card.title}
+                width={120}
+              />
             </div>
           )}
         </DragOverlay>

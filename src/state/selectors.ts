@@ -35,14 +35,14 @@ export function boxSections(
   today: LocalDate,
 ): CardBoxSection[] {
   const layout = tabLayout(today, settings);
-  const byTab = new Map<string, { categoryId: string }[]>();
+  const byTab = new Map<string, { categoryId: string; color: string | null }[]>();
   for (const card of cards) {
     const kind = kindOf(card.categoryId, categories);
     if (kind === undefined) continue;
     const tabId = placeCard(card, kind, today, layout);
     if (tabId === null) continue;
     const list = byTab.get(tabId) ?? [];
-    list.push({ categoryId: card.categoryId });
+    list.push({ categoryId: card.categoryId, color: card.color });
     byTab.set(tabId, list);
   }
   return [...layout.tabs]

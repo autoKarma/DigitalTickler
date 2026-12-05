@@ -16,8 +16,8 @@ export interface CardBoxSection {
   abbr?: string | undefined;
   /** Divider color: a tab color id (day, future, archive), or a category id to borrow its color. */
   colorId: string;
-  /** Cards behind this divider, front to back. Only their categories are drawn. */
-  cards: readonly { categoryId: string }[];
+  /** Cards behind this divider, front to back. Only their colors are drawn. */
+  cards: readonly { categoryId: string; color?: string | null }[];
 }
 
 /**
@@ -116,6 +116,8 @@ export interface CardShape extends ShapeBase {
   kind: 'card';
   sectionId: string;
   categoryId: string;
+  /** The card's own color (D-141); none: its type's. */
+  color: string | null;
 }
 
 export type BoxShape = DividerShape | CardShape;
@@ -217,6 +219,7 @@ export function layoutCardBox(
         kind: 'card',
         sectionId: section.id,
         categoryId: card.categoryId,
+        color: card.color ?? null,
         z: cz,
         x: edges.left,
         y: cardTop,

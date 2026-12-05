@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { Card, CardKind } from '@domain/model';
 import { CheckIcon, SkipIcon } from '@ui/icons/icons';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
-import { categorySwatch, swatchVars } from '@ui/theme/theme';
+import { cardSwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import styles from './Today.module.css';
 import { PausedTag } from './PausedTag';
@@ -33,7 +33,8 @@ export interface TodayCardProps {
    * A project's subtask card: a small tag in the project's color, naming the project, that
    * opens it (D-117).
    */
-  project?: { title: string; categoryId: string; onOpen: () => void } | undefined;
+  project?:
+    { title: string; categoryId: string; color?: string | null; onOpen: () => void } | undefined;
   /** More on the card face, under the title: e.g. a project's subtasks (6.2b). */
   body?: ReactNode;
   /** Fill a slot 2 or 3 cards tall (a project with many subtasks, D-119). */
@@ -118,6 +119,7 @@ export function TodayCard({
   return (
     <IndexCard
       categoryId={card.categoryId}
+      color={card.color}
       categoryLabel={categoryLabel}
       title={card.title}
       onEdit={onEdit}
@@ -134,7 +136,7 @@ export function TodayCard({
             <button
               type="button"
               className={styles.projectTag}
-              style={swatchVars(categorySwatch(theme, project.categoryId))}
+              style={swatchVars(cardSwatch(theme, project))}
               aria-label={`Open the project “${project.title}”`}
               disabled={disabled}
               onClick={project.onOpen}

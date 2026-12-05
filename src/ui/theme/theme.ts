@@ -75,12 +75,32 @@ export function skipGray(base: string): string {
   return rgbToHex(hslToRgb({ h: hue, s: 11, l: Math.min(Math.round(l - 10), 82) }));
 }
 
-/** Derives the full swatch from one base (paper) color; `skip` overrides the derived gray. */
-export function swatchFromBase(base: string, skip = skipGray(base)): Swatch {
+/** White text on a paper too dark for black to read well (D-141's bolder card colors). */
+const WHITE = '#ffffff';
+
+/** The text color for a paper: the soft ink, black, or white, whichever reads (WCAG). */
+export function inkFor(base: string): string {
+  if (contrastRatio(base, neutrals.ink) >= 7) return neutrals.ink;
+  return contrastRatio(base, '#000000') >= 4.5 ? '#000000' : WHITE;
+}
+
+/**
+ * Derives the full swatch from one base (paper) color; `skip` overrides the derived gray.
+ * On a dark paper (white text) the metrics squares are lighter than the paper instead of
+ * darker, so they still show.
+ */
+export function swatchFromBase(base: string, skip?: string): Swatch {
+  const ink = inkFor(base);
+  const dark = ink === WHITE;
   const edge = adjust(base, -9, -20);
-  const metric = adjust(base, -17, -15);
-  const ink = contrastRatio(base, neutrals.ink) >= 7 ? neutrals.ink : '#000000';
-  return { paper: base.toLowerCase(), edge, metric, skip, ink };
+  const metric = dark ? adjust(base, 22, -10) : adjust(base, -17, -15);
+  return { paper: base.toLowerCase(), edge, metric, skip: skip ?? skipGrayFor(base, dark), ink };
+}
+
+function skipGrayFor(base: string, dark: boolean): string {
+  if (!dark) return skipGray(base);
+  const { h, l } = rgbToHsl(hexToRgb(base));
+  return rgbToHex(hslToRgb({ h, s: 8, l: Math.round(l + 14) }));
 }
 
 function pickColor(candidate: string | undefined, fallback: string): string {
@@ -115,6 +135,26 @@ export function createTheme(settings: ThemeSettings = {}): Theme {
 /** The swatch for a category, falling back to the one-time (white) card for unknown ids. */
 export function categorySwatch(theme: Theme, categoryId: string): Swatch {
   return theme.categories[categoryId] ?? theme.categories.oneTime;
+}
+
+const cardSwatches = new Map<string, Swatch>();
+
+/**
+ * The swatch a card is drawn in (part 7.2d, D-141): its own color when it has one, else
+ * its type's.
+ */
+export function cardSwatch(
+  theme: Theme,
+  card: { categoryId: string; color?: string | null },
+): Swatch {
+  const color = card.color;
+  if (color == null || !isHexColor(color)) return categorySwatch(theme, card.categoryId);
+  let swatch = cardSwatches.get(color);
+  if (!swatch) {
+    swatch = swatchFromBase(color);
+    cardSwatches.set(color, swatch);
+  }
+  return swatch;
 }
 
 function kebab(value: string): string {

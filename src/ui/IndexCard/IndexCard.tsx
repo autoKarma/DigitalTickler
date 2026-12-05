@@ -1,12 +1,14 @@
 import { useId, type ReactNode } from 'react';
 import { PencilIcon } from '@ui/icons/icons';
-import { categorySwatch, swatchVars } from '@ui/theme/theme';
+import { cardSwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import styles from './IndexCard.module.css';
 
 export interface IndexCardProps {
   /** Category id (built-in or custom); picks the card color from the theme. */
   categoryId: string;
+  /** The card's own color (part 7.2d, D-141), over its type's. */
+  color?: string | null | undefined;
   /** Category name shown in the top-left corner. */
   categoryLabel: string;
   /** Optional zone or other grouping, shown under the category. */
@@ -48,6 +50,7 @@ export interface IndexCardProps {
 /** A 3×5 index card (WL 7.4). Purely presentational. */
 export function IndexCard({
   categoryId,
+  color = null,
   categoryLabel,
   zone,
   badge,
@@ -71,7 +74,7 @@ export function IndexCard({
   return (
     <article
       className={classes}
-      style={swatchVars(categorySwatch(theme, categoryId))}
+      style={swatchVars(cardSwatch(theme, { categoryId, color }))}
       aria-labelledby={titleField === undefined ? titleId : undefined}
       aria-label={titleField === undefined ? undefined : title.trim() || 'New card'}
       data-category={categoryId}

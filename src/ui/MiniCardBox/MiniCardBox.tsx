@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { categorySwatch, type Swatch } from '@ui/theme/theme';
+import { cardSwatch, categorySwatch, type Swatch } from '@ui/theme/theme';
 import { adjust, isHexColor } from '@ui/tokens/color';
 import { useTheme } from '@ui/theme/useTheme';
 import {
@@ -105,7 +105,7 @@ export function MiniCardBox({
         <path d={inner} fill="var(--color-box-shade)" />
         {layout.shapes.map((shape, index) => {
           if (shape.kind === 'card') {
-            const swatch = categorySwatch(theme, shape.categoryId);
+            const swatch = cardSwatch(theme, shape);
             return (
               <rect
                 key={index}

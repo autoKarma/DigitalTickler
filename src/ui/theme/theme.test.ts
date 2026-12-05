@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio, hexToRgb, relativeLuminance, rgbToHsl } from '@ui/tokens/color';
-import { defaultCategoryColors, defaultTabColors, neutrals } from '@ui/tokens/palette';
+import {
+  cardColorPresets,
+  defaultCategoryColors,
+  defaultTabColors,
+  neutrals,
+} from '@ui/tokens/palette';
 import { fontFamily } from '@ui/tokens/tokens';
 import {
+  cardSwatch,
   categorySwatch,
   createTheme,
   skipGray,
@@ -109,6 +115,44 @@ describe('createTheme', () => {
 
   it('falls back to the one-time (white) swatch for an unknown category', () => {
     expect(categorySwatch(theme, 'nope')).toEqual(theme.categories.oneTime);
+  });
+});
+
+describe('card colors (part 7.2d, D-141)', () => {
+  const theme = createTheme();
+
+  it('36 distinct named chips: 24 soft, then 12 bolder', () => {
+    expect(cardColorPresets).toHaveLength(36);
+    expect(new Set(cardColorPresets.map((p) => p.color)).size).toBe(36);
+    expect(new Set(cardColorPresets.map((p) => p.name)).size).toBe(36);
+    for (const { color } of cardColorPresets.slice(0, 24)) {
+      expect(swatchFromBase(color).ink).not.toBe('#ffffff');
+    }
+  });
+
+  it('every chip’s text, completed and skipped squares show on its paper', () => {
+    for (const { name, color } of cardColorPresets) {
+      const swatch = swatchFromBase(color);
+      expect(contrastRatio(swatch.paper, swatch.ink), name).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(swatch.paper, swatch.metric), name).toBeGreaterThan(1.2);
+      expect(contrastRatio(swatch.paper, swatch.skip), name).toBeGreaterThan(1.1);
+    }
+  });
+
+  it('white text on the darker bolder colors, with lighter squares', () => {
+    const indigo = swatchFromBase('#5359b8');
+    expect(indigo.ink).toBe('#ffffff');
+    expect(relativeLuminance(indigo.metric)).toBeGreaterThan(relativeLuminance(indigo.paper));
+    expect(relativeLuminance(indigo.skip)).toBeGreaterThan(relativeLuminance(indigo.paper));
+  });
+
+  it('cardSwatch: the card’s own color, else its type’s', () => {
+    expect(cardSwatch(theme, { categoryId: 'idea', color: null })).toBe(theme.categories.idea);
+    expect(cardSwatch(theme, { categoryId: 'idea' })).toBe(theme.categories.idea);
+    expect(cardSwatch(theme, { categoryId: 'idea', color: 'oops' })).toBe(theme.categories.idea);
+    const own = cardSwatch(theme, { categoryId: 'idea', color: '#cdeee2' });
+    expect(own).toEqual(swatchFromBase('#cdeee2'));
+    expect(cardSwatch(theme, { categoryId: 'daily', color: '#cdeee2' })).toBe(own);
   });
 });
 

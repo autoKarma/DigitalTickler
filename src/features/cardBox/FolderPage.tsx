@@ -39,7 +39,7 @@ import { useAppStore } from '@state/index';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { Page } from '@ui/Page/Page';
-import { categorySwatch, swatchVars } from '@ui/theme/theme';
+import { cardSwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import todayStyles from '@features/today/Today.module.css';
 import styles from './CardBox.module.css';
@@ -370,7 +370,12 @@ export default function FolderPage() {
         <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
           {moving?.mode === 'drag' && (
             <div className={todayStyles.dragOverlay}>
-              <MiniCard categoryId={moving.card.categoryId} title={moving.card.title} width={120} />
+              <MiniCard
+                categoryId={moving.card.categoryId}
+                color={moving.card.color}
+                title={moving.card.title}
+                width={120}
+              />
             </div>
           )}
         </DragOverlay>
@@ -403,7 +408,7 @@ function FolderList({
             <a
               className={styles.row}
               href={hrefForCard(card.id)}
-              style={swatchVars(categorySwatch(theme, card.categoryId))}
+              style={swatchVars(cardSwatch(theme, card))}
               data-drag-handle
               draggable={false}
               onClick={(event) => {

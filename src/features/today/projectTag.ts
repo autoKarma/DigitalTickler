@@ -10,6 +10,7 @@ export function projectTag(card: Card, cards: readonly Card[]): TodayCardProps['
   return {
     title: project.title,
     categoryId: project.categoryId,
+    color: project.color,
     onOpen: () => {
       window.location.hash = hrefForCard(project.id);
     },
