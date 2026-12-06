@@ -104,6 +104,11 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 
 ## Hand-off notes (latest first)
 
+### 2026-12-06 — Hotfix: Finished today sheet crash
+- Reported by the user: opening either pile crashed the app on the day Phase 7 was deployed. The cause was old Put back copies in the saved Today table, which had no `pauses` (D-168, WISHLIST "Added later" 3).
+- Fixed on `hotfix-finished-sheet-crash` (from `main`, PR to `main`): `upgradeCard`, and `tableFor` upgrading or dropping the copies; a new `ErrorBoundary` screen. Tests: `card.test.ts`, `today.test.ts`, `FinishedSheetUpgrade.test.tsx` (fails without the fix), `ErrorBoundary.test.tsx`.
+- Phase 9 is unchanged: 9.1 is on `phase-09-weekly-review`; next up is 9.2.
+
 ### 2026-12-06 — Part 9.1
 - The user chose (D-167): a banner on Today ("Weekly review: N cards to look over." with Not now / Review); the review stays on offer until the next review day; Not now hides the banner until tomorrow, with Undo; no on-demand review.
 - Built (D-167): domain `currentReviewDate` and `pendingReview`; `reviewSections` gains `placedOn` (a late review places cards as they are now); `finishReview` gives no skip to cards filed after the review day. Meta `reviewDoneOn` and `reviewSnoozedOn`; the first open marks the current review done. Store `snoozeReview` / `undoSnoozeReview`; selectors `currentReview` and `showsReviewBanner`. `ReviewBanner` on Today under the catch-up banner. Route `#/review` (`features/review/ReviewPage`), a read-only first version of the review screen.

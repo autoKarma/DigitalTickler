@@ -4,6 +4,7 @@ import TodayPage from '@features/today/TodayPage';
 import { StoreProvider, themeSettings, useAppStore, type AppStore } from '@state/index';
 import { ThemeProvider } from '@ui/theme/ThemeProvider';
 import { createDefaultStore } from './defaultStore';
+import { ErrorBoundary } from './ErrorBoundary';
 import { useHash, useRoute, type Route } from './router';
 import { useDayRefresh } from './useDayRefresh';
 import { StoreToast } from './shell/StoreToast';
@@ -43,7 +44,9 @@ export function App({ store }: AppProps) {
   useDayRefresh(appStore);
   return (
     <StoreProvider store={appStore}>
-      <Themed />
+      <ErrorBoundary>
+        <Themed />
+      </ErrorBoundary>
     </StoreProvider>
   );
 }
@@ -94,22 +97,23 @@ function Screens() {
   if (!firstRunDone) return <FirstRunPage onChoose={finishFirstRun} />;
 
   const Current = PAGES[route];
+  const screenKey =
+    route === 'card' ||
+    route === 'routine' ||
+    route === 'folder' ||
+    route === 'zone' ||
+    route === 'zone-review'
+      ? hash
+      : route;
   return (
     <div className={styles.shell}>
       <TopBar route={route} />
-      <Suspense fallback={null}>
-        <Current
-          key={
-            route === 'card' ||
-            route === 'routine' ||
-            route === 'folder' ||
-            route === 'zone' ||
-            route === 'zone-review'
-              ? hash
-              : route
-          }
-        />
-      </Suspense>
+      {/* The top bar stays usable; going to another screen tries again. */}
+      <ErrorBoundary resetKey={hash}>
+        <Suspense fallback={null}>
+          <Current key={screenKey} />
+        </Suspense>
+      </ErrorBoundary>
       <ProjectCelebration />
       <StoreToast />
     </div>

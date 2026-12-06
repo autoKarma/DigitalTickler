@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCompletion } from '../model/completion';
+import type { Card } from '../model/card';
 import { createCustomCategory } from '../model/category';
 import { CATEGORIES, MONTHS_ON, SETTINGS, active, d, testCtx } from './testkit';
 import {
@@ -176,6 +177,49 @@ describe('the table of the day', () => {
   it('reads a table stored before the skipped pile with an empty one (D-100)', () => {
     const old = { date: today, gaps: ['a'], done: ['a'] } as unknown as TodayTable;
     expect(tableFor(old, today)).toEqual(t(['a'], ['a']));
+  });
+
+  it('upgrades finished copies saved by an older version, so the Finished today sheet can read them', () => {
+    const card = active({ categoryId: 'daily' });
+    const old: Record<string, unknown> = { ...card };
+    delete old.pauses;
+    delete old.color;
+    const stored = {
+      ...t([], [card.id]),
+      finished: { [card.id]: { before: old as unknown as Card, added: [], replaced: [] } },
+    };
+    const table = tableFor(stored, today);
+    expect(table.finished[card.id]?.before.pauses).toEqual([]);
+    expect(table.finished[card.id]?.before.color).toBeNull();
+    expect(table.done).toEqual([card.id]);
+  });
+
+  it('drops finished copies it cannot read; their cards stay on the piles, without Put back', () => {
+    const good = active({ categoryId: 'oneTime' });
+    const stored = {
+      ...t([], ['broken', 'bad-date', good.id]),
+      finished: {
+        broken: { before: null as unknown as Card, added: [], replaced: [] },
+        'bad-date': {
+          before: { ...good, id: 'bad-date', dueDate: 'soon' } as unknown as Card,
+          added: [],
+          replaced: [],
+        },
+        [good.id]: { before: good, added: [], replaced: [] },
+      },
+    };
+    const table = tableFor(stored, today);
+    expect(Object.keys(table.finished)).toEqual([good.id]);
+    expect(table.done).toEqual(['broken', 'bad-date', good.id]);
+  });
+
+  it('keeps a current table as it is', () => {
+    const card = active({ categoryId: 'oneTime' });
+    const stored = {
+      ...t([], [card.id]),
+      finished: { [card.id]: { before: card, added: [], replaced: [] } },
+    };
+    expect(tableFor(stored, today)).toBe(stored);
   });
 
   it('adds a completed card to the pile, with a gap unless asked not to', () => {
