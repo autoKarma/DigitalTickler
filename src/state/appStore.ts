@@ -35,6 +35,7 @@ import {
   moveFromToday,
   putBackCard,
   reopenCard,
+  currentReviewDate,
   rollover,
   saveCardEditsInRoutine,
   skipCard,
@@ -136,6 +137,10 @@ export interface AppState {
   pastRecords: CompletionRecord[];
   /** The day catch-up was last finished; earlier days aren't offered again (D-084). */
   catchUpFrom: LocalDate | null;
+  /** The review day of the last weekly review finished (part 9.1, D-167). */
+  reviewDoneOn: LocalDate | null;
+  /** The day "Not now" hid the weekly review banner (part 9.1). */
+  reviewSnoozedOn: LocalDate | null;
   /** The Today table: the completed pile and the gaps left behind (WL 8.5). */
   table: TodayTable;
   /**
@@ -184,6 +189,13 @@ export interface AppState {
   finishCatchUp: () => Promise<LocalDate | null>;
   /** Undo for `finishCatchUp`: offers those days again. */
   undoFinishCatchUp: (previous: LocalDate | null) => Promise<void>;
+  /**
+   * "Not now" on the weekly review banner: hides it until tomorrow (D-167). Returns the
+   * day it was put off before, for Undo.
+   */
+  snoozeReview: () => Promise<LocalDate | null>;
+  /** Undo for `snoozeReview`. */
+  undoSnoozeReview: (previous: LocalDate | null) => Promise<void>;
   /** Saves the first-run mode choice (WL 4). */
   finishFirstRun: (mode: ModeId) => Promise<void>;
   /** Makes ids for new records (cards, detail lines). */
@@ -844,6 +856,8 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         routines,
         lastExported,
         zones,
+        storedReviewDoneOn,
+        reviewSnoozedOn,
       ] = await Promise.all([
         r.settings.get(),
         r.categories.list(),
@@ -854,6 +868,8 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         r.routines.list(),
         r.meta.lastExported(),
         r.zones.list(),
+        r.meta.reviewDoneOn(),
+        r.meta.reviewSnoozedOn(),
       ]);
       let cards = loaded;
       const pastFrom = addDays(today, -CATCH_UP_DAYS);
@@ -878,6 +894,12 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       if (lastOpened !== today) await r.meta.setLastOpened(today);
       // On the very first open there is nothing to catch up on before today.
       if (lastOpened === null && catchUpFrom === null) await r.meta.setCatchUpFrom(today);
+      // Nor a weekly review from before the app was first opened (D-167).
+      let reviewDoneOn = storedReviewDoneOn;
+      if (lastOpened === null && reviewDoneOn === null) {
+        reviewDoneOn = currentReviewDate(today, settings);
+        await r.meta.setReviewDoneOn(reviewDoneOn);
+      }
       const [todayRecords, pastRecords] = await Promise.all([
         r.completions.onDate(today),
         r.completions.between(pastFrom, yesterday),
@@ -894,6 +916,8 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         pastRecords,
         metricsRecords: {},
         catchUpFrom: catchUpFrom ?? (lastOpened === null ? today : null),
+        reviewDoneOn,
+        reviewSnoozedOn,
         table: tableFor(stored, today),
         lastExported,
       });
@@ -911,6 +935,8 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       todayRecords: [],
       pastRecords: [],
       catchUpFrom: null,
+      reviewDoneOn: null,
+      reviewSnoozedOn: null,
       table: emptyTable(toLocalDate(clock.now())),
       metricsRecords: {},
       newId,
@@ -1050,6 +1076,18 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const from = previous ?? addDays(get().today, -CATCH_UP_DAYS);
         await (await repositories()).meta.setCatchUpFrom(from);
         set({ catchUpFrom: from });
+      },
+
+      async snoozeReview() {
+        const { today, reviewSnoozedOn: previous } = get();
+        await (await repositories()).meta.setReviewSnoozedOn(today);
+        set({ reviewSnoozedOn: today });
+        return previous;
+      },
+
+      async undoSnoozeReview(previous) {
+        await (await repositories()).meta.setReviewSnoozedOn(previous);
+        set({ reviewSnoozedOn: previous });
       },
 
       async finishFirstRun(mode) {

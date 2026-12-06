@@ -311,6 +311,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 9.1 Review trigger and selection
 - On the review day (Sunday by default), show the sections from `reviewSections` (2.4, D-062): Next week and This month every time; Next month and the coming month's season when a month starts in the coming week. A missed review is not made up later: only the current one is offered (D-063).
+- ✅ Done (D-167): a banner on Today from the review day until the next one (Not now hides it until tomorrow), and a first, read-only `#/review` page.
 - **WL:** 8.9.
 
 ### 9.2 Review screen

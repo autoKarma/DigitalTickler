@@ -380,4 +380,15 @@ describe('meta', () => {
     await repos.meta.setCatchUpFrom(d('2026-12-03'));
     expect(await repos.meta.catchUpFrom()).toBe('2026-12-03');
   });
+
+  it('stores the last finished weekly review and the day it was put off', async () => {
+    expect(await repos.meta.reviewDoneOn()).toBeNull();
+    expect(await repos.meta.reviewSnoozedOn()).toBeNull();
+    await repos.meta.setReviewDoneOn(d('2026-12-06'));
+    await repos.meta.setReviewSnoozedOn(d('2026-12-07'));
+    expect(await repos.meta.reviewDoneOn()).toBe('2026-12-06');
+    expect(await repos.meta.reviewSnoozedOn()).toBe('2026-12-07');
+    await repos.meta.setReviewSnoozedOn(null);
+    expect(await repos.meta.reviewSnoozedOn()).toBeNull();
+  });
 });

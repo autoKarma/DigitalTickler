@@ -1,0 +1,55 @@
+/* The weekly review (part 9.1, D-167). */
+.intro {
+  max-width: 40rem;
+  margin: 0 0 var(--space-3);
+  color: var(--color-ink-muted);
+}
+
+.sections {
+  display: grid;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+/* Sections alternate a little lighter and darker to show where each one ends (WL 8.9). */
+.section {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.section[data-shade='light'] {
+  background: var(--color-surface);
+}
+
+.section[data-shade='dark'] {
+  background: color-mix(in srgb, var(--color-table) 82%, var(--color-line));
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.count,
+.hint {
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

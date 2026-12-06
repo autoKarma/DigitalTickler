@@ -13,6 +13,7 @@ export const ROUTES = [
   'box',
   'settings',
   'catch-up',
+  'review',
   'styleguide',
 ] as const;
 export type Route =

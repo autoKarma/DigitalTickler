@@ -27,6 +27,7 @@ const PAGES: Record<Exclude<Route, 'styleguide'>, ComponentType> = {
   folder: lazy(() => import('@features/cardBox/FolderPage')),
   settings: lazy(() => import('@features/settings/SettingsPage')),
   'catch-up': lazy(() => import('@features/catchUp/CatchUpPage')),
+  review: lazy(() => import('@features/review/ReviewPage')),
 };
 
 export interface AppProps {

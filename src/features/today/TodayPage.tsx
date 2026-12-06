@@ -32,6 +32,7 @@ import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { MotionCard } from '@ui/motion/MotionCard';
 import { Page } from '@ui/Page/Page';
 import { CatchUpBanner } from './CatchUpBanner';
+import { ReviewBanner } from './ReviewBanner';
 import { CompletedPile } from './CompletedPile';
 import { Draggable } from './Draggable';
 import { useDragClickGuard } from './useDragClickGuard';
@@ -385,6 +386,7 @@ export default function TodayPage() {
         onDragEnd={dragEnd}
       >
         <CatchUpBanner />
+        <ReviewBanner />
         <div ref={area} className={styles.table}>
           <LayoutGroup>
             {!entries.some((entry) => !entry.gap) && (

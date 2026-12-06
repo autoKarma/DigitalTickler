@@ -1,7 +1,9 @@
 /** Derived views of the app state. Pure functions, so components can memoize them. */
 import {
   catchUpItems,
+  pendingReview,
   placeCard,
+  type PendingReview,
   type CatchUpItem,
   tableEntries,
   tableSlots,
@@ -137,4 +139,23 @@ export function pendingCatchUp(state: {
     today: state.today,
     from: state.catchUpFrom ?? undefined,
   });
+}
+
+/** The weekly review on offer today, or null (part 9.1, D-167). */
+export function currentReview(state: {
+  cards: readonly Card[];
+  categories: readonly Category[];
+  today: LocalDate;
+  settings: Settings;
+  reviewDoneOn: LocalDate | null;
+}): PendingReview | null {
+  return pendingReview(state);
+}
+
+/** Whether Today shows the weekly review banner: a review is on offer and not put off today. */
+export function showsReviewBanner(
+  review: PendingReview | null,
+  state: { today: LocalDate; reviewSnoozedOn: LocalDate | null },
+): boolean {
+  return review !== null && state.reviewSnoozedOn !== state.today;
 }

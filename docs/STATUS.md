@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 8 — Zone/group creation
-- **Branch:** `phase-08-zones` (from `main` after the Phase 7 PR #8 merged)
-- **State:** Phase 8 done (8.1 to 8.3). Phase PR open to `main`, waiting for review.
+- **Phase:** 9 — Weekly review and nudges
+- **Branch:** `phase-09-weekly-review` (from `main` after the Phase 8 PR #9 merged)
+- **State:** 9.1 done.
 
 ## Next up
-**Phase 9, Part 9.1 — Review trigger and selection**, once a person has merged the Phase 8 PR. Run the start protocol and check PLAN.md for anything to ask first.
+**Phase 9, Part 9.2 — Review screen.** Run the start protocol and check PLAN.md for anything to ask first.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -86,7 +86,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 8.3 Bulk generation and review — 2026-12-06 (D-164, D-165)
 
 ### Phase 9 — Weekly review and nudges
-- [ ] 9.1 Review trigger and selection
+- [x] 9.1 Review trigger and selection — 2026-12-06 (D-167)
 - [ ] 9.2 Review screen
 - [ ] 9.3 "Hard to start" nudge
 
@@ -103,6 +103,12 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-06 — Part 9.1
+- The user chose (D-167): a banner on Today ("Weekly review: N cards to look over." with Not now / Review); the review stays on offer until the next review day; Not now hides the banner until tomorrow, with Undo; no on-demand review.
+- Built (D-167): domain `currentReviewDate` and `pendingReview`; `reviewSections` gains `placedOn` (a late review places cards as they are now); `finishReview` gives no skip to cards filed after the review day. Meta `reviewDoneOn` and `reviewSnoozedOn`; the first open marks the current review done. Store `snoozeReview` / `undoSnoozeReview`; selectors `currentReview` and `showsReviewBanner`. `ReviewBanner` on Today under the catch-up banner. Route `#/review` (`features/review/ReviewPage`), a read-only first version of the review screen.
+- Tests: domain (`review.test.ts`), data (`repositories.test.ts`), store (`src/state/review.test.ts`), RTL (`ReviewBanner.test.tsx`, `ReviewPage.test.tsx`), E2E `e2e/review.spec.ts`. All 209 E2E pass. Screenshots `today-review-banner`, `weekly-review`.
+- For 9.2: Finish must call `meta.setReviewDoneOn(review.reviewDate)` and apply `finishReview` with the moved card ids. The "Cards left here get a skip." hint is per section; dated cards and cards filed after the review day don't actually get one, so 9.2 may want per-card wording.
 
 ### 2026-12-06 — Part 8.3
 - The user chose (D-164): Daily tasks → Daily cards, Weekly/Monthly → Recurring every week / month; until moved, weekly cards repeat on the last day of the week and monthly cards on the last day of the month; the slide-out folders (drag) plus tap to choose; no cards exist until File.
