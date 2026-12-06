@@ -10,6 +10,7 @@ import {
   finishProblems,
   textBlock,
   touch,
+  upgradeCard,
   type Card,
 } from './card';
 import { sequentialIds } from './ids';
@@ -30,6 +31,37 @@ const weekly: RecurrenceRule = {
 function card(overrides: Partial<Card> = {}): Card {
   return { ...createCard({ categoryId: 'oneTime' }, ctx()), ...overrides };
 }
+
+describe('upgradeCard (a copy saved by an older version)', () => {
+  it('fills in fields added since, with the same defaults as the migrations', () => {
+    const old: Record<string, unknown> = { ...card({ title: 'Old' }) };
+    delete old.pauses;
+    delete old.color;
+    delete old.reviewKeptOn;
+    const upgraded = upgradeCard(old);
+    if (!upgraded) throw new Error('not upgraded');
+    expect(upgraded.pauses).toEqual([]);
+    expect(upgraded.color).toBeNull();
+    expect(upgraded.reviewKeptOn).toBeNull();
+    expect(upgraded.title).toBe('Old');
+    expect(cardProblems(upgraded)).toEqual([]);
+  });
+
+  it('keeps the values a card has, and returns a current card as it is', () => {
+    const current = card({
+      color: '#aabbcc',
+      pauses: [{ from: localDate('2026-12-01'), until: null }],
+    });
+    expect(upgradeCard(current)).toBe(current);
+  });
+
+  it('is null for something that is not a card', () => {
+    expect(upgradeCard(null)).toBeNull();
+    expect(upgradeCard('card')).toBeNull();
+    expect(upgradeCard({ title: 'no id' })).toBeNull();
+    expect(upgradeCard({ id: 'x', title: 'no type' })).toBeNull();
+  });
+});
 
 describe('pauses', () => {
   const pause = (from: string, until: string | null) => ({

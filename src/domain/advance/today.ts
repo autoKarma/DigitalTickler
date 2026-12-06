@@ -2,7 +2,7 @@
  * The Today view (WL 8.1, 8.4, 8.5; part 3.4): which cards are on the table, in what order,
  * where completed cards left a gap, and skipping a one-time card straight to a new place.
  */
-import type { Card } from '../model/card';
+import { cardProblems, upgradeCard, type Card } from '../model/card';
 import { kindOf, type CardKind, type Category } from '../model/category';
 import type { CompletionRecord } from '../model/completion';
 import { timestamp, type ModelContext } from '../model/ids';
@@ -132,10 +132,38 @@ export function emptyTable(date: LocalDate): TodayTable {
  * The stored table if it is today's, otherwise a clean one. A table stored before D-100
  * gets an empty skipped pile; its completed cards can't be put back.
  */
+/**
+ * The stored table if it is for today, else a clean one. The stored table is not touched by
+ * the schema migrations, so a table saved by an older version earlier the same day is
+ * brought up to date here: Put back copies get the card fields added since, and copies that
+ * can't be read are dropped (their cards stay on the piles, without Put back).
+ */
 export function tableFor(stored: TodayTable | null, today: LocalDate): TodayTable {
   if (stored?.date !== today) return emptyTable(today);
-  if (Array.isArray(stored.skipped) && typeof stored.finished === 'object') return stored;
-  return { ...stored, skipped: [], finished: {} };
+  if (!Array.isArray(stored.skipped) || typeof stored.finished !== 'object') {
+    return { ...stored, skipped: [], finished: {} };
+  }
+  let changed = false;
+  const finished: Record<string, FinishedCard> = {};
+  for (const [id, entry] of Object.entries(stored.finished)) {
+    const before = readableCopy(entry);
+    if (before === null) {
+      changed = true;
+      continue;
+    }
+    if (before !== entry.before) changed = true;
+    finished[id] = before === entry.before ? entry : { ...entry, before };
+  }
+  return changed ? { ...stored, finished } : stored;
+}
+
+function readableCopy(entry: FinishedCard | null | undefined): Card | null {
+  if (typeof entry !== 'object' || entry === null) return null;
+  const before = upgradeCard(entry.before);
+  if (before === null || !Array.isArray(before.details) || !Array.isArray(before.pauses)) {
+    return null;
+  }
+  return cardProblems(before).length === 0 ? before : null;
 }
 
 const including = (ids: readonly string[], id: string) =>
