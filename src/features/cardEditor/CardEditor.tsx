@@ -60,6 +60,8 @@ type Missing = Problem<RoutineFileProblemCode>[] | null;
 export interface CardEditorProps {
   card: Card;
   categories: readonly Category[];
+  /** The card's zone, shown under its type (WL 7.4.2; part 8.3). */
+  zone?: string | undefined;
   newId: IdGenerator;
   /** Writing a new card (File, Discard) or changing a finished one (Save, Delete). */
   mode?: 'new' | 'edit';
@@ -128,6 +130,7 @@ function DraggableCard({
 export function CardEditor({
   card,
   categories,
+  zone,
   newId,
   mode = 'new',
   today,
@@ -287,6 +290,7 @@ export function CardEditor({
               categoryId={card.categoryId}
               color={card.color}
               categoryLabel={category?.name ?? ''}
+              zone={zone}
               title={card.title}
               headingLevel={2}
               scrollNotes

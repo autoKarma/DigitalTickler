@@ -22,7 +22,9 @@ describe('zone review wording (part 8.3)', () => {
   });
 
   it('names where a card was put', () => {
-    const tabs = [{ id: 'tue', label: 'Tuesday' }] as Parameters<typeof targetLabel>[1];
+    const tabs: Parameters<typeof targetLabel>[1] = [
+      { id: 'tue', label: 'Tuesday', abbreviation: 'Tue', colorId: 'day', order: 0 },
+    ];
     expect(targetLabel({ tabId: 'tue' }, tabs)).toBe('Tuesday');
     expect(targetLabel({ tabId: 'odd' }, tabs)).toBe('odd');
     expect(targetLabel({ date: d('2026-12-17') }, tabs)).toBe('Thu, Dec 17');

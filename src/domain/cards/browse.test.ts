@@ -128,7 +128,7 @@ describe('browseCards', () => {
     expect(run({ due: 'none' })).toEqual(['Clean the garage', 'Learn pottery']);
   });
 
-  it('filters by routine and by project', () => {
+  it('filters by routine, by project and by zone (8.3)', () => {
     const all = cards();
     const [bed] = all;
     if (!bed) throw new Error('no card');
@@ -142,6 +142,8 @@ describe('browseCards', () => {
     const set = [inRoutine, ...all.slice(1), subtask];
     expect(run({ routineId: 'morning' }, set)).toEqual(['Make the bed']);
     expect(run({ projectId: 'garage' }, set)).toEqual(['Haul boxes']);
+    const inZone = [{ ...bed, zoneId: 'bedroom' }, ...all.slice(1)];
+    expect(run({ zoneId: 'bedroom' }, inZone)).toEqual(['Make the bed']);
   });
 
   it('searches titles and details, ignoring case and accents', () => {
