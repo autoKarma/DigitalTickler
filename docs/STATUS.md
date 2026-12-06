@@ -14,6 +14,12 @@
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
+## Quick fixes to make later
+Small changes the user asked for, not tied to a part. Pick them up when the user says so, or in a part that touches the same screen. Tick and date each one when it's done.
+- [ ] **Routines across the bottom (2026-12-06):** when dragging a daily card to a routine, the routines along the bottom of the screen should fit three across on small screens. Only two fit now.
+- [ ] **No Recurring button in the editor's bottom tray for recurring cards (2026-12-06):** it repeats what the card already is, and it covers the recurrence picker.
+- [ ] **Less of each card showing in the card box (2026-12-06):** show less of the top of each card behind a tab. With six or seven cards behind one tab, that tab takes up a large share of the box.
+
 ## Open questions for the user
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
 - **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
