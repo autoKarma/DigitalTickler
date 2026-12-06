@@ -787,3 +787,18 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Moved cards** leave their section and are listed under **"Moved this review"** ("These don't get a skip."), each with "→ <folder>". They get no skip wherever they went, even into another section that's up for review.
 - **Moves are stored** in meta `reviewMoves` (`{ reviewDate, cardIds }`, not in backups), once per move, so Undo takes back one move. They survive a reload, and moves from an earlier review are ignored. Store: `moveInReview` (uses `moveInBox`, so a repeating card is pulled to an earlier day, and a paused one is paused or resumed, D-102, D-139), `undoMoveInReview`, and `completeReview`. `completeReview` applies `finishReview`, saves the cards and skip records (dated on the review day), sets `reviewDoneOn`, clears the moves, and returns the summary.
 - **No Undo after Finish:** the summary has no way to take the review back. A wrong skip can be cleared from the card's metrics, as usual.
+
+**D-170 · 2026-12-06 · 9.3 · user + Claude** — **The "hard to start" nudge** (WL 8.10). *The user's choices:*
+- **A skip counts the same wherever it came from:** a tap on Today or Catch-up, or a card left in a folder at a weekly review (D-062). So "every third skip" covers "third stay through a review".
+- **Counting:** skips since the card was last done or last asked about; the question comes at the third (recommended).
+- **Review skips:** the question isn't asked mid-review; the summary marks such cards "Looks hard to start" with a **Break it up** button that opens it (recommended).
+- **"Yes, make it a series of tasks":** type the steps, one per line. Each becomes a one-time card, **all behind Next week**. None goes in Tomorrow, so the user gets a clean shot at deciding when to start (the user's change to the recommended option). The original one-time card is marked done.
+- **"Yes, make it a project":** the card's editor opens as a project with an empty checklist line; nothing changes until Save (recommended).
+
+*Built (Claude):*
+- Domain `@domain/advance/hardToStart.ts`: `looksHardToStart` counts skip records made after the later of the last completion and the card's new `nudgedAt` (schema v11, `null` by default), and asks at 3 or more. A skip missed elsewhere still triggers the question at the next one. Only active one-time and repeating cards that aren't subtasks are asked about (dailies, ideas and projects never are).
+- **The question counts as asked as soon as it's shown** (`nudgedAt` is set), whatever the answer, so "No, just skip" waits for three more skips.
+- `breakIntoSteps`: the steps take the original's color and zone. A one-time original becomes done with no completion record (it wasn't really done, so its metrics don't count it). A **repeating original keeps repeating** unchanged, and the steps page says so. Undo (from the "Made N cards in Next week" toast) deletes the steps and restores the original.
+- `projectDraft`: a repeating card turned into a project drops its repeat.
+- Routes `#/card/<id>/steps` (`StepsPage`) and `#/card/<id>/project` (the editor). `HardToStartDialog` is shared by Today, Catch-up and the review summary; Escape or the backdrop means "No, just skip".
+

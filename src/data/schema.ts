@@ -152,8 +152,18 @@ const V10: Migration = {
   },
 };
 
+/**
+ * Version 11 (part 9.3), no index changes. Cards gain `nudgedAt`, when the "hard to start"
+ * question was last asked about them (D-170): never.
+ */
+const V11: Migration = {
+  version: 11,
+  stores: {},
+  upgrade: { cards: (card) => ({ nudgedAt: null, ...card }) },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10];
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);

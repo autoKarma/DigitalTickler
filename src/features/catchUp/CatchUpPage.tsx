@@ -29,6 +29,7 @@ import { TodayCard } from '@features/today/TodayCard';
 import { TodayRoutineCard } from '@features/today/TodayRoutineCard';
 import { useRoutineCapacity, useSlotWidth } from '@features/today/useRoutineCapacity';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
+import { HardToStartDialog } from '@features/hardToStart/HardToStartDialog';
 import { pendingCatchUp, useAppStore, type CatchUpChange } from '@state/index';
 import { Button } from '@ui/Button/Button';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
@@ -99,6 +100,11 @@ export default function CatchUpPage() {
   const finishCatchUp = useAppStore((s) => s.finishCatchUp);
   const undoFinishCatchUp = useAppStore((s) => s.undoFinishCatchUp);
   const showToast = useAppStore((s) => s.showToast);
+  const askIfHardToStart = useAppStore((s) => s.askIfHardToStart);
+  const [asking, setAsking] = useState<Card | null>(null);
+  const closeAsking = useCallback(() => {
+    setAsking(null);
+  }, []);
   const dismissToast = useAppStore((s) => s.dismissToast);
 
   // The days are fixed when the screen opens; answered cards move to their day's pile.
@@ -146,6 +152,10 @@ export default function CatchUpPage() {
       const change = await action();
       if (!change) return;
       showToast({ message, actionLabel: 'Undo', onAction: () => void undoCatchUp(change) });
+      // A skip here counts toward "hard to start" too (WL 8.10, D-170).
+      if (change.records.some((r) => r.outcome === 'skipped')) {
+        if (await askIfHardToStart(change.after.id)) setAsking(change.after);
+      }
     } finally {
       busy.current.delete(key);
     }
@@ -439,6 +449,7 @@ export default function CatchUpPage() {
             Finish
           </Button>
         </div>
+        <HardToStartDialog card={asking} onClose={closeAsking} />
         <FolderMenu
           card={moving?.card ?? null}
           kind={moving?.kind ?? 'oneTime'}

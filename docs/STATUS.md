@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 9 — Weekly review and nudges
 - **Branch:** `phase-09-weekly-review` (from `main` after the Phase 8 PR #9 merged)
-- **State:** 9.1 and 9.2 done.
+- **State:** Phase 9 complete (9.1–9.3); the Phase 9 PR is open for review.
 
 ## Next up
-**Phase 9, Part 9.3 — "Hard to start" nudge.** Ask the ⏸ question in PLAN.md first (do review skips cover "third stay in This week through a review"?). It's the last part of Phase 9, so the Phase PR follows.
+**Phase 10, Part 10.1 — Classic tickler mode**, once the Phase 9 PR is merged (new branch `phase-10-modes`). 10.2 has an open question (below).
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -17,7 +17,6 @@
 ## Open questions for the user
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
 - **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
-- **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
 
 
 ## Part checklist
@@ -88,7 +87,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 ### Phase 9 — Weekly review and nudges
 - [x] 9.1 Review trigger and selection — 2026-12-06 (D-167)
 - [x] 9.2 Review screen — 2026-12-06 (D-169)
-- [ ] 9.3 "Hard to start" nudge
+- [x] 9.3 "Hard to start" nudge — 2026-12-06 (D-170)
 
 ### Phase 10 — Additional modes
 - [ ] 10.1 Classic tickler mode
@@ -103,6 +102,12 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-06 — Part 9.3 (last part of Phase 9)
+- The user chose (D-170): skips count the same from a tap or a review; ask at the third skip since the card was last done or last asked about; for review skips the question is on the summary; "series of tasks" means typing steps that each become a one-time card behind Next week (none in Tomorrow), and the original one-time card is marked done; "project" opens the card's editor as a project, changed only on Save.
+- Built (D-170): domain `@domain/advance/hardToStart.ts` (`looksHardToStart`, `askedHardToStart`, `breakIntoSteps`, `projectDraft`); card field `nudgedAt` (schema v11); store `askIfHardToStart`, `breakIntoSteps`, `undoBreakIntoSteps`, `ReviewSummary.hardToStart`; routes `#/card/<id>/steps` and `#/card/<id>/project`; `HardToStartDialog` on Today, Catch-up and the review summary; `StepsPage`.
+- Tests: domain, schema, store (`src/state/hardToStart.test.ts`), router, RTL (dialog, steps page, Today, review summary, editor `/project`), E2E `e2e/hardToStart.spec.ts`. Screenshots `hard-to-start`, `hard-to-start-steps`.
+- Worth knowing: under Playwright's fake clock, Framer's WAAPI animations can start seconds late (`performance.now()` runs ahead of `document.timeline`), so a screenshot of a freshly opened dialog must wait for its opacity to reach 1. A real browser isn't affected.
 
 ### 2026-12-06 — Part 9.2
 - The user chose (D-169): drag to slide-out folders or tap to choose, as on the zone review; moves happen right away, with Undo; a summary after Finish; mini cards, with Edit card in the tap menu.

@@ -8,6 +8,9 @@ import {
   hrefForFolder,
   hrefFor,
   hrefForCard,
+  hrefForCardAsProject,
+  hrefForSteps,
+  opensAsProject,
   navigate,
   ROUTES,
   routeFromHash,
@@ -83,6 +86,15 @@ describe('routeFromHash', () => {
     expect(cardIdFromHash('#/card/')).toBeNull();
     expect(routeFromHash('#/card')).toBe('today');
     expect(cardIdFromHash('#/cards')).toBeNull();
+  });
+
+  it('routes #/card/<id>/project to the editor as a project, and #/card/<id>/steps to the steps (part 9.3)', () => {
+    expect(routeFromHash(hrefForCardAsProject('a b/c'))).toBe('card');
+    expect(cardIdFromHash(hrefForCardAsProject('a b/c'))).toBe('a b/c');
+    expect(opensAsProject(hrefForCardAsProject('x'))).toBe(true);
+    expect(opensAsProject(hrefForCard('x'))).toBe(false);
+    expect(routeFromHash(hrefForSteps('a b/c'))).toBe('steps');
+    expect(cardIdFromHash(hrefForSteps('a b/c'))).toBe('a b/c');
   });
 
   it('builds links that route back to the same place', () => {

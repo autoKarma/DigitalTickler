@@ -35,8 +35,11 @@ import {
   moveFromToday,
   putBackCard,
   reopenCard,
+  askedHardToStart,
+  breakIntoSteps,
   currentReviewDate,
   finishReview,
+  looksHardToStart,
   pendingReview,
   rollover,
   saveCardEditsInRoutine,
@@ -216,6 +219,17 @@ export interface AppState {
    * again. Null when no review is on offer.
    */
   completeReview: () => Promise<ReviewSummary | null>;
+  /**
+   * After a skip (part 9.3, D-170): true when the card looks hard to start (its third skip
+   * since it was last done or asked about). The question then counts as asked.
+   */
+  askIfHardToStart: (id: string) => Promise<boolean>;
+  /**
+   * "Yes, make it a series of tasks" (D-170): a one-time card per step behind Next week; a
+   * one-time card is finished. Undo: `undoBreakIntoSteps`.
+   */
+  breakIntoSteps: (id: string, steps: readonly string[]) => Promise<StepsChange | null>;
+  undoBreakIntoSteps: (change: StepsChange) => Promise<void>;
   /** Saves the first-run mode choice (WL 4). */
   finishFirstRun: (mode: ModeId) => Promise<void>;
   /** Makes ids for new records (cards, detail lines). */
@@ -504,6 +518,15 @@ export interface ReviewSummary {
   kept: number;
   /** How many cards were moved during the review. */
   moved: number;
+  /** The skipped cards that now look hard to start (D-170), asked about on the summary. */
+  hardToStart: Card[];
+}
+
+/** What breaking a card into steps changed (part 9.3), for Undo. */
+export interface StepsChange {
+  before: Card;
+  after: Card;
+  steps: Card[];
 }
 
 export interface CatchUpChange {
@@ -1173,12 +1196,53 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
           reviewMoves: null,
         });
         const skippedIds = new Set(outcome.records.map((rec) => rec.cardId));
+        const skipped = outcome.cards.filter((card) => skippedIds.has(card.id));
+        const hardToStart: Card[] = [];
+        for (const card of skipped) {
+          if (await get().askIfHardToStart(card.id)) {
+            hardToStart.push(get().cards.find((c) => c.id === card.id) ?? card);
+          }
+        }
         return {
           reviewDate: review.reviewDate,
-          skipped: outcome.cards.filter((card) => skippedIds.has(card.id)),
+          skipped,
           kept: outcome.cards.length,
           moved: moved.size,
+          hardToStart,
         };
+      },
+
+      async askIfHardToStart(id) {
+        const card = get().cards.find((c) => c.id === id);
+        if (!card) return false;
+        const kind = kindOf(card.categoryId, get().categories);
+        if (kind !== 'oneTime' && kind !== 'recurring') return false;
+        const r = await repositories();
+        if (!looksHardToStart(card, kind, await r.completions.forCard(id))) return false;
+        const asked = askedHardToStart(card, { clock });
+        await r.cards.save(asked);
+        set({ cards: upsert(get().cards, asked) });
+        return true;
+      },
+
+      async breakIntoSteps(id, steps) {
+        const { cards, categories, today, settings } = get();
+        const before = cards.find((c) => c.id === id);
+        if (!before) return null;
+        const kind = kindOf(before.categoryId, categories) ?? 'oneTime';
+        const result = breakIntoSteps(before, kind, steps, today, settings, { clock, newId });
+        if (result.steps.length === 0) return null;
+        await (await repositories()).cards.change([result.original, ...result.steps], []);
+        let next = get().cards;
+        for (const card of [result.original, ...result.steps]) next = upsert(next, card);
+        set({ cards: next });
+        return { before, after: result.original, steps: result.steps };
+      },
+
+      async undoBreakIntoSteps({ before, steps }) {
+        const gone = steps.map((s) => s.id);
+        await (await repositories()).cards.change([before], gone);
+        set({ cards: upsert(get().cards, before).filter((c) => !gone.includes(c.id)) });
       },
 
       async finishFirstRun(mode) {

@@ -22,6 +22,7 @@ import { kindOf, type Card, type CardKind, type Tab, type TabId } from '@domain/
 import { addDays, tabLayout } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
+import { HardToStartDialog } from '@features/hardToStart/HardToStartDialog';
 import { Draggable } from '@features/today/Draggable';
 import { FolderMenu } from '@features/today/FolderMenu';
 import { pausedMoveMessage } from '@features/today/pausedLabel';
@@ -372,6 +373,11 @@ function Review({
 
 /** What the finished review did (the user's choice: a summary, D-169). */
 function Summary({ summary }: { summary: ReviewSummary }) {
+  const [asking, setAsking] = useState<Card | null>(null);
+  const closeAsking = useCallback(() => {
+    setAsking(null);
+  }, []);
+  const hard = new Set(summary.hardToStart.map((card) => card.id));
   const skipped = summary.skipped.length;
   const keptOnly = summary.kept - skipped;
   const parts = [
@@ -394,13 +400,28 @@ function Summary({ summary }: { summary: ReviewSummary }) {
         {skipped > 0 && (
           <ul className={styles.cards} aria-label="Cards that got a skip">
             {summary.skipped.map((card) => (
-              <li key={card.id}>
+              <li key={card.id} className={styles.tile}>
                 <MiniCard
                   categoryId={card.categoryId}
                   color={card.color}
                   title={card.title}
                   width={MINI_WIDTH}
                 />
+                {/* Its third skip since it was last done or asked about (WL 8.10, D-170). */}
+                {hard.has(card.id) && (
+                  <>
+                    <span className={styles.caption}>Looks hard to start</span>
+                    <Button
+                      size="small"
+                      aria-label={`Break up “${card.title}”`}
+                      onClick={() => {
+                        setAsking(summary.hardToStart.find((c) => c.id === card.id) ?? card);
+                      }}
+                    >
+                      Break it up
+                    </Button>
+                  </>
+                )}
               </li>
             ))}
           </ul>
@@ -412,6 +433,7 @@ function Summary({ summary }: { summary: ReviewSummary }) {
           </a>
         </p>
       </section>
+      <HardToStartDialog card={asking} onClose={closeAsking} />
     </Page>
   );
 }

@@ -123,6 +123,7 @@ describe('moving cards and finishing the review (part 9.2, D-169)', () => {
       skipped: [expect.objectContaining({ id: 'c0' })],
       kept: 2,
       moved: 1,
+      hardToStart: [],
     });
     const records = await repos.completions.onDate(d('2026-12-06'));
     expect(records.map((r) => [r.cardId, r.outcome])).toEqual([['c0', 'skipped']]);

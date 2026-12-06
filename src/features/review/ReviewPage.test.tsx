@@ -2,7 +2,14 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StoreToast } from '@app/shell/StoreToast';
-import { createCard, localDate as d, type CardInput } from '@domain/model';
+import { fixedClock } from '@domain/clock';
+import {
+  createCard,
+  createCompletion,
+  localDate as d,
+  sequentialIds,
+  type CardInput,
+} from '@domain/model';
 import { StoreProvider } from '@state/index';
 import { testCtx } from '../../test/db';
 import { testStore } from '../../test/store';
@@ -147,6 +154,34 @@ describe('Weekly review page (WL 8.9, parts 9.1–9.2)', () => {
     expect(within(done).getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '#/');
     const records = await repos.completions.onDate(d('2026-12-06'));
     expect(records.map((r) => [r.cardId, r.outcome])).toEqual([['c0', 'skipped']]);
+  });
+
+  it('a card whose third skip came from the review is marked, with Break it up (D-170)', async () => {
+    const { user, repos } = await setup(
+      [
+        { title: 'Do taxes', tabId: 'nextWeek' },
+        { title: 'Call the plumber', tabId: 'nextWeek' },
+      ],
+      SUNDAY,
+    );
+    await repos.completions.saveMany(
+      ['2026-11-22', '2026-11-29'].map((day) =>
+        createCompletion(
+          { cardId: 'c0', date: d(day), outcome: 'skipped' },
+          { clock: fixedClock(`${day}T09:00:00`), newId: sequentialIds(`r${day}`) },
+        ),
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: 'Finish review' }));
+    const done = await screen.findByRole('region', { name: 'Review done' });
+    expect(within(done).getAllByText('Looks hard to start')).toHaveLength(1);
+    expect(within(done).queryByRole('button', { name: 'Break up “Call the plumber”' })).toBeNull();
+    await user.click(within(done).getByRole('button', { name: 'Break up “Do taxes”' }));
+    expect(
+      screen.getByRole('dialog', { name: 'This task looks hard to start.' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Yes, make it a series of tasks' }));
+    expect(window.location.hash).toBe('#/card/c0/steps');
   });
 
   it('says when nothing got a skip', async () => {

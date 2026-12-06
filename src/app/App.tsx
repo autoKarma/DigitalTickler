@@ -18,6 +18,7 @@ const PAGES: Record<Exclude<Route, 'styleguide'>, ComponentType> = {
   today: TodayPage,
   new: lazy(() => import('@features/cardEditor/CardEditorPage')),
   card: lazy(() => import('@features/cardEditor/EditCardPage')),
+  steps: lazy(() => import('@features/hardToStart/StepsPage')),
   routine: lazy(() => import('@features/routines/RoutinePage')),
   cards: lazy(() => import('@features/cardsZones/CardsZonesPage')),
   'cards/all': lazy(() => import('@features/cards/CardsPage')),
@@ -99,6 +100,7 @@ function Screens() {
   const Current = PAGES[route];
   const screenKey =
     route === 'card' ||
+    route === 'steps' ||
     route === 'routine' ||
     route === 'folder' ||
     route === 'zone' ||

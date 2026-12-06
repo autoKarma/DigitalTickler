@@ -17,11 +17,18 @@ export const ROUTES = [
   'styleguide',
 ] as const;
 export type Route =
-  (typeof ROUTES)[number] | 'card' | 'routine' | 'folder' | 'zone' | 'zone-review';
+  (typeof ROUTES)[number] | 'card' | 'steps' | 'routine' | 'folder' | 'zone' | 'zone-review';
 /** Routes with no id in them, for links and the top bar. */
-export type PlainRoute = Exclude<Route, 'card' | 'routine' | 'folder' | 'zone' | 'zone-review'>;
+export type PlainRoute = Exclude<
+  Route,
+  'card' | 'steps' | 'routine' | 'folder' | 'zone' | 'zone-review'
+>;
 
 const CARD_PATH = /^card\/(.+)$/i;
+/** `#/card/<id>/project`: the card opened in the editor as a project (part 9.3, D-170). */
+const CARD_PROJECT_PATH = /^card\/([^/]+)\/project$/i;
+/** `#/card/<id>/steps`: breaking a card into a series of tasks (part 9.3, D-170). */
+const CARD_STEPS_PATH = /^card\/([^/]+)\/steps$/i;
 const ROUTINE_PATH = /^routine\/(.+)$/i;
 const FOLDER_PATH = /^box\/(.+)$/i;
 const ZONE_PATH = /^zone\/([^/]+)$/i;
@@ -36,6 +43,7 @@ function pathOf(hash: string): string {
 
 export function routeFromHash(hash: string): Route {
   const path = pathOf(hash);
+  if (CARD_STEPS_PATH.test(path)) return 'steps';
   if (CARD_PATH.test(path)) return 'card';
   if (ROUTINE_PATH.test(path)) return 'routine';
   if (FOLDER_PATH.test(path)) return 'folder';
@@ -47,7 +55,8 @@ export function routeFromHash(hash: string): Route {
 
 /** The card being edited on `#/card/<id>` (the pencil, WL 7.8), or null. */
 export function cardIdFromHash(hash: string): string | null {
-  const match = CARD_PATH.exec(pathOf(hash));
+  const path = pathOf(hash);
+  const match = CARD_PROJECT_PATH.exec(path) ?? CARD_STEPS_PATH.exec(path) ?? CARD_PATH.exec(path);
   return match?.[1] === undefined ? null : decodeURIComponent(match[1]);
 }
 
@@ -73,6 +82,19 @@ export function zoneIdFromHash(hash: string): string | null {
 export function zoneReviewIdFromHash(hash: string): string | null {
   const match = ZONE_REVIEW_PATH.exec(pathOf(hash));
   return match?.[1] === undefined ? null : decodeURIComponent(match[1]);
+}
+
+/** Whether `#/card/<id>/project` asks the editor to open the card as a project (D-170). */
+export function opensAsProject(hash: string): boolean {
+  return CARD_PROJECT_PATH.test(pathOf(hash));
+}
+
+export function hrefForCardAsProject(id: string): string {
+  return `#/card/${encodeURIComponent(id)}/project`;
+}
+
+export function hrefForSteps(id: string): string {
+  return `#/card/${encodeURIComponent(id)}/steps`;
 }
 
 export function hrefForZoneReview(id: string): string {
