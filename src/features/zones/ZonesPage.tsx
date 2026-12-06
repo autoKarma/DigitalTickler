@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
-import { hrefFor } from '@app/router';
+import { hrefFor, hrefForZone, NEW_ZONE } from '@app/router';
 import { sortZones, zoneSummary, zoneSummaryText } from '@domain/zones';
 import { useAppStore } from '@state/index';
 import { Page } from '@ui/Page/Page';
 import styles from './Zones.module.css';
 
 /**
- * The zones (part 8.1, D-162): each zone's name and how many of its tasks have cards.
- * Making and opening a zone comes with the zone page (8.2).
+ * The zones (parts 8.1–8.2, D-162, D-163): each zone's name and how many of its tasks have
+ * cards; tap one to open it, or "+ New zone".
  */
 export default function ZonesPage() {
   const zones = useAppStore((s) => s.zones);
@@ -15,7 +15,15 @@ export default function ZonesPage() {
   const cardIds = useMemo(() => new Set(cards.map((c) => c.id)), [cards]);
   const sorted = useMemo(() => sortZones(zones), [zones]);
   return (
-    <Page title="Zones" back={{ href: hrefFor('cards'), label: 'Cards/Zones' }}>
+    <Page
+      title="Zones"
+      back={{ href: hrefFor('cards'), label: 'Cards/Zones' }}
+      actions={
+        <a className={styles.newZone} href={hrefForZone(NEW_ZONE)}>
+          + New zone
+        </a>
+      }
+    >
       {sorted.length === 0 ? (
         <div className={styles.empty}>
           <p>No zones yet.</p>
@@ -27,14 +35,18 @@ export default function ZonesPage() {
       ) : (
         <ul className={styles.list} aria-label="Zones">
           {sorted.map((zone) => (
-            <li key={zone.id} className={styles.row}>
-              <span
-                className={styles.dot}
-                style={zone.color === null ? undefined : { background: zone.color }}
-                aria-hidden="true"
-              />
-              <span className={styles.zoneName}>{zone.name}</span>
-              <span className={styles.summary}>{zoneSummaryText(zoneSummary(zone, cardIds))}</span>
+            <li key={zone.id}>
+              <a className={styles.zoneRow} href={hrefForZone(zone.id)}>
+                <span
+                  className={styles.dot}
+                  style={zone.color === null ? undefined : { background: zone.color }}
+                  aria-hidden="true"
+                />
+                <span className={styles.zoneName}>{zone.name}</span>
+                <span className={styles.summary}>
+                  {zoneSummaryText(zoneSummary(zone, cardIds))}
+                </span>
+              </a>
             </li>
           ))}
         </ul>

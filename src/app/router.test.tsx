@@ -11,6 +11,9 @@ import {
   navigate,
   ROUTES,
   routeFromHash,
+  hrefForZone,
+  NEW_ZONE,
+  zoneIdFromHash,
   useHash,
   useRoute,
 } from './router';
@@ -38,6 +41,14 @@ describe('routeFromHash', () => {
     ['#/nope', 'today'],
   ])('%s → %s', (hash, route) => {
     expect(routeFromHash(hash)).toBe(route);
+  });
+
+  it('routes #/zone/<id> to a zone’s page, and #/zone/new to a new one (part 8.2)', () => {
+    expect(routeFromHash(hrefForZone('z 1'))).toBe('zone');
+    expect(zoneIdFromHash(hrefForZone('z 1/x'))).toBe('z 1/x');
+    expect(zoneIdFromHash(hrefForZone(NEW_ZONE))).toBe('new');
+    expect(zoneIdFromHash('#/zones')).toBeNull();
+    expect(routeFromHash('#/zone')).toBe('today');
   });
 
   it('routes #/routine/<id> to the routine screen', () => {

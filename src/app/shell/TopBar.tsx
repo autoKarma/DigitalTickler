@@ -9,7 +9,7 @@ import styles from './TopBar.module.css';
 const NAV: { route: PlainRoute; label: string; also?: Route[] }[] = [
   { route: 'today', label: 'Today' },
   // Cards/Zones (part 8.1, D-162): the card list and the zones open from its landing page.
-  { route: 'cards', label: 'Cards/Zones', also: ['cards/all', 'zones'] },
+  { route: 'cards', label: 'Cards/Zones', also: ['cards/all', 'zones', 'zone'] },
   { route: 'settings', label: 'Settings' },
 ];
 

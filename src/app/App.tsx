@@ -21,6 +21,7 @@ const PAGES: Record<Exclude<Route, 'styleguide'>, ComponentType> = {
   cards: lazy(() => import('@features/cardsZones/CardsZonesPage')),
   'cards/all': lazy(() => import('@features/cards/CardsPage')),
   zones: lazy(() => import('@features/zones/ZonesPage')),
+  zone: lazy(() => import('@features/zones/ZonePage')),
   box: lazy(() => import('@features/cardBox/CardBoxPage')),
   folder: lazy(() => import('@features/cardBox/FolderPage')),
   settings: lazy(() => import('@features/settings/SettingsPage')),
@@ -96,7 +97,11 @@ function Screens() {
       <TopBar route={route} />
       <Suspense fallback={null}>
         <Current
-          key={route === 'card' || route === 'routine' || route === 'folder' ? hash : route}
+          key={
+            route === 'card' || route === 'routine' || route === 'folder' || route === 'zone'
+              ? hash
+              : route
+          }
         />
       </Suspense>
       <ProjectCelebration />

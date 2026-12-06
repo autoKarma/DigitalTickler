@@ -26,6 +26,7 @@ describe('ZonesPage (part 8.1)', () => {
     expect(screen.getByText('No zones yet.')).toBeVisible();
     expect(screen.getByText(/A zone is a list of tasks for one area or group/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Cards/Zones' })).toHaveAttribute('href', '#/cards');
+    expect(screen.getByRole('link', { name: '+ New zone' })).toHaveAttribute('href', '#/zone/new');
   });
 
   it('lists the zones by name, each with how many tasks have cards', async () => {
@@ -50,5 +51,12 @@ describe('ZonesPage (part 8.1)', () => {
       'GarageNo tasks yet',
       'Kitchen2 tasks, 1 with a card',
     ]);
+    // Each row opens its zone (part 8.2).
+    const kitchenRow = rows[1];
+    if (!kitchenRow) throw new Error('no Kitchen row');
+    expect(within(kitchenRow).getByRole('link')).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^#\/zone\//),
+    );
   });
 });
