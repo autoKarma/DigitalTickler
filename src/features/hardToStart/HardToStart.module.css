@@ -1,0 +1,52 @@
+/* The "hard to start" question (part 9.3, D-170), over everything like the project party. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(0 0 0 / 40%);
+}
+
+.center {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  pointer-events: none;
+}
+
+.dialog {
+  pointer-events: auto;
+  width: min(24rem, 100%);
+  padding: var(--space-5, var(--space-4)) var(--space-4) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 30%);
+  text-align: center;
+}
+
+.dialog:focus {
+  outline: none;
+}
+
+.cardTitle {
+  margin: 0 0 var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.text {
+  margin: 0 0 var(--space-4);
+}
+
+.choices {
+  display: grid;
+  gap: var(--space-2);
+}

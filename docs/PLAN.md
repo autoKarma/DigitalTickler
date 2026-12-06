@@ -311,16 +311,19 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ### 9.1 Review trigger and selection
 - On the review day (Sunday by default), show the sections from `reviewSections` (2.4, D-062): Next week and This month every time; Next month and the coming month's season when a month starts in the coming week. A missed review is not made up later: only the current one is offered (D-063).
+- ✅ Done (D-167): a banner on Today from the review day until the next one (Not now hides it until tomorrow), and a first, read-only `#/review` page.
 - **WL:** 8.9.
 
 ### 9.2 Review screen
 - Sections per tab with a mini tab on the left (tap to collapse), alternating backgrounds, tab rail for dragging. On finish, apply `finishReview` (2.4): skips for cards left in Next week, and in This month at the month's last review.
 - **WL:** 8.9.2–5 (8.9.1 dropped, D-061).
+- ✅ Done (D-169): mini tabs that fold sections, drag or tap to move (right away, with Undo), Finish with a summary.
 
 ### 9.3 "Hard to start" nudge
-- ⏸ Confirm with the user: since D-062, leaving a card in Next week (or This month at month end) at a review records a skip, so "every third skip" may already cover "third stay in This week through a review".
+- ✅ Confirmed (D-170): a skip from a review counts like any other, so "every third skip" covers "third stay through a review".
 - After every third skip, or third stay in This week through a review, prompt: "This task looks hard to start. Want to break it into smaller tasks?" with options: no, just skip / make it a project / make it a series of tasks.
 - **WL:** 8.10.
+- ✅ Done (D-170): asked at the third skip since last done or asked (Today, Catch-up, review summary); a series of tasks becomes one-time cards behind Next week; a project opens the editor as a project.
 
 ---
 

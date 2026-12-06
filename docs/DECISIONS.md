@@ -759,8 +759,46 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 **D-166 · 2026-12-06 · 8.3 · Claude** — **Room to spare in the phone top bar** (fixes D-162 on CI). The app uses the device's system font. CI's Ubuntu runner falls back to a wider font than this container's, and at phone width the top bar had only about 2 px to spare, so it wrapped onto two lines and `e2e/cardsZones.spec.ts` failed on every push since 8.1. On narrow phones (≤ 26rem) the bar's spacing is a little tighter, the mini card box is 48 px wide instead of 56, and the links never wrap. That leaves about 26 px to spare with DejaVu Sans (about 8% wider text). The look is otherwise unchanged. Also in this fix: `e2e/routines.spec.ts` checks the newest "Added to …" toast, since the previous one can still be sliding out (a test race seen once in CI).
 
 
+**D-167 · 2026-12-06 · 9.1 · user + Claude** — **How the weekly review is offered** (WL 8.9). *The user's choices (the recommended option each time):*
+- **A banner on Today**, like the catch-up banner: "Weekly review: N cards to look over." with **Not now** and **Review**. Today stays usable. The other options were opening the review automatically, or a small badge in the top bar.
+- **On offer from the review day until the next one.** A review opened later in the week is still that review day's review. **Not now** hides the banner until tomorrow (with Undo). A new review day replaces an old review that was never done (D-063: only the current review).
+- **No on-demand review** for now: there's no starting a review on other days.
+
+*Built (Claude):*
+- Domain (`@domain/advance/review.ts`): `currentReviewDate` (the latest review day on or before today) and `pendingReview` (the current review, unless it's done or has no cards). A review opened late keeps its review day's **sections and skip rules** but places cards **where they are now** (`reviewSections`' new `placedOn`), so they match the card box. `finishReview` gives **no skip to a card filed after the review day**. Example: a card filed in Next week on Monday and kept at Sunday's review finished on Tuesday gets no skip, and neither does a Next month card that moved to This month on the 1st.
+- **The very first open marks the current review as done**, so a new user isn't offered a review from before they started. This works like catch-up's first day (D-085).
+- Meta keys `reviewDoneOn` (the review day of the last finished review, written by Finish in 9.2) and `reviewSnoozedOn` (the day Not now was tapped). Neither is in backups, like `catchUpFrom`. Store: `reviewDoneOn`, `reviewSnoozedOn`, `snoozeReview` and `undoSnoozeReview`. Selectors: `currentReview` and `showsReviewBanner`.
+- Route `#/review` (`features/review/ReviewPage`): one section per folder up for review, alternating lighter and darker, with the cards as mini cards (a tap opens the editor). Sections that skip say "Cards left here get a skip." When nothing is on offer, the page gives the next review's date. Moving cards, collapsing sections and Finish come in 9.2.
+
 **D-168 · 2026-12-06 · hotfix · user + Claude** — **The Finished today sheet crash** (WISHLIST "Added later" 3). *The user* reported the crash, asked for the fix straight away rather than with Phase 9, and agreed to the fix proposed: upgrade the saved copies, an error screen instead of a blank page, and a regression test. *Claude* chose the details:
 - **Cause:** the Today table in `meta` keeps a copy of each finished card (`finished[id].before`) for Put back. Schema migrations upgrade the cards table but not these copies. A daily card finished on the Phase 6 version, before Phase 7 (v8, `pauses`) was deployed the same afternoon, made the sheet's "back to" lookup (`placeCard` → `activePause`) throw.
 - **Fix:** `upgradeCard` (`@domain/model/card`) fills in the fields an older copy lacks, from the same defaults `createCard` uses (now shared as `cardDefaults`). `tableFor` upgrades every copy when the table is loaded and drops copies it can't read (not an object, no id or type, or failing `cardProblems`). Their cards stay on the piles, without Put back. A table that's already current comes back as the same object.
 - **Error screen:** `app/ErrorBoundary` wraps the current screen (it resets when the hash changes, and the top bar stays usable) and the whole app. It shows "Something went wrong", "This screen couldn’t be shown. Your cards are safe.", Reload, and the error's message under Details.
 - **Branch:** this fix isn't part of a phase, so it has its own branch, `hotfix-finished-sheet-crash`, made from `main`, with a PR to `main`. The rule of one branch per phase (CLAUDE.md §3) doesn't cover hotfixes. The user asked for the fix to reach `main` on its own.
+
+**D-169 · 2026-12-06 · 9.2 · user + Claude** — **The weekly review screen** (WL 8.9.2–5). *The user's choices:*
+- **Moving cards works like the zone review** (recommended): hold and drag a card and the folders slide out from the right; or tap the card and choose from the same menu. There's no always-visible tab rail (the wish list's first idea), so it matches D-158 and D-164.
+- **A move happens right away, with Undo** (recommended), like moving a card from an opened folder. Leaving halfway loses nothing.
+- **After Finish, the screen shows a summary** (the user's choice over the recommended toast and return to Today). It says "Review done", lists the cards that got a skip, says how many stayed and how many were moved, and has a Back to Today button.
+- **Mini cards** (recommended). A tap opens the folder menu, which on this screen has an **Edit card** button.
+
+*Built (Claude):*
+- **Sections:** each section has its folder's divider as a **mini tab on its side at the left**, in the tab's color. Tapping it folds the section away and back (`aria-expanded`). Folding isn't remembered. The hint counts the cards that would really get a skip: "Cards left here get a skip." when all of them would, "N cards left here get a skip." when only some would, and no hint when none would. Dated cards and cards filed after the review day get no skip (`skipsIfKept`, the same rule `finishReview` uses).
+- **Moved cards** leave their section and are listed under **"Moved this review"** ("These don't get a skip."), each with "→ <folder>". They get no skip wherever they went, even into another section that's up for review.
+- **Moves are stored** in meta `reviewMoves` (`{ reviewDate, cardIds }`, not in backups), once per move, so Undo takes back one move. They survive a reload, and moves from an earlier review are ignored. Store: `moveInReview` (uses `moveInBox`, so a repeating card is pulled to an earlier day, and a paused one is paused or resumed, D-102, D-139), `undoMoveInReview`, and `completeReview`. `completeReview` applies `finishReview`, saves the cards and skip records (dated on the review day), sets `reviewDoneOn`, clears the moves, and returns the summary.
+- **No Undo after Finish:** the summary has no way to take the review back. A wrong skip can be cleared from the card's metrics, as usual.
+
+**D-170 · 2026-12-06 · 9.3 · user + Claude** — **The "hard to start" nudge** (WL 8.10). *The user's choices:*
+- **A skip counts the same wherever it came from:** a tap on Today or Catch-up, or a card left in a folder at a weekly review (D-062). So "every third skip" covers "third stay through a review".
+- **Counting:** skips since the card was last done or last asked about; the question comes at the third (recommended).
+- **Review skips:** the question isn't asked mid-review; the summary marks such cards "Looks hard to start" with a **Break it up** button that opens it (recommended).
+- **"Yes, make it a series of tasks":** type the steps, one per line. Each becomes a one-time card, **all behind Next week**. None goes in Tomorrow, so the user gets a clean shot at deciding when to start (the user's change to the recommended option). The original one-time card is marked done.
+- **"Yes, make it a project":** the card's editor opens as a project with an empty checklist line; nothing changes until Save (recommended).
+
+*Built (Claude):*
+- Domain `@domain/advance/hardToStart.ts`: `looksHardToStart` counts skip records made after the later of the last completion and the card's new `nudgedAt` (schema v11, `null` by default), and asks at 3 or more. A skip missed elsewhere still triggers the question at the next one. Only active one-time and repeating cards that aren't subtasks are asked about (dailies, ideas and projects never are).
+- **The question counts as asked as soon as it's shown** (`nudgedAt` is set), whatever the answer, so "No, just skip" waits for three more skips.
+- `breakIntoSteps`: the steps take the original's color and zone. A one-time original becomes done with no completion record (it wasn't really done, so its metrics don't count it). A **repeating original keeps repeating** unchanged, and the steps page says so. Undo (from the "Made N cards in Next week" toast) deletes the steps and restores the original.
+- `projectDraft`: a repeating card turned into a project drops its repeat.
+- Routes `#/card/<id>/steps` (`StepsPage`) and `#/card/<id>/project` (the editor). `HardToStartDialog` is shared by Today, Catch-up and the review summary; Escape or the backdrop means "No, just skip".
+

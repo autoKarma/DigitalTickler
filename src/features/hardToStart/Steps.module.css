@@ -1,0 +1,35 @@
+/* Breaking a card into a series of tasks (part 9.3, D-170). */
+.intro {
+  max-width: 40rem;
+  margin: 0 0 var(--space-4);
+  color: var(--color-ink-muted);
+}
+
+.label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+.field {
+  display: block;
+  box-sizing: border-box;
+  width: min(40rem, 100%);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.field:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.actions {
+  margin-top: var(--space-3);
+}

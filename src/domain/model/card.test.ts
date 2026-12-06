@@ -122,6 +122,7 @@ describe('createCard', () => {
       filedOn: null,
       needsReschedule: false,
       reviewKeptOn: null,
+      nudgedAt: null,
       metricsResetOn: null,
       movedFrom: null,
       pulledFrom: null,

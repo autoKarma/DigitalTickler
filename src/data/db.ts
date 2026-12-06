@@ -18,6 +18,12 @@ export const DEFAULT_DB_NAME = 'digital-tickler';
 /** The one key of the settings table. */
 export const SETTINGS_KEY = 'app';
 
+/** The cards moved during the weekly review of `reviewDate` (part 9.2). */
+export interface ReviewMoves {
+  reviewDate: LocalDate;
+  cardIds: string[];
+}
+
 /** Keys and values of the meta table. */
 export interface Meta {
   /** The last day the app was opened; the rollover runs from here (2.4 notes). */
@@ -32,6 +38,18 @@ export interface Meta {
    * again. Not in backups; without it, the whole last week is offered.
    */
   catchUpFrom: LocalDate;
+  /**
+   * The review day of the last weekly review finished (part 9.1, D-167); that review isn't
+   * offered again. Not in backups.
+   */
+  reviewDoneOn: LocalDate;
+  /** The day "Not now" hid the review banner (part 9.1). Not in backups. */
+  reviewSnoozedOn: LocalDate;
+  /**
+   * The cards moved during the current weekly review (part 9.2, D-169): they get no skip at
+   * Finish, wherever they went. Not in backups.
+   */
+  reviewMoves: ReviewMoves;
   /** When the data was last exported (part 7.3c). Not in backups, and kept by an import. */
   lastExported: Timestamp;
 }

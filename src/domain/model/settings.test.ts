@@ -30,7 +30,7 @@ describe('defaultSettings', () => {
   });
 
   it('is at schema version 10', () => {
-    expect(SCHEMA_VERSION).toBe(10);
+    expect(SCHEMA_VERSION).toBe(11);
   });
 
   it('returns a fresh object each time', () => {

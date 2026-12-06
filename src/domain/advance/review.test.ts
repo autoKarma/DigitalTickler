@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from '../model/card';
 import type { LocalDate } from '../model/localDate';
-import { finishReview, isReviewDay, reviewSections, type ReviewSection } from './review';
+import {
+  currentReviewDate,
+  finishReview,
+  isReviewDay,
+  pendingReview,
+  reviewSections,
+  skipsIfKept,
+  type ReviewSection,
+} from './review';
 import { rollover } from './rollover';
 import { active, CATEGORIES, d, SETTINGS, testCtx } from './testkit';
 
@@ -69,6 +77,140 @@ describe('reviewSections (WL 8.9)', () => {
   });
 });
 
+describe('reviewSections opened after the review day (9.1, D-167)', () => {
+  it('keeps the review day’s sections and skip rules, but places cards as they are now', () => {
+    // Review of Sunday Nov 29 (the month's last), opened on Tuesday Dec 1.
+    // Dec 20 was behind Next month on Nov 29; on Dec 1 it is behind This month.
+    const dated = active({ categoryId: 'oneTime', dueDate: d('2026-12-20') });
+    const sections = reviewSections(
+      [dated],
+      CATEGORIES,
+      d('2026-11-29'),
+      SETTINGS,
+      d('2026-12-01'),
+    );
+    expect(summary(sections)).toEqual([{ tab: 'thisMonth', n: 1, skip: true }]);
+    expect(summary(sectionsFor([dated], d('2026-11-29')))).toEqual([
+      { tab: 'nextMonth', n: 1, skip: false },
+    ]);
+    expect(
+      summary(
+        reviewSections(
+          [active({ categoryId: 'oneTime', tabId: 'thisMonth' })],
+          CATEGORIES,
+          d('2026-11-29'),
+          SETTINGS,
+          d('2026-12-01'),
+        ),
+      ),
+    ).toEqual([{ tab: 'thisMonth', n: 1, skip: true }]);
+  });
+});
+
+describe('currentReviewDate', () => {
+  it('is today on the review day, else the latest review day before it', () => {
+    expect(currentReviewDate(d('2026-12-06'), { reviewDay: 0 })).toBe('2026-12-06');
+    expect(currentReviewDate(d('2026-12-07'), { reviewDay: 0 })).toBe('2026-12-06');
+    expect(currentReviewDate(d('2026-12-12'), { reviewDay: 0 })).toBe('2026-12-06');
+    expect(currentReviewDate(d('2026-12-13'), { reviewDay: 0 })).toBe('2026-12-13');
+  });
+
+  it('crosses month and year boundaries, for any review day', () => {
+    // Fri 2027-01-01, review day Wednesday → Wed 2026-12-30.
+    expect(currentReviewDate(d('2027-01-01'), { reviewDay: 3 })).toBe('2026-12-30');
+    // Sat 2028-03-04, review day Monday → Mon 2028-02-28 (a leap year).
+    expect(currentReviewDate(d('2028-03-04'), { reviewDay: 1 })).toBe('2028-02-28');
+  });
+});
+
+describe('pendingReview (9.1, D-167)', () => {
+  const settings = { ...SETTINGS, reviewDay: 0 as const };
+  const nextWeek = active({ categoryId: 'oneTime', tabId: 'nextWeek' });
+  const month = active({ categoryId: 'idea', tabId: 'thisMonth' });
+  const offer = (today: string, reviewDoneOn: string | null, cards: Card[] = [nextWeek, month]) =>
+    pendingReview({
+      cards,
+      categories: CATEGORIES,
+      today: d(today),
+      settings,
+      reviewDoneOn: reviewDoneOn === null ? null : d(reviewDoneOn),
+    });
+
+  it('offers the current review on the review day, with its sections and card count', () => {
+    const review = offer('2026-12-06', null);
+    expect(review?.reviewDate).toBe('2026-12-06');
+    expect(review?.cardCount).toBe(2);
+    expect(review?.sections.map((s) => s.tabId)).toEqual(['nextWeek', 'thisMonth']);
+  });
+
+  it('stays on offer until the next review day (WL 8.9: missed days)', () => {
+    expect(offer('2026-12-09', null)?.reviewDate).toBe('2026-12-06');
+    expect(offer('2026-12-12', '2026-11-29')?.reviewDate).toBe('2026-12-06');
+  });
+
+  it('is not offered once this review is done; the next review day offers the next one', () => {
+    expect(offer('2026-12-06', '2026-12-06')).toBeNull();
+    expect(offer('2026-12-12', '2026-12-06')).toBeNull();
+    expect(offer('2026-12-13', '2026-12-06')?.reviewDate).toBe('2026-12-13');
+  });
+
+  it('only the current review is offered: older missed reviews are not made up (D-063)', () => {
+    expect(offer('2026-12-20', '2026-11-29')?.reviewDate).toBe('2026-12-20');
+  });
+
+  it('is not offered when there is nothing to review', () => {
+    expect(offer('2026-12-06', null, [])).toBeNull();
+    expect(
+      offer('2026-12-06', null, [active({ categoryId: 'oneTime', tabId: 'someday' })]),
+    ).toBeNull();
+  });
+
+  it('follows the review day setting', () => {
+    const monday = pendingReview({
+      cards: [nextWeek],
+      categories: CATEGORIES,
+      today: d('2026-12-09'),
+      settings: { ...SETTINGS, reviewDay: 1 },
+      reviewDoneOn: d('2026-12-06'),
+    });
+    expect(monday?.reviewDate).toBe('2026-12-07');
+  });
+});
+
+describe('skipsIfKept (9.2)', () => {
+  const review = d('2026-12-06');
+  const section = (skipIfKept: boolean): ReviewSection => ({
+    tabId: 'nextWeek',
+    cards: [],
+    skipIfKept,
+  });
+
+  it('is true for an undated card left in a skipping section', () => {
+    expect(
+      skipsIfKept(active({ categoryId: 'oneTime', tabId: 'nextWeek' }), section(true), review),
+    ).toBe(true);
+  });
+
+  it('is false in a section that does not skip, for dated cards, and for cards filed after the review day', () => {
+    const undated = active({ categoryId: 'oneTime', tabId: 'nextWeek' });
+    expect(skipsIfKept(undated, section(false), review)).toBe(false);
+    expect(
+      skipsIfKept(
+        active({ categoryId: 'oneTime', dueDate: d('2026-12-15') }),
+        section(true),
+        review,
+      ),
+    ).toBe(false);
+    expect(
+      skipsIfKept(
+        active({ categoryId: 'oneTime', tabId: 'nextWeek', filedOn: d('2026-12-07') }),
+        section(true),
+        review,
+      ),
+    ).toBe(false);
+  });
+});
+
 describe('finishReview', () => {
   const review = d('2026-12-27'); // last review of December
 
@@ -100,6 +242,16 @@ describe('finishReview', () => {
     const card = active({ categoryId: 'oneTime', dueDate: d('2026-12-14') });
     const sections = sectionsFor([card], d('2026-12-06'));
     expect(finishReview(sections, new Set(), d('2026-12-06'), testCtx()).records).toEqual([]);
+  });
+
+  it('cards filed after the review day are kept without a skip (D-167)', () => {
+    // Filed in Next week on the Monday after; the review is finished on Tuesday.
+    const late = active({ categoryId: 'oneTime', tabId: 'nextWeek', filedOn: d('2026-12-28') });
+    const early = active({ categoryId: 'oneTime', tabId: 'nextWeek', filedOn: d('2026-12-27') });
+    const sections = reviewSections([late, early], CATEGORIES, review, SETTINGS, d('2026-12-29'));
+    const { cards, records } = finishReview(sections, new Set(), review, testCtx());
+    expect(records.map((r) => r.cardId)).toEqual([early.id]);
+    expect(cards.map((c) => c.id)).toEqual([late.id, early.id]);
   });
 
   it('gives a card at most one skip per review', () => {
