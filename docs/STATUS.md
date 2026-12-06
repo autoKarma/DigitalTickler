@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 8 — Zone/group creation
 - **Branch:** `phase-08-zones` (from `main` after the Phase 7 PR #8 merged)
-- **State:** 8.1 done. 8.2 next.
+- **State:** 8.1 and 8.2 done. 8.3 next, the last part of Phase 8.
 
 ## Next up
-**Phase 8, Part 8.2 — Zone page**: "+ New zone" on the Zones page, and a zone's page with its title, optional color and a task / frequency / card-exists table. Ask first about the table's layout on a phone and how a task is added and edited.
+**Phase 8, Part 8.3 — Bulk generation and review**: "Create cards" for a zone's tasks without one, then the review screen (today / this week / this month sections with their tomorrow / next week / next month toggles, folders to drag cards onto, File for the rest). Ask first about the card type the new cards get and how the review screen looks on a phone. It is the last part of Phase 8 and ends with the phase PR.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -82,7 +82,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 
 ### Phase 8 — Zone/group creation
 - [x] 8.1 Creation chooser — 2026-12-06 (D-162)
-- [ ] 8.2 Zone page
+- [x] 8.2 Zone page — 2026-12-06 (D-163)
 - [ ] 8.3 Bulk generation and review
 
 ### Phase 9 — Weekly review and nudges
@@ -103,6 +103,12 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-06 — Part 8.2
+- The zone page (D-163): "+ New zone", name, a folded color picker, one line per task (text, D / W / M, card mark ✓ / –, ×), an empty line to type into, Delete zone with Undo. Everything saves as you go; renaming a task renames its card.
+- Domain `src/domain/zones/editing.ts`; store actions `createZone`, `updateZone` (writes queued in order), `addTaskToZone`, `followZoneTask`, `removeTaskFromZone` / `undoRemoveZoneTask`, `deleteZone` / `undoDeleteZone`; repositories `zones.saveWithCards` and `zones.deleteWithCards`. Routes `#/zone/<id>`, `#/zone/new`.
+- Tests: domain, store (`src/state/zones.test.ts`), RTL (`ZonePage.test.tsx`), E2E `e2e/zones.spec.ts`. Screenshots `zone-page`, `zones-list`.
+- Next: 8.3, then the Phase 8 PR.
 
 ### 2026-12-06 — Part 8.1
 - "Cards" in the top bar is now "Cards/Zones" (D-162): a landing page with the Cards and Zones halves side by side on every screen size. The card list moved to `#/cards/all` (unchanged, plus a "‹ Cards/Zones" back link); `#/zones` lists zones with "N tasks, M with cards", or explains zones when there are none.
