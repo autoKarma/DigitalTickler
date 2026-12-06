@@ -22,6 +22,7 @@ const PAGES: Record<Exclude<Route, 'styleguide'>, ComponentType> = {
   'cards/all': lazy(() => import('@features/cards/CardsPage')),
   zones: lazy(() => import('@features/zones/ZonesPage')),
   zone: lazy(() => import('@features/zones/ZonePage')),
+  'zone-review': lazy(() => import('@features/zones/ZoneReviewPage')),
   box: lazy(() => import('@features/cardBox/CardBoxPage')),
   folder: lazy(() => import('@features/cardBox/FolderPage')),
   settings: lazy(() => import('@features/settings/SettingsPage')),
@@ -98,7 +99,11 @@ function Screens() {
       <Suspense fallback={null}>
         <Current
           key={
-            route === 'card' || route === 'routine' || route === 'folder' || route === 'zone'
+            route === 'card' ||
+            route === 'routine' ||
+            route === 'folder' ||
+            route === 'zone' ||
+            route === 'zone-review'
               ? hash
               : route
           }

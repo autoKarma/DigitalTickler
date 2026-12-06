@@ -1,5 +1,21 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { hrefFor, hrefForCard, hrefForZone, NEW_ZONE, useHash, zoneIdFromHash } from '@app/router';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
+import {
+  hrefFor,
+  hrefForCard,
+  hrefForZone,
+  hrefForZoneReview,
+  NEW_ZONE,
+  useHash,
+  zoneIdFromHash,
+} from '@app/router';
 import {
   isFilled,
   ZONE_FREQUENCIES,
@@ -7,7 +23,7 @@ import {
   type ZoneFrequency,
   type ZoneTask,
 } from '@domain/model';
-import { editZoneTask, renameZone, setZoneColor } from '@domain/zones';
+import { editZoneTask, renameZone, setZoneColor, tasksWithoutCards } from '@domain/zones';
 import { useAppStore } from '@state/index';
 import { Button } from '@ui/Button/Button';
 import { CardColorPicker } from '@ui/CardColorPicker/CardColorPicker';
@@ -123,6 +139,7 @@ function ZoneEditor({ zone, onCreated }: { zone: Zone | null; onCreated: (id: st
           />
         )}
         <TaskTable zone={zone} />
+        {zone && <CreateCards zone={zone} />}
         {zone && (
           <div className={styles.footer}>
             <Button variant="quiet" onClick={() => void remove()}>
@@ -132,6 +149,42 @@ function ZoneEditor({ zone, onCreated }: { zone: Zone | null; onCreated: (id: st
         )}
       </div>
     </Page>
+  );
+}
+
+/**
+ * "Create cards" (part 8.3, D-164; WL 7.11.4.4): opens the review of new cards for the tasks
+ * without one. Nothing is made until File there.
+ */
+function CreateCards({ zone }: { zone: Zone }) {
+  const cards = useAppStore((s) => s.cards);
+  const count = useMemo(
+    () => tasksWithoutCards(zone, new Set(cards.map((c) => c.id))).length,
+    [zone, cards],
+  );
+  return (
+    <div className={styles.create}>
+      <Button
+        variant="primary"
+        disabled={count === 0}
+        onClick={() => {
+          window.location.hash = hrefForZoneReview(zone.id);
+        }}
+      >
+        {count === 1
+          ? 'Create 1 card'
+          : count === 0
+            ? 'Create cards'
+            : `Create ${String(count)} cards`}
+      </Button>
+      <p className={styles.createHint}>
+        {count === 0
+          ? zone.tasks.some((t) => isFilled(t.title))
+            ? 'Every task has a card.'
+            : 'Add tasks, then make a card for each.'
+          : 'You’ll see where each card goes before it’s filed.'}
+      </p>
+    </div>
   );
 }
 

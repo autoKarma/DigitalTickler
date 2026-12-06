@@ -220,3 +220,16 @@ a.cardMark {
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-line);
 }
+
+/* Create cards (part 8.3). */
+.create {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.createHint {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}

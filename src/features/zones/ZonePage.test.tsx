@@ -154,4 +154,34 @@ describe('ZonePage (part 8.2, D-163)', () => {
     await open('#/zone/nope');
     expect(screen.getByRole('heading', { level: 1, name: 'Zone not found' })).toBeVisible();
   });
+
+  it('offers Create cards for the tasks without one, opening the review (part 8.3)', async () => {
+    const { ids } = await kitchen();
+    const create = await screen.findByRole('button', { name: 'Create 1 card' });
+    expect(screen.getByText('You’ll see where each card goes before it’s filed.')).toBeVisible();
+    await userEvent.click(create);
+    expect(window.location.hash).toBe(`#/zone/${ids.zone}/review`);
+  });
+
+  it('turns Create cards off when every task has a card, or there are none', async () => {
+    await open('#/zone/new');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Car');
+    expect(await screen.findByRole('button', { name: 'Create cards' })).toBeDisabled();
+    expect(screen.getByText('Add tasks, then make a card for each.')).toBeVisible();
+    await userEvent.click(within(tasks()).getByRole('textbox', { name: 'New task' }));
+    await userEvent.keyboard('Wash');
+    expect(screen.getByRole('button', { name: 'Create 1 card' })).toBeEnabled();
+  });
+
+  it('says every task has a card once they all do', async () => {
+    const { store, ids } = await kitchen();
+    await act(() =>
+      store.getState().updateZone(ids.zone, (z) => ({
+        ...z,
+        tasks: z.tasks.filter((t) => t.cardId !== null),
+      })),
+    );
+    expect(await screen.findByText('Every task has a card.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Create cards' })).toBeDisabled();
+  });
 });

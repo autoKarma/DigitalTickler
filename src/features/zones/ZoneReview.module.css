@@ -1,0 +1,138 @@
+/* The review of a zone's new cards (part 8.3, D-164). */
+.intro {
+  max-width: 40rem;
+  margin: 0 0 var(--space-3);
+  color: var(--color-ink-muted);
+}
+
+.sections {
+  display: grid;
+  /* Room for the File bar along the bottom. */
+  margin-bottom: calc(80px + env(safe-area-inset-bottom));
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+}
+
+/* Sections alternate a little lighter and darker to show where each one ends (WL 7.11.6). */
+.section {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.section[data-shade='light'] {
+  background: var(--color-surface);
+}
+
+.section[data-shade='dark'] {
+  background: color-mix(in srgb, var(--color-table) 82%, var(--color-line));
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.toggle {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+.toggleOption {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.toggleOption[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.toggleOption:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+
+.tileButton {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.tileButton:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.caption {
+  max-width: 132px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* File, in thumb reach along the bottom. */
+.fileBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* Under the slide-out folder menu (19–20) and dialogs. */
+  z-index: 15;
+  display: grid;
+  justify-content: center;
+  padding: var(--space-2) max(var(--space-3), env(safe-area-inset-right))
+    max(var(--space-2), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface);
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 10%);
+}
+
+.fileBar > button {
+  min-width: min(20rem, 100%);
+}
