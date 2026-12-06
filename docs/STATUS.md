@@ -104,6 +104,11 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 
 ## Hand-off notes (latest first)
 
+### 2026-12-06 — Hotfix: Finished today sheet crash
+- Reported by the user: opening either pile crashed the app on the day Phase 7 was deployed. The cause was old Put back copies in the saved Today table, which had no `pauses` (D-168, WISHLIST "Added later" 3).
+- Fixed on `hotfix-finished-sheet-crash` (from `main`, PR to `main`): `upgradeCard`, and `tableFor` upgrading or dropping the copies; a new `ErrorBoundary` screen. Tests: `card.test.ts`, `today.test.ts`, `FinishedSheetUpgrade.test.tsx` (fails without the fix), `ErrorBoundary.test.tsx`.
+- Phase 9 is unchanged: 9.1 is on `phase-09-weekly-review`; next up is 9.2.
+
 ### 2026-12-06 — Part 8.3
 - The user chose (D-164): Daily tasks → Daily cards, Weekly/Monthly → Recurring every week / month; until moved, weekly cards repeat on the last day of the week and monthly cards on the last day of the month; the slide-out folders (drag) plus tap to choose; no cards exist until File.
 - Built (D-165): domain `src/domain/zones/generate.ts` (`draftZoneCards`, `sectionStart`, `targetStart`, `zoneRule`, `fileZoneCards`, `linkZoneCards`); store `draftZoneCards`, `fileZoneCards` (one transaction, `zones.saveWithCards`), `undoFileZoneCards`; route `#/zone/<id>/review` (`ZoneReviewPage`); "Create N cards" on the zone page; `FolderMenu` gains an optional `back` button ("Back to This week").

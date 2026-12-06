@@ -102,8 +102,8 @@ export interface Card {
 export type CardInput = Pick<Card, 'categoryId'> &
   Partial<Omit<Card, 'id' | 'categoryId' | 'createdAt' | 'updatedAt'>>;
 
-export function createCard(input: CardInput, ctx: ModelContext): Card {
-  const now = timestamp(ctx.clock);
+/** Every optional field of a new card. Also fills in fields an older copy lacks. */
+function cardDefaults(): Omit<Card, 'id' | 'categoryId' | 'createdAt' | 'updatedAt'> {
   return {
     title: '',
     details: [],
@@ -126,6 +126,28 @@ export function createCard(input: CardInput, ctx: ModelContext): Card {
     filedOn: null,
     needsReschedule: false,
     reviewKeptOn: null,
+  };
+}
+
+/**
+ * A card copy saved outside the cards table (the Today table's Put back copies) by an
+ * older version: the fields added since are filled in with the defaults the schema
+ * migrations use (e.g. `pauses`, `color`). A current card comes back as it is; something
+ * that isn't a card at all is null.
+ */
+export function upgradeCard(stored: unknown): Card | null {
+  if (typeof stored !== 'object' || stored === null) return null;
+  const card = stored as Partial<Card>;
+  if (typeof card.id !== 'string' || typeof card.categoryId !== 'string') return null;
+  const defaults = cardDefaults();
+  if (Object.keys(defaults).every((key) => key in card)) return card as Card;
+  return { ...defaults, ...card } as Card;
+}
+
+export function createCard(input: CardInput, ctx: ModelContext): Card {
+  const now = timestamp(ctx.clock);
+  return {
+    ...cardDefaults(),
     ...input,
     id: ctx.newId(),
     createdAt: now,
