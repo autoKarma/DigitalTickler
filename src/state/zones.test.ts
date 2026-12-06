@@ -16,14 +16,16 @@ const clock = { now: () => new Date('2026-12-03T12:00:00') };
 describe('zones in the store (part 8.2, D-163)', () => {
   it('creates a zone and saves it', async () => {
     const { store, repos } = await setup();
-    const zone = await store.getState().createZone('Kitchen');
+    const { zone, saved } = store.getState().createZone('Kitchen');
+    // There at once, before it is written.
     expect(store.getState().zones.map((z) => z.name)).toEqual(['Kitchen']);
+    await saved;
     expect((await repos.zones.get(zone.id))?.name).toBe('Kitchen');
   });
 
   it('saves a quick run of edits in order, ending with the latest', async () => {
     const { store, repos } = await setup();
-    const { id } = await store.getState().createZone('Kitchen');
+    const { id } = store.getState().createZone('Kitchen').zone;
     const { updateZone } = store.getState();
     const writes = ['K', 'Ki', 'Kit', 'Kitchen and pantry'].map((name) =>
       updateZone(id, (z) => renameZone(z, name, { clock })),
@@ -35,7 +37,7 @@ describe('zones in the store (part 8.2, D-163)', () => {
 
   it('shows a blank name at once but keeps the last good one saved', async () => {
     const { store, repos } = await setup();
-    const { id } = await store.getState().createZone('Kitchen');
+    const { id } = store.getState().createZone('Kitchen').zone;
     await store.getState().updateZone(id, (z) => renameZone(z, '  ', { clock }));
     expect(store.getState().zones[0]?.name).toBe('  ');
     expect((await repos.zones.get(id))?.name).toBe('Kitchen');
@@ -43,7 +45,7 @@ describe('zones in the store (part 8.2, D-163)', () => {
 
   it('turns a typed line into a weekly task and saves it', async () => {
     const { store, repos } = await setup();
-    const { id } = await store.getState().createZone('Kitchen');
+    const { id } = store.getState().createZone('Kitchen').zone;
     const added = store.getState().addTaskToZone(id, 'M');
     expect(added).not.toBeNull();
     await store
@@ -58,7 +60,8 @@ describe('zones in the store (part 8.2, D-163)', () => {
   async function zoneWithCard() {
     const t = await setup();
     const { store, repos, ctx } = t;
-    const zone = await store.getState().createZone('Kitchen');
+    const { zone, saved } = store.getState().createZone('Kitchen');
+    await saved;
     const card = createCard(
       {
         categoryId: 'oneTime',

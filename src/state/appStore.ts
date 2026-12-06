@@ -217,13 +217,16 @@ export interface AppState {
   moveRoutineItem: (id: string, cardId: string, index: number) => Promise<void>;
   /** Deletes a routine; its cards stay as daily cards of their own (D-109). */
   deleteRoutine: (id: string) => Promise<Routine | null>;
-  /** "+ New zone": a zone with this name and no tasks yet (part 8.2). */
-  createZone: (name: string) => Promise<Zone>;
+  /**
+   * "+ New zone": a zone with this name and no tasks yet (part 8.2). It is there at once, so
+   * typing carries straight on into its tasks; `saved` resolves once it is written.
+   */
+  createZone: (name: string) => { zone: Zone; saved: Promise<void> };
   /**
    * Changes a zone as it is edited (D-163): shown at once, then saved in order behind
    * earlier changes. Resolves once it is saved.
    */
-  updateZone: (id: string, change: (zone: Zone) => Zone) => Promise<void>;
+  updateZone: (id: string, change: (zone: Zone, ctx: { clock: Clock }) => Zone) => Promise<void>;
   /** A typed line becomes a task (weekly), at the end of the zone; returns it. */
   addTaskToZone: (zoneId: string, title: string) => { id: string } | null;
   /** After a task's title was edited: its card takes the new title (D-163). */
@@ -1125,17 +1128,16 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         return routine;
       },
 
-      async createZone(name) {
+      createZone(name) {
         const zone = createZone({ name }, { clock, newId });
-        await (await repositories()).zones.save(zone);
         set({ zones: [...get().zones, zone] });
-        return zone;
+        return { zone, saved: writeZone((r) => r.zones.save(zone)) };
       },
 
       updateZone(id, change) {
         const zone = get().zones.find((z) => z.id === id);
         if (!zone) return Promise.resolve();
-        const next = change(zone);
+        const next = change(zone, { clock });
         if (next === zone) return Promise.resolve();
         set({ zones: get().zones.map((z) => (z.id === id ? next : z)) });
         return writeZone(async (r) => {
