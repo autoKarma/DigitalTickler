@@ -31,7 +31,9 @@ import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { MotionCard } from '@ui/motion/MotionCard';
 import { Page } from '@ui/Page/Page';
+import { HardToStartDialog } from '@features/hardToStart/HardToStartDialog';
 import { CatchUpBanner } from './CatchUpBanner';
+import { ReviewBanner } from './ReviewBanner';
 import { CompletedPile } from './CompletedPile';
 import { Draggable } from './Draggable';
 import { useDragClickGuard } from './useDragClickGuard';
@@ -81,6 +83,12 @@ export default function TodayPage() {
   const today = useAppStore((s) => s.today);
   const completeOnTable = useAppStore((s) => s.completeOnTable);
   const skipOnTable = useAppStore((s) => s.skipOnTable);
+  const askIfHardToStart = useAppStore((s) => s.askIfHardToStart);
+  const [asking, setAsking] = useState<Card | null>(null);
+  const afterSkips = useAppStore((s) => s.settings.hardToStart.afterSkips);
+  const closeAsking = useCallback(() => {
+    setAsking(null);
+  }, []);
   const moveOnTable = useAppStore((s) => s.moveOnTable);
   const undoOnTable = useAppStore((s) => s.undoOnTable);
   const tickSubtask = useAppStore((s) => s.tickSubtask);
@@ -157,6 +165,10 @@ export default function TodayPage() {
         actionLabel: 'Undo',
         onAction: () => void undoOnTable(outcome),
       });
+      // The third skip since it was last done or asked about (WL 8.10, D-170).
+      if (outcome.records.some((r) => r.outcome === 'skipped')) {
+        if (await askIfHardToStart(card.id)) setAsking(outcome.after);
+      }
     } finally {
       busy.current.delete(card.id);
     }
@@ -385,6 +397,7 @@ export default function TodayPage() {
         onDragEnd={dragEnd}
       >
         <CatchUpBanner />
+        <ReviewBanner />
         <div ref={area} className={styles.table}>
           <LayoutGroup>
             {!entries.some((entry) => !entry.gap) && (
@@ -529,6 +542,7 @@ export default function TodayPage() {
             }
           }
         />
+        <HardToStartDialog card={asking} afterSkips={afterSkips} onClose={closeAsking} />
         <FinishedSheet
           open={sheet !== null}
           section={sheet ?? 'done'}

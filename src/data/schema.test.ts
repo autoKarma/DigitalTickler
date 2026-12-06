@@ -204,6 +204,7 @@ describe('migrations', () => {
       pulledFrom: null,
       pauses: [],
       color: null,
+      nudgedAt: null,
     });
   });
 
@@ -267,6 +268,7 @@ describe('migrations', () => {
     expect(upgradeFor('cards', 8, MIGRATIONS)({ id: 'c', color: '#ffcc00' })).toEqual({
       id: 'c',
       color: '#ffcc00',
+      nudgedAt: null,
     });
   });
 
@@ -280,13 +282,37 @@ describe('migrations', () => {
     );
     v9.close();
 
-    const v10 = await freshDb({ dexie });
+    const v10 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 10) });
     expect(v10.verno).toBe(10);
     expect(await v10.settings.get(SETTINGS_KEY)).toMatchObject({
       schemaVersion: 10,
       routineTextSize: 'asCards',
       cardsPerView: 6,
     });
+  });
+
+  it('v11 gives existing cards no "hard to start" question yet (D-170)', async () => {
+    const dexie = memoryIdb();
+    const v10 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 10) });
+    const card = createCard({ categoryId: 'oneTime', title: 'Taxes' }, testCtx());
+    const oldCard: Record<string, unknown> = { ...card };
+    delete oldCard.nudgedAt;
+    await v10.cards.add(oldCard as never);
+    v10.close();
+
+    const v11 = await freshDb({ dexie });
+    expect(v11.verno).toBe(11);
+    expect(await v11.cards.get(card.id)).toMatchObject({ title: 'Taxes', nudgedAt: null });
+  });
+
+  it('v11 turns the "hard to start" nudge on, after 3 skips, and keeps a stored choice (D-171)', () => {
+    const up = upgradeFor('settings', 10, MIGRATIONS);
+    expect(up({ cardsPerView: 8 })).toMatchObject({
+      cardsPerView: 8,
+      hardToStart: { ask: true, afterSkips: 3 },
+    });
+    const kept = { ask: false, afterSkips: 5 };
+    expect(up({ hardToStart: kept })).toMatchObject({ hardToStart: kept });
   });
 
   it('v10 keeps a small or large routine text size the user picked (D-148)', () => {

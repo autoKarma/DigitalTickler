@@ -97,6 +97,11 @@ export interface Card {
   needsReschedule: boolean;
   /** The last weekly review in which the user left this card where it was (D-062, D-063). */
   reviewKeptOn: LocalDate | null;
+  /**
+   * When the "hard to start" question was last asked about this card (WL 8.10; D-170):
+   * skips before it no longer count. Null = never.
+   */
+  nudgedAt: Timestamp | null;
 }
 
 export type CardInput = Pick<Card, 'categoryId'> &
@@ -126,6 +131,7 @@ function cardDefaults(): Omit<Card, 'id' | 'categoryId' | 'createdAt' | 'updated
     filedOn: null,
     needsReschedule: false,
     reviewKeptOn: null,
+    nudgedAt: null,
   };
 }
 

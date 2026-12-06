@@ -1,6 +1,5 @@
 /**
- * The weekly review's selection and outcome rules (WL 8.9; D-062, D-063). The screen
- * itself is Phase 9.
+ * The weekly review's selection and outcome rules (WL 8.9; D-062, D-063, D-167).
  *
  * Shown every review: Next week and This month. When a month starts within the coming
  * week (after the review day, up to 7 days on): Next month and that month's season too.
@@ -30,6 +29,14 @@ export function isReviewDay(date: LocalDate, settings: Pick<Settings, 'reviewDay
   return weekdayOf(date) === settings.reviewDay;
 }
 
+/** The current review: today on the review day, else the latest review day before it. */
+export function currentReviewDate(
+  today: LocalDate,
+  settings: Pick<Settings, 'reviewDay'>,
+): LocalDate {
+  return addDays(today, -((weekdayOf(today) - settings.reviewDay + 7) % 7));
+}
+
 /** The first day of a month in (review day, review day + 7], if any. */
 function monthStartInComingWeek(reviewDate: LocalDate): LocalDate | null {
   for (let i = 1; i <= 7; i += 1) {
@@ -39,11 +46,17 @@ function monthStartInComingWeek(reviewDate: LocalDate): LocalDate | null {
   return null;
 }
 
+/**
+ * The sections of the review on `reviewDate`. A review opened later in the week (D-167)
+ * keeps that day's sections and skip rules, but places cards where they are on `placedOn`,
+ * so they match the card box the user sees.
+ */
 export function reviewSections(
   cards: readonly Card[],
   categories: readonly Category[],
   reviewDate: LocalDate,
   settings: TabSettings,
+  placedOn: LocalDate = reviewDate,
 ): ReviewSection[] {
   const monthStart = monthStartInComingWeek(reviewDate);
   const isLastReviewOfMonth = addDays(reviewDate, 7) > endOfMonth(reviewDate);
@@ -58,14 +71,60 @@ export function reviewSections(
     );
   }
 
-  const layout = tabLayout(reviewDate, settings);
+  const layout = tabLayout(placedOn, settings);
   for (const card of cards) {
     const kind = kindOf(card.categoryId, categories);
     if (kind === undefined || kind === 'daily') continue;
-    const tab = placeCard(card, kind, reviewDate, layout);
+    const tab = placeCard(card, kind, placedOn, layout);
     sections.find((s) => s.tabId === tab)?.cards.push(card);
   }
   return sections.filter((s) => s.cards.length > 0);
+}
+
+export interface PendingReview {
+  /** The review day this review belongs to. */
+  reviewDate: LocalDate;
+  sections: ReviewSection[];
+  cardCount: number;
+}
+
+/**
+ * The review on offer today, or null (part 9.1, D-167): the current review, from its review
+ * day until the next one, unless it is done or has no cards. Older missed reviews are never
+ * offered (D-063).
+ */
+export function pendingReview(input: {
+  cards: readonly Card[];
+  categories: readonly Category[];
+  today: LocalDate;
+  settings: TabSettings & Pick<Settings, 'reviewDay'>;
+  /** The review day of the last review finished. */
+  reviewDoneOn: LocalDate | null;
+}): PendingReview | null {
+  const reviewDate = currentReviewDate(input.today, input.settings);
+  if (input.reviewDoneOn !== null && input.reviewDoneOn >= reviewDate) return null;
+  const sections = reviewSections(
+    input.cards,
+    input.categories,
+    reviewDate,
+    input.settings,
+    input.today,
+  );
+  const cardCount = sections.reduce((n, s) => n + s.cards.length, 0);
+  return cardCount === 0 ? null : { reviewDate, sections, cardCount };
+}
+
+/**
+ * A card left where it is gets a skip when the review is finished: undated, in a skipping
+ * section, and filed by the review day (D-062, D-167). Dated cards move on by date.
+ */
+export function skipsIfKept(
+  card: Card,
+  section: Pick<ReviewSection, 'skipIfKept'>,
+  reviewDate: LocalDate,
+): boolean {
+  const filedLater = card.filedOn !== null && card.filedOn > reviewDate;
+  return section.skipIfKept && card.dueDate === null && !filedLater;
 }
 
 export interface ReviewOutcome {
@@ -75,7 +134,8 @@ export interface ReviewOutcome {
 
 /**
  * Applies a finished review: every card the user left where it was is marked as kept on
- * this review (for the season rule), and undated cards in skipping sections get a skip.
+ * this review (for the season rule), and undated cards in skipping sections get a skip,
+ * unless they were filed after the review day (D-167).
  */
 export function finishReview(
   sections: readonly ReviewSection[],
@@ -91,7 +151,7 @@ export function finishReview(
       if (movedCardIds.has(card.id) || seen.has(card.id)) continue;
       seen.add(card.id);
       cards.push({ ...card, reviewKeptOn: reviewDate, updatedAt: timestamp(ctx.clock) });
-      if (section.skipIfKept && card.dueDate === null) {
+      if (skipsIfKept(card, section, reviewDate)) {
         records.push(
           createCompletion({ cardId: card.id, date: reviewDate, outcome: 'skipped' }, ctx),
         );

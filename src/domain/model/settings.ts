@@ -5,7 +5,7 @@ import { isWeekday, type Weekday } from './recurrence';
 import { isModeId, type ModeId, type TabColorId } from './tab';
 
 /** Version of the stored data shape. Bump it with a migration in `src/data` (part 2.5). */
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 export const FONT_SCALE_MIN = 0.75;
 export const FONT_SCALE_MAX = 2;
@@ -20,6 +20,20 @@ export const CARDS_PER_VIEW_MAX = 16;
  */
 export const ROUTINE_TEXT_SIZES = ['asCards', 'small', 'medium', 'large'] as const;
 export type RoutineTextSize = (typeof ROUTINE_TEXT_SIZES)[number];
+
+/**
+ * The "hard to start" question (WL 8.10, part 9.4, D-171): whether it's asked, and after how
+ * many skips since the card was last done or last asked about.
+ */
+export interface HardToStartSettings {
+  ask: boolean;
+  afterSkips: number;
+}
+
+/** The range Settings offers for "Ask after N skips" (part 9.4). Stored values only need ≥ 1. */
+export const HARD_TO_START_SKIPS_MIN = 2;
+export const HARD_TO_START_SKIPS_MAX = 10;
+export const HARD_TO_START_SKIPS_DEFAULT = 3;
 
 /** How an opened folder shows its cards: card faces or a compact list (part 6.4). */
 export const FOLDER_VIEWS = ['cards', 'list'] as const;
@@ -50,6 +64,8 @@ export interface Settings {
   /** Tab colors the user changed; missing = theme default. Category colors live on categories. */
   tabColors: Partial<Record<TabColorId, string>>;
   metrics: MetricsSettings;
+  /** The "hard to start" nudge (part 9.4, D-171; on, after 3 skips, by default). */
+  hardToStart: HardToStartSettings;
   /** The first-run mode chooser has been completed (part 3.1). */
   firstRunDone: boolean;
 }
@@ -76,6 +92,7 @@ export function defaultSettings(): Settings {
       skipColor: null,
       display: 'ratio',
     },
+    hardToStart: { ask: true, afterSkips: HARD_TO_START_SKIPS_DEFAULT },
     firstRunDone: false,
   };
 }
@@ -91,7 +108,8 @@ export type SettingsProblemCode =
   | 'invalidMetricsDisplay'
   | 'invalidRoutineTextSize'
   | 'invalidFolderView'
-  | 'invalidCardsView';
+  | 'invalidCardsView'
+  | 'invalidHardToStart';
 
 export function settingsProblems(settings: Settings): Problem<SettingsProblemCode>[] {
   const problems: Problem<SettingsProblemCode>[] = [];
@@ -112,6 +130,10 @@ export function settingsProblems(settings: Settings): Problem<SettingsProblemCod
   }
   if (!(FOLDER_VIEWS as readonly string[]).includes(settings.cardsView)) {
     problems.push(problem('invalidCardsView', 'cardsView'));
+  }
+  const nudge = settings.hardToStart as Partial<HardToStartSettings> | null | undefined;
+  if (typeof nudge?.ask !== 'boolean' || !isWholeNumberAtLeast(nudge.afterSkips ?? 0, 1)) {
+    problems.push(problem('invalidHardToStart', 'hardToStart'));
   }
   for (const [id, color] of Object.entries(settings.tabColors)) {
     if (!isHexColor(color)) problems.push(problem('invalidColor', `tabColors.${id}`));

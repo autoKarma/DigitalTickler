@@ -52,6 +52,8 @@ export interface FolderMenuProps {
    * button to send it back where it was, e.g. "Back to This week".
    */
   back?: { label: string; onBack: () => void } | undefined;
+  /** Opened by a tap on the weekly review (part 9.2): an "Edit card" button. */
+  onEdit?: (() => void) | undefined;
 }
 
 export interface SubtaskSchedule {
@@ -99,6 +101,7 @@ export function FolderMenu({
   pull = false,
   offersToday = false,
   back,
+  onEdit,
 }: FolderMenuProps) {
   const reduced = useReducedMotion() ?? false;
   return (
@@ -140,6 +143,7 @@ export function FolderMenu({
               pull={pull}
               offersToday={offersToday}
               back={back}
+              onEdit={onEdit}
             />
           </motion.div>
         </>
@@ -163,6 +167,7 @@ function MenuBody({
   pull = false,
   offersToday: alsoToday = false,
   back,
+  onEdit,
 }: FolderMenuProps & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -294,6 +299,11 @@ function MenuBody({
           {back && (
             <Button variant="secondary" onClick={back.onBack}>
               {back.label}
+            </Button>
+          )}
+          {onEdit && (
+            <Button variant="secondary" onClick={onEdit}>
+              Edit card
             </Button>
           )}
           {schedule?.scheduled && (

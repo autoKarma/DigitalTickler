@@ -5,6 +5,12 @@
 
 .heading {
   font-size: var(--text-lg);
+  /* Clear of the top bar when `#/settings/<section>` scrolls here (part 9.4). */
+  scroll-margin-top: 5rem;
+}
+
+.heading:focus {
+  outline: none;
 }
 
 .toggle {

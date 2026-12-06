@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 8 — Zone/group creation
-- **Branch:** `phase-08-zones` (from `main` after the Phase 7 PR #8 merged)
-- **State:** Phase 8 done (8.1 to 8.3). Phase PR open to `main`, waiting for review.
+- **Phase:** 9 — Weekly review and nudges
+- **Branch:** `phase-09-weekly-review` (from `main` after the Phase 8 PR #9 merged)
+- **State:** Phase 9 complete (9.1–9.4); the Phase 9 PR (#11) is open for review.
 
 ## Next up
-**Phase 9, Part 9.1 — Review trigger and selection**, once a person has merged the Phase 8 PR. Run the start protocol and check PLAN.md for anything to ask first.
+**Phase 10, Part 10.1 — Classic tickler mode**, once the Phase 9 PR is merged (new branch `phase-10-modes`). 10.2 has an open question (below).
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -17,7 +17,6 @@
 ## Open questions for the user
 Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
 - **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
-- **9.3:** confirm that review skips (D-062) cover "third stay in This week through a review" (WL 8.10).
 
 
 ## Part checklist
@@ -86,9 +85,10 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 8.3 Bulk generation and review — 2026-12-06 (D-164, D-165)
 
 ### Phase 9 — Weekly review and nudges
-- [ ] 9.1 Review trigger and selection
-- [ ] 9.2 Review screen
-- [ ] 9.3 "Hard to start" nudge
+- [x] 9.1 Review trigger and selection — 2026-12-06 (D-167)
+- [x] 9.2 Review screen — 2026-12-06 (D-169)
+- [x] 9.3 "Hard to start" nudge — 2026-12-06 (D-170)
+- [x] 9.4 Setting for the "hard to start" nudge — 2026-12-06 (D-171; added to the open Phase 9 PR)
 
 ### Phase 10 — Additional modes
 - [ ] 10.1 Classic tickler mode
@@ -104,10 +104,34 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 
 ## Hand-off notes (latest first)
 
+### 2026-12-06 — Part 9.4 (added to the open Phase 9 PR #11)
+- The user asked, after 9.3, for the number of skips to be a setting, reachable from the question itself (WISHLIST "Added later" 4). They chose (D-171): a new **Nudges** section with an on/off switch and "Ask after N skips"; and a "Asked after N skips · Change" line under the question's buttons.
+- Built (D-171): `Settings.hardToStart` (`{ ask, afterSkips }`, added to the unreleased v11 migration); `looksHardToStart` takes the count; `NudgesSettingsSection`; route `#/settings/<section>` (`settingsSectionFromHash`, `hrefForSettingsSection`), which scrolls to the section and focuses its heading; `HardToStartDialog` gains `afterSkips`.
+- Tests: domain, schema, settings model, store, router, RTL (Settings, dialog), E2E (a third `hardToStart` journey; the settings section list). Screenshot `settings-nudges`; `hard-to-start` and `settings` changed.
+
+### 2026-12-06 — Part 9.3 (last part of Phase 9)
+- The user chose (D-170): skips count the same from a tap or a review; ask at the third skip since the card was last done or last asked about; for review skips the question is on the summary; "series of tasks" means typing steps that each become a one-time card behind Next week (none in Tomorrow), and the original one-time card is marked done; "project" opens the card's editor as a project, changed only on Save.
+- Built (D-170): domain `@domain/advance/hardToStart.ts` (`looksHardToStart`, `askedHardToStart`, `breakIntoSteps`, `projectDraft`); card field `nudgedAt` (schema v11); store `askIfHardToStart`, `breakIntoSteps`, `undoBreakIntoSteps`, `ReviewSummary.hardToStart`; routes `#/card/<id>/steps` and `#/card/<id>/project`; `HardToStartDialog` on Today, Catch-up and the review summary; `StepsPage`.
+- Tests: domain, schema, store (`src/state/hardToStart.test.ts`), router, RTL (dialog, steps page, Today, review summary, editor `/project`), E2E `e2e/hardToStart.spec.ts`. Screenshots `hard-to-start`, `hard-to-start-steps`.
+- Worth knowing: under Playwright's fake clock, Framer's WAAPI animations can start seconds late (`performance.now()` runs ahead of `document.timeline`), so a screenshot of a freshly opened dialog must wait for its opacity to reach 1. A real browser isn't affected.
+
+### 2026-12-06 — Part 9.2
+- The user chose (D-169): drag to slide-out folders or tap to choose, as on the zone review; moves happen right away, with Undo; a summary after Finish; mini cards, with Edit card in the tap menu.
+- Built (D-169): `ReviewPage` with a foldable mini tab per section, a "Moved this review" section, a Finish bar, and the summary. `FolderMenu` gains `onEdit`. Domain `skipsIfKept`. Meta `reviewMoves`; store `moveInReview`, `undoMoveInReview`, `completeReview` (returns a `ReviewSummary`).
+- Tests: domain (`review.test.ts`), data (`repositories.test.ts`), store (`src/state/review.test.ts`), RTL (`ReviewPage.test.tsx`), E2E `e2e/review.spec.ts` (fold, tap menu, drag, Finish, summary). Screenshots `weekly-review`, `weekly-review-moved`, `weekly-review-done`.
+- `main` (with the hotfix, PR #10) is merged into this branch.
+- Worth knowing: a tap within 400 ms of a drag is ignored (the drag-click guard, D-083); the E2E taps before dragging. A Move toast covers the Finish bar on phones until it's dismissed or times out, as on the zone review.
+
 ### 2026-12-06 — Hotfix: Finished today sheet crash
 - Reported by the user: opening either pile crashed the app on the day Phase 7 was deployed. The cause was old Put back copies in the saved Today table, which had no `pauses` (D-168, WISHLIST "Added later" 3).
 - Fixed on `hotfix-finished-sheet-crash` (from `main`, PR to `main`): `upgradeCard`, and `tableFor` upgrading or dropping the copies; a new `ErrorBoundary` screen. Tests: `card.test.ts`, `today.test.ts`, `FinishedSheetUpgrade.test.tsx` (fails without the fix), `ErrorBoundary.test.tsx`.
 - Phase 9 is unchanged: 9.1 is on `phase-09-weekly-review`; next up is 9.2.
+
+### 2026-12-06 — Part 9.1
+- The user chose (D-167): a banner on Today ("Weekly review: N cards to look over." with Not now / Review); the review stays on offer until the next review day; Not now hides the banner until tomorrow, with Undo; no on-demand review.
+- Built (D-167): domain `currentReviewDate` and `pendingReview`; `reviewSections` gains `placedOn` (a late review places cards as they are now); `finishReview` gives no skip to cards filed after the review day. Meta `reviewDoneOn` and `reviewSnoozedOn`; the first open marks the current review done. Store `snoozeReview` / `undoSnoozeReview`; selectors `currentReview` and `showsReviewBanner`. `ReviewBanner` on Today under the catch-up banner. Route `#/review` (`features/review/ReviewPage`), a read-only first version of the review screen.
+- Tests: domain (`review.test.ts`), data (`repositories.test.ts`), store (`src/state/review.test.ts`), RTL (`ReviewBanner.test.tsx`, `ReviewPage.test.tsx`), E2E `e2e/review.spec.ts`. All 209 E2E pass. Screenshots `today-review-banner`, `weekly-review`.
+- For 9.2: Finish must call `meta.setReviewDoneOn(review.reviewDate)` and apply `finishReview` with the moved card ids. The "Cards left here get a skip." hint is per section; dated cards and cards filed after the review day don't actually get one, so 9.2 may want per-card wording.
 
 ### 2026-12-06 — Part 8.3
 - The user chose (D-164): Daily tasks → Daily cards, Weekly/Monthly → Recurring every week / month; until moved, weekly cards repeat on the last day of the week and monthly cards on the last day of the month; the slide-out folders (drag) plus tap to choose; no cards exist until File.

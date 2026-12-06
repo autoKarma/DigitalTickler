@@ -1,0 +1,191 @@
+/* The weekly review (parts 9.1–9.2, D-167, D-169). */
+.intro {
+  max-width: 40rem;
+  margin: 0 0 var(--space-3);
+  color: var(--color-ink-muted);
+}
+
+.sections {
+  display: grid;
+  /* Room for the Finish bar along the bottom. */
+  margin-bottom: calc(80px + env(safe-area-inset-bottom));
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+/* Sections alternate a little lighter and darker to show where each one ends (WL 8.9). */
+.section {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
+}
+
+.section[data-shade='light'] {
+  background: var(--color-surface);
+}
+
+.section[data-shade='dark'] {
+  background: color-mix(in srgb, var(--color-table) 82%, var(--color-line));
+}
+
+/* The folder's divider tab, small and on its side at the left; tap to fold the section. */
+.miniTab {
+  align-self: start;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-height: 88px;
+  padding: var(--space-2) 0;
+  border: 1px solid var(--swatch-edge, var(--color-line));
+  border-left: 0;
+  border-right-width: 3px;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: var(--swatch-paper, var(--color-surface));
+  color: var(--swatch-ink, var(--color-ink));
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.miniTab > span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+
+.miniTab[aria-expanded='false'] {
+  opacity: 0.75;
+}
+
+.miniTab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.miniTabSpacer {
+  width: 36px;
+}
+
+.sectionMain {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sectionBody {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.count,
+.hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+
+.tileButton {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.tileButton:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.caption {
+  max-width: 120px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* Finish, in thumb reach along the bottom. */
+.finishBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* Under the slide-out folder menu (19–20) and dialogs. */
+  z-index: 15;
+  display: grid;
+  justify-content: center;
+  padding: var(--space-2) max(var(--space-3), env(safe-area-inset-right))
+    max(var(--space-2), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.finishBar > button {
+  min-width: min(20rem, 100%);
+}
+
+.summary {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 40rem;
+}
+
+.summary p {
+  margin: 0;
+}
+
+.summaryTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.summaryNote {
+  color: var(--color-ink-muted);
+}
+
+.summary .summaryLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  text-decoration: none;
+}

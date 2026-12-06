@@ -35,6 +35,12 @@ import {
   moveFromToday,
   putBackCard,
   reopenCard,
+  askedHardToStart,
+  breakIntoSteps,
+  currentReviewDate,
+  finishReview,
+  looksHardToStart,
+  pendingReview,
   rollover,
   saveCardEditsInRoutine,
   skipCard,
@@ -114,6 +120,7 @@ import {
 import { addDays } from '@domain/tabs';
 import { backupToJson, parseBackup, type ImportError, type ParseResult } from '@data/backup';
 import type { BackupSnapshot, Repositories } from '@data/repositories';
+import type { ReviewMoves } from '@data/db';
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -136,6 +143,15 @@ export interface AppState {
   pastRecords: CompletionRecord[];
   /** The day catch-up was last finished; earlier days aren't offered again (D-084). */
   catchUpFrom: LocalDate | null;
+  /** The review day of the last weekly review finished (part 9.1, D-167). */
+  reviewDoneOn: LocalDate | null;
+  /** The day "Not now" hid the weekly review banner (part 9.1). */
+  reviewSnoozedOn: LocalDate | null;
+  /**
+   * The cards moved during the current weekly review (part 9.2, D-169), once per move, so
+   * Undo takes back one move. A card listed gets no skip at Finish.
+   */
+  reviewMoves: ReviewMoves | null;
   /** The Today table: the completed pile and the gaps left behind (WL 8.5). */
   table: TodayTable;
   /**
@@ -184,6 +200,36 @@ export interface AppState {
   finishCatchUp: () => Promise<LocalDate | null>;
   /** Undo for `finishCatchUp`: offers those days again. */
   undoFinishCatchUp: (previous: LocalDate | null) => Promise<void>;
+  /**
+   * "Not now" on the weekly review banner: hides it until tomorrow (D-167). Returns the
+   * day it was put off before, for Undo.
+   */
+  snoozeReview: () => Promise<LocalDate | null>;
+  /** Undo for `snoozeReview`. */
+  undoSnoozeReview: (previous: LocalDate | null) => Promise<void>;
+  /**
+   * Moves a card during the weekly review (part 9.2, D-169): as from a folder in the card box
+   * (`moveInBox`), and remembered so it gets no skip at Finish. Undo: `undoMoveInReview`.
+   */
+  moveInReview: (id: string, target: FileTarget) => Promise<SubtaskChange | null>;
+  undoMoveInReview: (change: SubtaskChange) => Promise<void>;
+  /**
+   * Finishes the weekly review on offer (WL 8.9; part 9.2): cards left in place are kept,
+   * and those in a skipping section get a skip (`finishReview`). The review isn't offered
+   * again. Null when no review is on offer.
+   */
+  completeReview: () => Promise<ReviewSummary | null>;
+  /**
+   * After a skip (part 9.3, D-170): true when the card looks hard to start (its third skip
+   * since it was last done or asked about). The question then counts as asked.
+   */
+  askIfHardToStart: (id: string) => Promise<boolean>;
+  /**
+   * "Yes, make it a series of tasks" (D-170): a one-time card per step behind Next week; a
+   * one-time card is finished. Undo: `undoBreakIntoSteps`.
+   */
+  breakIntoSteps: (id: string, steps: readonly string[]) => Promise<StepsChange | null>;
+  undoBreakIntoSteps: (change: StepsChange) => Promise<void>;
   /** Saves the first-run mode choice (WL 4). */
   finishFirstRun: (mode: ModeId) => Promise<void>;
   /** Makes ids for new records (cards, detail lines). */
@@ -463,6 +509,26 @@ export interface PutBack {
 }
 
 /** What a catch-up answer changed, with what is needed to undo it. */
+/** What a finished weekly review did (part 9.2), for the summary. */
+export interface ReviewSummary {
+  reviewDate: LocalDate;
+  /** The cards that got a skip, in section order. */
+  skipped: Card[];
+  /** How many cards were left where they were (including those skipped). */
+  kept: number;
+  /** How many cards were moved during the review. */
+  moved: number;
+  /** The skipped cards that now look hard to start (D-170), asked about on the summary. */
+  hardToStart: Card[];
+}
+
+/** What breaking a card into steps changed (part 9.3), for Undo. */
+export interface StepsChange {
+  before: Card;
+  after: Card;
+  steps: Card[];
+}
+
 export interface CatchUpChange {
   before: Card;
   after: Card;
@@ -844,6 +910,9 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         routines,
         lastExported,
         zones,
+        storedReviewDoneOn,
+        reviewSnoozedOn,
+        reviewMoves,
       ] = await Promise.all([
         r.settings.get(),
         r.categories.list(),
@@ -854,6 +923,9 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         r.routines.list(),
         r.meta.lastExported(),
         r.zones.list(),
+        r.meta.reviewDoneOn(),
+        r.meta.reviewSnoozedOn(),
+        r.meta.reviewMoves(),
       ]);
       let cards = loaded;
       const pastFrom = addDays(today, -CATCH_UP_DAYS);
@@ -878,6 +950,12 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       if (lastOpened !== today) await r.meta.setLastOpened(today);
       // On the very first open there is nothing to catch up on before today.
       if (lastOpened === null && catchUpFrom === null) await r.meta.setCatchUpFrom(today);
+      // Nor a weekly review from before the app was first opened (D-167).
+      let reviewDoneOn = storedReviewDoneOn;
+      if (lastOpened === null && reviewDoneOn === null) {
+        reviewDoneOn = currentReviewDate(today, settings);
+        await r.meta.setReviewDoneOn(reviewDoneOn);
+      }
       const [todayRecords, pastRecords] = await Promise.all([
         r.completions.onDate(today),
         r.completions.between(pastFrom, yesterday),
@@ -894,6 +972,9 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         pastRecords,
         metricsRecords: {},
         catchUpFrom: catchUpFrom ?? (lastOpened === null ? today : null),
+        reviewDoneOn,
+        reviewSnoozedOn,
+        reviewMoves,
         table: tableFor(stored, today),
         lastExported,
       });
@@ -911,6 +992,9 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       todayRecords: [],
       pastRecords: [],
       catchUpFrom: null,
+      reviewDoneOn: null,
+      reviewSnoozedOn: null,
+      reviewMoves: null,
       table: emptyTable(toLocalDate(clock.now())),
       metricsRecords: {},
       newId,
@@ -1050,6 +1134,117 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         const from = previous ?? addDays(get().today, -CATCH_UP_DAYS);
         await (await repositories()).meta.setCatchUpFrom(from);
         set({ catchUpFrom: from });
+      },
+
+      async snoozeReview() {
+        const { today, reviewSnoozedOn: previous } = get();
+        await (await repositories()).meta.setReviewSnoozedOn(today);
+        set({ reviewSnoozedOn: today });
+        return previous;
+      },
+
+      async undoSnoozeReview(previous) {
+        await (await repositories()).meta.setReviewSnoozedOn(previous);
+        set({ reviewSnoozedOn: previous });
+      },
+
+      async moveInReview(id, target) {
+        const change = await get().moveInBox(id, target);
+        if (!change) return null;
+        const reviewDate = currentReviewDate(get().today, get().settings);
+        const previous = get().reviewMoves;
+        const cardIds = previous?.reviewDate === reviewDate ? previous.cardIds : [];
+        const reviewMoves = { reviewDate, cardIds: [...cardIds, id] };
+        await (await repositories()).meta.setReviewMoves(reviewMoves);
+        set({ reviewMoves });
+        return change;
+      },
+
+      async undoMoveInReview(change) {
+        await get().undoMoveInBox(change);
+        const previous = get().reviewMoves;
+        if (!previous) return;
+        const at = previous.cardIds.lastIndexOf(change.before.id);
+        if (at < 0) return;
+        const reviewMoves = {
+          reviewDate: previous.reviewDate,
+          cardIds: previous.cardIds.filter((_, i) => i !== at),
+        };
+        await (await repositories()).meta.setReviewMoves(reviewMoves);
+        set({ reviewMoves });
+      },
+
+      async completeReview() {
+        const { cards, categories, today, settings, reviewDoneOn, reviewMoves } = get();
+        const review = pendingReview({ cards, categories, today, settings, reviewDoneOn });
+        if (!review) return null;
+        const moved = new Set(
+          reviewMoves?.reviewDate === review.reviewDate ? reviewMoves.cardIds : [],
+        );
+        const outcome = finishReview(review.sections, moved, review.reviewDate, { clock, newId });
+        const r = await repositories();
+        await r.cards.saveMany(outcome.cards);
+        await r.completions.saveMany(outcome.records);
+        await r.meta.setReviewDoneOn(review.reviewDate);
+        await r.meta.setReviewMoves(null);
+        let next = get().cards;
+        for (const card of outcome.cards) next = upsert(next, card);
+        set({
+          cards: next,
+          ...loadedRecords(outcome.records, []),
+          reviewDoneOn: review.reviewDate,
+          reviewMoves: null,
+        });
+        const skippedIds = new Set(outcome.records.map((rec) => rec.cardId));
+        const skipped = outcome.cards.filter((card) => skippedIds.has(card.id));
+        const hardToStart: Card[] = [];
+        for (const card of skipped) {
+          if (await get().askIfHardToStart(card.id)) {
+            hardToStart.push(get().cards.find((c) => c.id === card.id) ?? card);
+          }
+        }
+        return {
+          reviewDate: review.reviewDate,
+          skipped,
+          kept: outcome.cards.length,
+          moved: moved.size,
+          hardToStart,
+        };
+      },
+
+      async askIfHardToStart(id) {
+        const card = get().cards.find((c) => c.id === id);
+        const nudge = get().settings.hardToStart;
+        if (!card || !nudge.ask) return false;
+        const kind = kindOf(card.categoryId, get().categories);
+        if (kind !== 'oneTime' && kind !== 'recurring') return false;
+        const r = await repositories();
+        const records = await r.completions.forCard(id);
+        if (!looksHardToStart(card, kind, records, nudge.afterSkips)) return false;
+        const asked = askedHardToStart(card, { clock });
+        await r.cards.save(asked);
+        set({ cards: upsert(get().cards, asked) });
+        return true;
+      },
+
+      async breakIntoSteps(id, steps) {
+        const { cards, categories, today, settings } = get();
+        const before = cards.find((c) => c.id === id);
+        if (!before) return null;
+        const kind = kindOf(before.categoryId, categories) ?? 'oneTime';
+        const result = breakIntoSteps(before, kind, steps, today, settings, { clock, newId });
+        if (result.steps.length === 0) return null;
+        await (await repositories()).cards.change([result.original, ...result.steps], []);
+        let next = get().cards;
+        for (const card of [result.original, ...result.steps]) next = upsert(next, card);
+        set({ cards: next });
+        return { before, after: result.original, steps: result.steps };
+      },
+
+      async undoBreakIntoSteps({ before, steps }) {
+        const gone = steps.map((s) => s.id);
+        await (await repositories()).cards.change([before], gone);
+        set({ cards: upsert(get().cards, before).filter((c) => !gone.includes(c.id)) });
       },
 
       async finishFirstRun(mode) {

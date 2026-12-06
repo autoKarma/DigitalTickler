@@ -1,11 +1,12 @@
 import { useEffect, useId, useState } from 'react';
-import { cardIdFromHash, goBack, hrefFor, hrefForCard } from '@app/router';
+import { cardIdFromHash, goBack, hrefFor, hrefForCard, opensAsProject } from '@app/router';
 import {
   subtaskId,
   subtaskPlace,
   type RoutineChoice,
   type RoutineFileResult,
   type SubtaskTarget,
+  projectDraft,
 } from '@domain/advance';
 import { kindOf, type Card, type ChecklistItem, type TabId } from '@domain/model';
 import { useAppStore } from '@state/index';
@@ -46,7 +47,10 @@ export default function EditCardPage() {
   const newId = useAppStore((s) => s.newId);
   const resumeCard = useAppStore((s) => s.resumeCard);
   const undoMoveInBox = useAppStore((s) => s.undoMoveInBox);
-  const [card, setCard] = useState<Card | undefined>(stored);
+  // Opened from the "hard to start" question as a project (D-170): unsaved until Save.
+  const [card, setCard] = useState<Card | undefined>(() =>
+    stored && opensAsProject(window.location.hash) ? projectDraft(stored, { newId }) : stored,
+  );
   const [metricsOpen, setMetricsOpen] = useState(false);
   /** The subtask line whose folder menu is open (6.3b). */
   const [scheduling, setScheduling] = useState<ChecklistItem | null>(null);

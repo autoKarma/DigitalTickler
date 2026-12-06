@@ -13,7 +13,7 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-async function setup(card: Partial<Card> = {}) {
+async function setup(card: Partial<Card> = {}, path = '') {
   const { store, repos } = await testStore({ firstRunDone: true });
   const saved = createCard(
     { categoryId: 'oneTime', title: 'Call mom', status: 'active', tabId: 'nextWeek', ...card },
@@ -21,7 +21,7 @@ async function setup(card: Partial<Card> = {}) {
   );
   await repos.cards.save(saved);
   await store.getState().load();
-  window.location.hash = `#/card/${saved.id}`;
+  window.location.hash = `#/card/${saved.id}${path}`;
   render(
     <StoreProvider store={store}>
       <EditCardPage />
@@ -106,6 +106,19 @@ describe('EditCardPage (the pencil, WL 7.8)', () => {
     await setup({ status: 'draft', tabId: null });
     await waitFor(() => {
       expect(window.location.hash).toBe('#/new');
+    });
+  });
+});
+
+describe('EditCardPage opened as a project (part 9.3, D-170)', () => {
+  it('shows the card as a project with an empty step line; Save makes it one', async () => {
+    const { repos, card } = await setup({ title: 'Do taxes' }, '/project');
+    expect(screen.getByRole('radio', { name: 'Project' })).toHaveAttribute('aria-checked', 'true');
+    // Nothing is saved before Save.
+    expect((await repos.cards.get(card.id))?.categoryId).toBe('oneTime');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => {
+      expect((await repos.cards.get(card.id))?.categoryId).toBe('project');
     });
   });
 });
