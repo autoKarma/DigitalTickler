@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 8 — Zone/group creation
 - **Branch:** `phase-08-zones` (from `main` after the Phase 7 PR #8 merged)
-- **State:** 8.1 and 8.2 done. 8.3 next, the last part of Phase 8.
+- **State:** Phase 8 done (8.1 to 8.3). Phase PR open to `main`, waiting for review.
 
 ## Next up
-**Phase 8, Part 8.3 — Bulk generation and review**: "Create cards" for a zone's tasks without one, then the review screen (today / this week / this month sections with their tomorrow / next week / next month toggles, folders to drag cards onto, File for the rest). Ask first about the card type the new cards get and how the review screen looks on a phone. It is the last part of Phase 8 and ends with the phase PR.
+**Phase 9, Part 9.1 — Review trigger and selection**, once a person has merged the Phase 8 PR. Run the start protocol and check PLAN.md for anything to ask first.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -83,7 +83,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 ### Phase 8 — Zone/group creation
 - [x] 8.1 Creation chooser — 2026-12-06 (D-162)
 - [x] 8.2 Zone page — 2026-12-06 (D-163)
-- [ ] 8.3 Bulk generation and review
+- [x] 8.3 Bulk generation and review — 2026-12-06 (D-164, D-165)
 
 ### Phase 9 — Weekly review and nudges
 - [ ] 9.1 Review trigger and selection
@@ -103,6 +103,14 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-06 — Part 8.3
+- The user chose (D-164): Daily tasks → Daily cards, Weekly/Monthly → Recurring every week / month; until moved, weekly cards repeat on the last day of the week and monthly cards on the last day of the month; the slide-out folders (drag) plus tap to choose; no cards exist until File.
+- Built (D-165): domain `src/domain/zones/generate.ts` (`draftZoneCards`, `sectionStart`, `targetStart`, `zoneRule`, `fileZoneCards`, `linkZoneCards`); store `draftZoneCards`, `fileZoneCards` (one transaction, `zones.saveWithCards`), `undoFileZoneCards`; route `#/zone/<id>/review` (`ZoneReviewPage`); "Create N cards" on the zone page; `FolderMenu` gains an optional `back` button ("Back to This week").
+- Also: a card's zone now shows under its type on card faces (Today, card box, card list, editor; WL 7.4.2), and the card list has a Zone filter (deferred from 7.2a).
+- Tests: domain (`generate.test.ts`), store (`zones.test.ts`), RTL (`ZoneReviewPage.test.tsx`, `ZonePage.test.tsx`, `reviewWording.test.ts`, `CardsPage.test.tsx`), E2E `e2e/zoneReview.spec.ts`. 1568 unit/component tests, line coverage 96%; all 207 E2E pass. Screenshots `zone-review`, `zone-review-chosen`.
+- Worth raising later: the slide-out folders show only as many folders as fit, so on a short screen Next month is reached through Pick a date… (as on Today).
+- Phase 8 is complete: PR opened to `main`.
 
 ### 2026-12-06 — Part 8.2
 - The zone page (D-163): "+ New zone", name, a folded color picker, one line per task (text, D / W / M, card mark ✓ / –, ×), an empty line to type into, Delete zone with Undo. Everything saves as you go; renaming a task renames its card.

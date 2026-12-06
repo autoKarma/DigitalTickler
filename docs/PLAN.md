@@ -300,7 +300,8 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - Title, optional zone color, a table of task / frequency (daily, weekly, monthly) / card-exists indicator. Revisit and extend later.
 - **WL:** 7.11.1–4.
 
-### 8.3 Bulk generation and review
+### 8.3 Bulk generation and review ✅
+- ✅ Settled (D-164): Daily → Daily cards, Weekly/Monthly → Recurring; weekly cards on the last day of the week and monthly on the last day of the month until moved; slide-out folders and tap; nothing is made until File. Built as D-165, with the zone shown on card faces and a Zone filter in the card list.
 - Create cards for rows without one (title, zone line, category, prefilled recurrence). Review screen sections: today / this week / this month, each with a toggle to tomorrow / next week / next month, alternating background shades, tab rail on the right to drag cards, File-all for the rest.
 - **WL:** 7.11.5–6.
 
