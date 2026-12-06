@@ -110,6 +110,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - Also: a card's zone now shows under its type on card faces (Today, card box, card list, editor; WL 7.4.2), and the card list has a Zone filter (deferred from 7.2a).
 - Tests: domain (`generate.test.ts`), store (`zones.test.ts`), RTL (`ZoneReviewPage.test.tsx`, `ZonePage.test.tsx`, `reviewWording.test.ts`, `CardsPage.test.tsx`), E2E `e2e/zoneReview.spec.ts`. 1568 unit/component tests, line coverage 96%; all 207 E2E pass. Screenshots `zone-review`, `zone-review-chosen`.
 - Worth raising later: the slide-out folders show only as many folders as fit, so on a short screen Next month is reached through Pick a date… (as on Today).
+- CI fix (D-166): the phone top bar wrapped in CI (a wider fallback font, about 2 px to spare); it now has about 26 px to spare. A toast race in `e2e/routines.spec.ts` fixed.
 - Phase 8 is complete: PR opened to `main`.
 
 ### 2026-12-06 — Part 8.2
