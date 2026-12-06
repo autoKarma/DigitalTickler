@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 9 — Weekly review and nudges
-- **Branch:** `phase-09-weekly-review` (from `main` after the Phase 8 PR #9 merged)
-- **State:** Phase 9 complete (9.1–9.4); the Phase 9 PR (#11) is open for review.
+- **Phase:** 10 — Additional modes
+- **Branch:** `phase-10-modes` (from `main` after the Phase 9 PR #11 merged)
+- **State:** 10.1 done.
 
 ## Next up
-**Phase 10, Part 10.1 — Classic tickler mode**, once the Phase 9 PR is merged (new branch `phase-10-modes`). 10.2 has an open question (below).
+**Phase 10, Part 10.2 — Daily / Weekly / Monthly mode** on `phase-10-modes`. It has an open question (below).
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -91,7 +91,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 9.4 Setting for the "hard to start" nudge — 2026-12-06 (D-171; added to the open Phase 9 PR)
 
 ### Phase 10 — Additional modes
-- [ ] 10.1 Classic tickler mode
+- [x] 10.1 Classic tickler mode — 2026-12-06 (D-172)
 - [ ] 10.2 Daily / Weekly / Monthly mode
 - [ ] 10.3 Switching modes
 
@@ -103,6 +103,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-06 — Part 10.1
+- The user chose (D-172): tabs 1–31, Jan–Dec, Someday and Archive; day tabs roll over a month like a paper tickler; with no Next week tab, the review, the Next week chip and "break into steps" use the dates 7–13 days out.
+- Built (D-172): `@domain/tabs/classic.ts` (`classicMode`, `dayOfMonthOf`, `nextDateWithDay`, `dayTabsEnd`); `fileCard` dates Classic day tabs; `advanceBucket(card, today, mode)` and `RolloverInput.mode`; `nextWeekTarget`; Classic sections in `reviewSections`; Classic chips in `quickFileChips`; `menuTabs` leaves out empty day tabs; first run offers Classic; Settings hides the month switch in Classic; the steps page wording.
+- Tests: domain (`classic.test.ts`, the engine property check, actions, placement, rollover, review, quickFile, hardToStart, today), RTL (first run, Settings, Steps page), E2E `e2e/classic.spec.ts`. Screenshots `first-run-classic`, `card-box-classic`, `folder-classic-month`, `today-classic`.
+- For 10.2: modes are added in `engine.ts` `MODES`. Places that name Days + Seasons tabs check `settings.mode === 'classic'` (review, chips, `nextWeekTarget`, `advanceBucket`, `menuTabs`, Steps page, Calendar settings), so a third mode needs a branch in each. Also: the Calendar hint "The weekly review itself comes in a later update." is out of date since Phase 9. I left it alone for now.
+- Worth knowing: the Steps page toast tests now wait for the toast's fade-in, since a plain `findByText` and then `toBeVisible` could catch it at opacity 0.
 
 ### 2026-12-06 — Part 9.4 (added to the open Phase 9 PR #11)
 - The user asked, after 9.3, for the number of skips to be a setting, reachable from the question itself (WISHLIST "Added later" 4). They chose (D-171): a new **Nudges** section with an on/off switch and "Ask after N skips"; and a "Asked after N skips · Change" line under the question's buttons.

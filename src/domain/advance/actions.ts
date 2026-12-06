@@ -14,7 +14,8 @@ import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
 import type { TabId } from '../model/tab';
 import { nextOccurrence } from '../recurrence/occurrences';
-import { maxDate } from '../tabs/dates';
+import { addDays, maxDate } from '../tabs/dates';
+import { dayOfMonthOf, nextDateWithDay } from '../tabs/classic';
 import { DAY_TAB_IDS } from '../tabs/daysSeasons';
 import { dateRangeForTab, type TabSettings } from '../tabs/engine';
 import { unpull } from './pull';
@@ -107,8 +108,17 @@ export function skipCard(
 export type FileTarget = { tabId: TabId } | { date: LocalDate };
 
 /**
+ * "Next week" as a place to file: the Next week tab, or in Classic, which has none, the
+ * date a week from today (D-172).
+ */
+export function nextWeekTarget(today: LocalDate, settings: TabSettings): FileTarget {
+  return settings.mode === 'classic' ? { date: addDays(today, 7) } : { tabId: 'nextWeek' };
+}
+
+/**
  * Puts a card behind a tab or on a date (also used to reschedule). A day tab means its date
- * in the coming week; the Archive tab archives the card. Records the filing day (D-062).
+ * in the coming week (in Classic, the next date with that day of the month; D-172); the
+ * Archive tab archives the card. Records the filing day (D-062).
  */
 export function fileCard(
   card: Card,
@@ -130,6 +140,11 @@ export function fileCard(
     return { ...base, status: activeStatus(card), dueDate: target.date, tabId: null };
   if (target.tabId === 'archive')
     return { ...base, status: 'archived', tabId: 'archive', dueDate: null };
+  const dayOfMonth = settings.mode === 'classic' ? dayOfMonthOf(target.tabId) : null;
+  if (dayOfMonth !== null) {
+    const dueDate = nextDateWithDay(today, dayOfMonth);
+    return { ...base, status: activeStatus(card), dueDate, tabId: null };
+  }
   if ((DAY_TAB_IDS as readonly string[]).includes(target.tabId)) {
     const range = dateRangeForTab(target.tabId, today, settings);
     if (range) return { ...base, status: activeStatus(card), dueDate: range.start, tabId: null };

@@ -22,6 +22,10 @@ export default function StepsPage() {
   const breakIntoSteps = useAppStore((s) => s.breakIntoSteps);
   const undoBreakIntoSteps = useAppStore((s) => s.undoBreakIntoSteps);
   const showToast = useAppStore((s) => s.showToast);
+  // Classic has no Next week tab: the steps go a week from today (D-172).
+  const where = useAppStore((s) =>
+    s.settings.mode === 'classic' ? 'a week from today' : 'in Next week',
+  );
   const [text, setText] = useState('');
   const [making, setMaking] = useState(false);
   const fieldId = useId();
@@ -48,8 +52,8 @@ export default function StepsPage() {
     showToast({
       message:
         change.steps.length === 1
-          ? 'Made 1 card in Next week'
-          : `Made ${String(change.steps.length)} cards in Next week`,
+          ? `Made 1 card ${where}`
+          : `Made ${String(change.steps.length)} cards ${where}`,
       actionLabel: 'Undo',
       onAction: () => void undoBreakIntoSteps(change),
     });
@@ -58,8 +62,8 @@ export default function StepsPage() {
   return (
     <Page title={`Break “${card.title}” into steps`} back={back}>
       <p className={styles.intro} id={hintId}>
-        Type the smaller steps, one per line. Each becomes a card behind Next week, so you can
-        choose when to start.{' '}
+        Type the smaller steps, one per line. Each becomes a card{' '}
+        {where === 'in Next week' ? 'behind Next week' : where}, so you can choose when to start.{' '}
         {repeating
           ? `“${card.title}” keeps repeating as usual.`
           : `“${card.title}” is then marked done.`}

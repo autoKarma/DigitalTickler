@@ -99,6 +99,64 @@ describe('placeCard', () => {
   });
 });
 
+describe('advanceBucket in Classic (D-172)', () => {
+  const feb = active({ categoryId: 'oneTime', tabId: 'feb', filedOn: d('2026-12-02') });
+
+  it('leaves a month-tab card behind its tab until the month starts', () => {
+    expect(advanceBucket(feb, d('2027-01-31'), 'classic')).toBe(feb);
+  });
+
+  it('brings it to today when the month starts, still behind its tab', () => {
+    expect(advanceBucket(feb, d('2027-02-01'), 'classic')).toEqual({
+      ...feb,
+      needsReschedule: true,
+    });
+    expect(advanceBucket(feb, d('2027-03-15'), 'classic')).toMatchObject({
+      needsReschedule: true,
+    });
+  });
+
+  it('leaves a card already waiting as it is', () => {
+    const waiting = { ...feb, needsReschedule: true };
+    expect(advanceBucket(waiting, d('2027-02-02'), 'classic')).toBe(waiting);
+  });
+
+  it("treats this month's own tab as next year's month", () => {
+    const dec = active({ categoryId: 'oneTime', tabId: 'dec', filedOn: d('2026-12-02') });
+    expect(advanceBucket(dec, d('2027-11-30'), 'classic')).toBe(dec);
+    expect(advanceBucket(dec, d('2027-12-01'), 'classic')).toMatchObject({
+      needsReschedule: true,
+    });
+  });
+
+  it('never moves Someday, Archive, dated or inactive cards', () => {
+    for (const tabId of ['someday', 'archive']) {
+      const card = active({ categoryId: 'oneTime', tabId, filedOn: d('2026-01-01') });
+      expect(advanceBucket(card, d('2027-06-01'), 'classic')).toBe(card);
+    }
+    const dated = active({
+      categoryId: 'oneTime',
+      dueDate: d('2027-02-03'),
+      filedOn: d('2026-12-02'),
+    });
+    expect(advanceBucket(dated, d('2027-02-04'), 'classic')).toBe(dated);
+  });
+
+  it('a waiting card is on today’s tab', () => {
+    const layout = tabLayout(d('2027-02-01'), { ...SETTINGS, mode: 'classic' });
+    const waiting = advanceBucket(feb, d('2027-02-01'), 'classic');
+    expect(placeCard(waiting, 'oneTime', d('2027-02-01'), layout)).toBe('d1');
+    expect(
+      placeCard(
+        feb,
+        'oneTime',
+        d('2027-01-20'),
+        tabLayout(d('2027-01-20'), { ...SETTINGS, mode: 'classic' }),
+      ),
+    ).toBe('feb');
+  });
+});
+
 describe('advanceBucket (D-062)', () => {
   const nextMonth = active({ categoryId: 'oneTime', tabId: 'nextMonth', filedOn: d('2026-12-02') });
 

@@ -6,6 +6,9 @@
  * Left where they are: undated Next week cards get a skip; undated This month cards get a
  * skip at the month's last review. One review gives a card at most one skip, and missed
  * reviews give none.
+ *
+ * Classic has no Next week tab (D-172): the review shows the day tabs for 7–13 days after
+ * the review day, and next month's tab when that month starts within the coming week.
  */
 import type { Card } from '../model/card';
 import { kindOf, type Category } from '../model/category';
@@ -14,6 +17,7 @@ import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
 import type { TabId } from '../model/tab';
 import { addDays, endOfMonth, parts, seasonOf, weekdayOf } from '../tabs/dates';
+import { MONTH_TAB_IDS } from '../tabs/daysSeasons';
 import { tabLayout, type TabSettings } from '../tabs/engine';
 import type { Settings } from '../model/settings';
 import { placeCard } from './placement';
@@ -59,6 +63,41 @@ export function reviewSections(
   placedOn: LocalDate = reviewDate,
 ): ReviewSection[] {
   const monthStart = monthStartInComingWeek(reviewDate);
+  const layout = tabLayout(placedOn, settings);
+  const sections =
+    settings.mode === 'classic'
+      ? classicSections(reviewDate, monthStart, layout)
+      : daysSeasonsSections(reviewDate, monthStart);
+  for (const card of cards) {
+    const kind = kindOf(card.categoryId, categories);
+    if (kind === undefined || kind === 'daily') continue;
+    const tab = placeCard(card, kind, placedOn, layout);
+    sections.find((s) => s.tabId === tab)?.cards.push(card);
+  }
+  return sections.filter((s) => s.cards.length > 0);
+}
+
+function classicSections(
+  reviewDate: LocalDate,
+  monthStart: LocalDate | null,
+  layout: ReturnType<typeof tabLayout>,
+): ReviewSection[] {
+  const sections: ReviewSection[] = [];
+  for (let offset = 7; offset <= 13; offset += 1) {
+    sections.push({
+      tabId: layout.tabFor(addDays(reviewDate, offset)),
+      cards: [],
+      skipIfKept: true,
+    });
+  }
+  if (monthStart !== null) {
+    const tabId = MONTH_TAB_IDS[parts(monthStart).month - 1] as TabId;
+    sections.push({ tabId, cards: [], skipIfKept: false });
+  }
+  return sections;
+}
+
+function daysSeasonsSections(reviewDate: LocalDate, monthStart: LocalDate | null): ReviewSection[] {
   const isLastReviewOfMonth = addDays(reviewDate, 7) > endOfMonth(reviewDate);
   const sections: ReviewSection[] = [
     { tabId: 'nextWeek', cards: [], skipIfKept: true },
@@ -70,15 +109,7 @@ export function reviewSections(
       { tabId: seasonOf(parts(monthStart).month), cards: [], skipIfKept: false },
     );
   }
-
-  const layout = tabLayout(placedOn, settings);
-  for (const card of cards) {
-    const kind = kindOf(card.categoryId, categories);
-    if (kind === undefined || kind === 'daily') continue;
-    const tab = placeCard(card, kind, placedOn, layout);
-    sections.find((s) => s.tabId === tab)?.cards.push(card);
-  }
-  return sections.filter((s) => s.cards.length > 0);
+  return sections;
 }
 
 export interface PendingReview {

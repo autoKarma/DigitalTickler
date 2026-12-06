@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fileNewCardIn } from './fileNew';
 import { quickFileChips } from './quickFile';
-import { active, d, MONTHS_ON, SETTINGS, testCtx } from './testkit';
+import { active, CLASSIC, d, MONTHS_ON, SETTINGS, testCtx } from './testkit';
 
 const ids = (today: string, settings = SETTINGS) =>
   quickFileChips(d(today), settings).map((chip) => `${chip.label}: ${chip.tabId}`);
@@ -42,6 +42,36 @@ describe('quickFileChips (D-103)', () => {
       'Next week: nextWeek',
       'Next month: nextMonth',
     ]);
+  });
+
+  it('in Classic, Next week is the day a week out and Next month its month tab (D-172)', () => {
+    expect(ids('2026-12-03', CLASSIC)).toEqual([
+      'Today: d3',
+      'Tomorrow: d4',
+      'Next week: d10',
+      'Next month: jan',
+    ]);
+    expect(ids('2027-01-31', CLASSIC)).toEqual([
+      'Today: d31',
+      'Tomorrow: d1',
+      'Next week: d7',
+      'Next month: feb',
+    ]);
+  });
+
+  it('in Classic, Next week files a week from today', () => {
+    const today = d('2026-12-28');
+    const nextWeek = quickFileChips(today, CLASSIC)[2];
+    const draft = { ...active({ categoryId: 'oneTime' }), status: 'draft' as const };
+    const result = fileNewCardIn(
+      draft,
+      'oneTime',
+      nextWeek?.tabId ?? '',
+      today,
+      CLASSIC,
+      testCtx(),
+    );
+    expect(result.ok && result.card.dueDate).toBe('2027-01-04');
   });
 
   it('files where the tab says: dated for the days, undated for next week and next month', () => {

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FirstRunPage } from './FirstRunPage';
 
 describe('FirstRunPage', () => {
-  it('offers the three layouts, with Days + Seasons chosen and the others coming soon', () => {
+  it('offers the three layouts, with Days + Seasons chosen and Daily / Weekly / Monthly coming soon', () => {
     render(<FirstRunPage onChoose={vi.fn()} />);
     expect(
       screen.getByRole('heading', { level: 1, name: 'Welcome to Digital Tickler' }),
@@ -12,9 +12,9 @@ describe('FirstRunPage', () => {
     const group = screen.getByRole('group', { name: 'Card box layout' });
     expect(group).toBeVisible();
     expect(screen.getByRole('radio', { name: /Days \+ Seasons/ })).toBeChecked();
-    expect(screen.getByRole('radio', { name: /Classic tickler/ })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: /Classic tickler/ })).toBeEnabled();
     expect(screen.getByRole('radio', { name: /Daily \/ Weekly \/ Monthly/ })).toBeDisabled();
-    expect(screen.getAllByText('Coming soon')).toHaveLength(2);
+    expect(screen.getAllByText('Coming soon')).toHaveLength(1);
   });
 
   it('orders the layouts from the simplest to the most detailed, and says so', () => {
@@ -51,10 +51,19 @@ describe('FirstRunPage', () => {
     expect(onChoose).toHaveBeenCalledWith('daysSeasons');
   });
 
-  it('ignores clicks on layouts that are not available yet', async () => {
+  it('starts with Classic tickler when it is chosen (10.1)', async () => {
     const onChoose = vi.fn(() => Promise.resolve());
     render(<FirstRunPage onChoose={onChoose} />);
     await userEvent.click(screen.getByText('Classic tickler'));
+    expect(screen.getByRole('radio', { name: /Classic tickler/ })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(onChoose).toHaveBeenCalledWith('classic');
+  });
+
+  it('ignores clicks on layouts that are not available yet', async () => {
+    const onChoose = vi.fn(() => Promise.resolve());
+    render(<FirstRunPage onChoose={onChoose} />);
+    await userEvent.click(screen.getByText('Daily / Weekly / Monthly'));
     expect(screen.getByRole('radio', { name: /Days \+ Seasons/ })).toBeChecked();
   });
 

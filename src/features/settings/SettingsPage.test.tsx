@@ -217,6 +217,12 @@ describe('SettingsPage', () => {
         expect((await saved()).showMonthTabs).toBe(true);
       });
     });
+
+    it('in Classic, has no month tab switch, since the months are always there (D-172)', async () => {
+      await openPage({ firstRunDone: true, mode: 'classic' });
+      expect(screen.queryByRole('checkbox', { name: /A tab for each month/ })).toBeNull();
+      expect(screen.getByText('Sets the day a week begins.')).toBeVisible();
+    });
   });
 
   describe('Metrics (part 4.3)', () => {

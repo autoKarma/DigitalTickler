@@ -43,7 +43,7 @@ const CLASSIC_TABS = [
 
 /**
  * The three card-box layouts (WL 4), from the most general to the most granular (D-071).
- * Only Days + Seasons exists until Phase 10.
+ * Daily / Weekly / Monthly arrives in part 10.2.
  */
 export const MODE_OPTIONS: readonly ModeOption[] = [
   {
@@ -68,7 +68,7 @@ export const MODE_OPTIONS: readonly ModeOption[] = [
     name: 'Classic tickler',
     detail: 'most detailed',
     description: 'Tabs 1 to 31 for the days of the month, plus the twelve months.',
-    available: false,
+    available: true,
     sampleTabs: CLASSIC_TABS,
   },
 ];

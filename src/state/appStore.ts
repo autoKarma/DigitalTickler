@@ -940,6 +940,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
             lastOpened,
             today,
             catchUpFrom: catchUpFrom ?? undefined,
+            mode: settings.mode,
           },
           { clock, newId },
         );

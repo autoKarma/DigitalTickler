@@ -199,6 +199,22 @@ describe('rollover: buckets', () => {
     ]);
   });
 
+  it('in Classic, brings month-tab cards to today when their month starts (D-172)', () => {
+    const card = active({ categoryId: 'oneTime', tabId: 'jan', filedOn: d('2026-12-02') });
+    const result = rollover(
+      {
+        cards: [card],
+        categories: CATEGORIES,
+        records: [],
+        lastOpened: d('2026-12-31'),
+        today: d('2027-01-01'),
+        mode: 'classic',
+      },
+      testCtx(),
+    );
+    expect(result.cards).toMatchObject([{ id: card.id, tabId: 'jan', needsReschedule: true }]);
+  });
+
   it('ignores cards that are not active, and uncategorized ones', () => {
     const cards = [
       active({

@@ -12,8 +12,8 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-async function setup(card: Partial<Card> = {}) {
-  const { store, repos } = await testStore({ firstRunDone: true });
+async function setup(card: Partial<Card> = {}, mode: 'daysSeasons' | 'classic' = 'daysSeasons') {
+  const { store, repos } = await testStore({ firstRunDone: true, mode });
   const saved = {
     ...createCard(
       { categoryId: 'oneTime', title: 'Do taxes', status: 'active', tabId: 'nextWeek', ...card },
@@ -34,6 +34,19 @@ async function setup(card: Partial<Card> = {}) {
 }
 
 describe('StepsPage (WL 8.10.3, D-170)', () => {
+  it('in Classic, makes the cards a week from today (D-172)', async () => {
+    const { store, user } = await setup({ tabId: 'd3' }, 'classic');
+    expect(screen.getByText(/Each becomes a card a week from today/)).toBeVisible();
+    await user.type(screen.getByRole('textbox', { name: 'Steps' }), 'Find forms');
+    await user.click(screen.getByRole('button', { name: 'Make 1 card' }));
+    // The toast fades in: wait for it to be fully shown.
+    await waitFor(() => {
+      expect(screen.getByText('Made 1 card a week from today')).toBeVisible();
+    });
+    const steps = store.getState().cards.filter((c) => c.id !== 'c1');
+    expect(steps.map((c) => [c.tabId, c.dueDate])).toEqual([[null, '2026-12-10']]);
+  });
+
   it('makes a card per step behind Next week, finishes the card, and offers Undo', async () => {
     const { repos, store, user } = await setup();
     expect(
@@ -47,7 +60,9 @@ describe('StepsPage (WL 8.10.3, D-170)', () => {
       'Find forms{Enter}{Enter}Call accountant',
     );
     await user.click(screen.getByRole('button', { name: 'Make 2 cards' }));
-    expect(await screen.findByText('Made 2 cards in Next week')).toBeVisible();
+    await waitFor(() => {
+      expect(screen.getByText('Made 2 cards in Next week')).toBeVisible();
+    });
     expect(window.location.hash).toBe('#/');
     expect((await repos.cards.get('c1'))?.status).toBe('done');
     const steps = store.getState().cards.filter((c) => c.id !== 'c1');

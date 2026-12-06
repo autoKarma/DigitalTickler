@@ -7,7 +7,7 @@
 import type { Card } from '../model/card';
 import type { CardKind } from '../model/category';
 import type { LocalDate } from '../model/localDate';
-import type { TabId } from '../model/tab';
+import type { ModeId, TabId } from '../model/tab';
 import { addMonths, parts, seasonOf, startOfMonth } from '../tabs/dates';
 import { MONTH_TAB_IDS } from '../tabs/daysSeasons';
 import { activePause } from './pause';
@@ -56,8 +56,11 @@ function monthTabTarget(tabId: TabId, filedOn: LocalDate): LocalDate | null {
  * card when that month starts; a month-tab card becomes Next month a month before, and
  * This month when it starts. Other tabs never move on their own. Returns the card itself
  * when nothing changes.
+ *
+ * In Classic (D-172), a month-tab card waits there until its month starts, then comes to
+ * today's tab to be put behind a day, as cards are sorted from a paper month tab.
  */
-export function advanceBucket(card: Card, today: LocalDate): Card {
+export function advanceBucket(card: Card, today: LocalDate, mode: ModeId = 'daysSeasons'): Card {
   if (
     card.status !== 'active' ||
     card.dueDate !== null ||
@@ -65,6 +68,11 @@ export function advanceBucket(card: Card, today: LocalDate): Card {
     card.filedOn === null
   ) {
     return card;
+  }
+  if (mode === 'classic') {
+    if (card.needsReschedule) return card;
+    const target = monthTabTarget(card.tabId, card.filedOn);
+    return target !== null && today >= target ? { ...card, needsReschedule: true } : card;
   }
   let target: LocalDate | null;
   if (card.tabId === 'nextMonth') target = addMonths(startOfMonth(card.filedOn), 1);

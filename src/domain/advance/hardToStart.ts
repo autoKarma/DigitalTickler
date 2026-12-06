@@ -10,7 +10,7 @@ import type { CompletionRecord } from '../model/completion';
 import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
 import type { TabSettings } from '../tabs/engine';
-import { fileCard } from './actions';
+import { fileCard, nextWeekTarget } from './actions';
 
 /**
  * The card's skips since it was last done or last asked about reach `afterSkips` (from
@@ -70,7 +70,7 @@ export function breakIntoSteps(
         { categoryId: 'oneTime', title, status: 'active', color: card.color, zoneId: card.zoneId },
         ctx,
       ),
-      { tabId: 'nextWeek' },
+      nextWeekTarget(today, settings),
       today,
       settings,
       ctx,

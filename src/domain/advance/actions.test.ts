@@ -110,6 +110,35 @@ describe('fileCard', () => {
     });
   });
 
+  describe('in Classic (D-172)', () => {
+    const CLASSIC = { ...SETTINGS, mode: 'classic' as const };
+    const card = active({ categoryId: 'oneTime', status: 'draft' });
+    const file = (tabId: string, on = wed) => fileCard(card, { tabId }, on, CLASSIC, testCtx());
+
+    it('a day tab means the next date with that day of the month', () => {
+      expect(file('d2')).toMatchObject({ dueDate: '2026-12-02', tabId: null, status: 'active' });
+      expect(file('d25')).toMatchObject({ dueDate: '2026-12-25', tabId: null });
+      expect(file('d1')).toMatchObject({ dueDate: '2027-01-01', tabId: null });
+    });
+
+    it('an empty day tab means the next month that has the day', () => {
+      expect(file('d31', d('2026-04-14'))).toMatchObject({ dueDate: '2026-05-31' });
+      expect(file('d30', d('2027-01-31'))).toMatchObject({ dueDate: '2027-03-30' });
+      expect(file('d29', d('2028-02-10'))).toMatchObject({ dueDate: '2028-02-29' });
+    });
+
+    it('month tabs are buckets with no date', () => {
+      expect(file('mar')).toMatchObject({ tabId: 'mar', dueDate: null });
+    });
+
+    it('the Days + Seasons mode keeps d-ids as plain buckets', () => {
+      expect(fileCard(card, { tabId: 'd3' }, wed, SETTINGS, testCtx())).toMatchObject({
+        tabId: 'd3',
+        dueDate: null,
+      });
+    });
+  });
+
   it('other tabs are buckets with no date', () => {
     const card = active({ categoryId: 'oneTime', dueDate: d('2026-12-05') });
     expect(fileCard(card, { tabId: 'nextWeek' }, wed, SETTINGS, testCtx())).toMatchObject({

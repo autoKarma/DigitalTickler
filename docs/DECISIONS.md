@@ -811,3 +811,16 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - `Settings.hardToStart: { ask, afterSkips }`. It's added by the v11 migration, which isn't on `main` yet, so there's no v12. Turned off, no card is asked about and `nudgedAt` isn't touched, so skips made while it was off count when it's turned back on. The number is kept while the nudge is off. A stored value only needs to be a whole number ≥ 1 (the 2–10 range is the stepper's).
 - Route `#/settings/<section>`: Settings scrolls the section's heading into view and focuses it. Only `nudges` is linked for now.
 
+
+**D-172 · 2026-12-06 · 10.1 · user + Claude** — **Classic tickler mode** (WL 4.2). *The user's choices (all the recommended options):*
+- **Tabs:** 1–31 (pink), January–December (blue), **Someday and Archive**, as in Days + Seasons.
+- **Rolling month:** today's tab and the tabs after it are this month; tabs for earlier days hold next month's dates. A tab whose day doesn't exist that month (31 in a 30-day month, 29–31 in February) has no date. The rest of next month goes behind its month tab, then the months after it.
+- **No Next week tab, so "next week" means 7–13 days out:** the weekly review shows the day tabs for 7–13 days after the review day, plus next month's tab when that month starts in the coming week. The **Next week** quick chip files on the day a week from today. **Break into steps** files the steps a week from today.
+
+*Built (Claude):*
+- `@domain/tabs/classic.ts` (`classicMode`), plugged into the tab engine. Tab ids `d1`–`d31` and the existing `jan`–`dec`. The day tabs run from today to the day before today's day-of-month next month, or to the end of next month when it lacks that day (from Jan 31: Jan 31 and all of February). **Month tabs reach 12 months ahead**, so this month's own tab is next year's month, with Someday after that. That's one month more than Days + Seasons (D-055), so that each of the twelve month tabs has a month. `showMonthTabs` is ignored: the months are always there, and Settings hides that switch in Classic. The every-date property check runs on Classic too.
+- **Filing behind a day tab** gives the card the next date with that day of the month (`nextDateWithDay`). A tab with no date this time round gives the next month that has the day.
+- **Month tabs at month start:** an undated card behind a month tab waits there until its month starts. Then it comes to today's tab (`needsReschedule`, still behind its month tab) to be given a day, as cards are sorted out of a paper month tab. `advanceBucket` and `rollover` take the mode for this.
+- **Folders when dragging off Today:** the coming days in date order, then the months, then Someday. Day tabs with no date this time round are left out.
+- **Wording:** in Classic the steps page says "Each becomes a card a week from today", and the toast says "Made N cards a week from today". The week-start hint is "Sets the day a week begins."
+- **First run:** Classic can be chosen. Daily / Weekly / Monthly is still "Coming soon" (10.2). Changing mode later is 10.3.

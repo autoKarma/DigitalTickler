@@ -38,6 +38,8 @@ export function CalendarSettingsSection() {
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
   const reviewDay = useAppStore((s) => s.settings.reviewDay);
   const showMonthTabs = useAppStore((s) => s.settings.showMonthTabs);
+  // Classic always has its month tabs and no Next week tab (D-172).
+  const classic = useAppStore((s) => s.settings.mode === 'classic');
   const updateSettings = useAppStore((s) => s.updateSettings);
   return (
     <section className={styles.section} aria-labelledby="settings-calendar">
@@ -52,7 +54,9 @@ export function CalendarSettingsSection() {
             onChange={(day) => void updateSettings({ weekStartsOn: day })}
           />
           <span className={styles.hint}>
-            Sets the order of the day tabs and the day Next week begins.
+            {classic
+              ? 'Sets the day a week begins.'
+              : 'Sets the order of the day tabs and the day Next week begins.'}
           </span>
         </div>
         <div className={styles.field}>
@@ -67,20 +71,22 @@ export function CalendarSettingsSection() {
           </span>
         </div>
       </div>
-      <label className={styles.toggle}>
-        <input
-          type="checkbox"
-          checked={showMonthTabs}
-          onChange={(event) => void updateSettings({ showMonthTabs: event.target.checked })}
-        />
-        <span>
-          A tab for each month
-          <span className={styles.hint}>
-            Off: cards due more than a month ahead go behind the seasons. Cards you filed behind a
-            month wait behind its season until you turn this on again.
+      {!classic && (
+        <label className={styles.toggle}>
+          <input
+            type="checkbox"
+            checked={showMonthTabs}
+            onChange={(event) => void updateSettings({ showMonthTabs: event.target.checked })}
+          />
+          <span>
+            A tab for each month
+            <span className={styles.hint}>
+              Off: cards due more than a month ahead go behind the seasons. Cards you filed behind a
+              month wait behind its season until you turn this on again.
+            </span>
           </span>
-        </span>
-      </label>
+        </label>
+      )}
     </section>
   );
 }

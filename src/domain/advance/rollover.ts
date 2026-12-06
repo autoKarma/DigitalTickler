@@ -10,6 +10,7 @@ import { kindOf, type Category } from '../model/category';
 import { createCompletion, type CompletionRecord } from '../model/completion';
 import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
+import type { ModeId } from '../model/tab';
 import { nextOccurrence } from '../recurrence/occurrences';
 import { addDays } from '../tabs/dates';
 import { catchUpItems, type CatchUpItem } from './catchUp';
@@ -27,6 +28,8 @@ export interface RolloverInput {
   today: LocalDate;
   /** The first day catch-up may still offer (the day it was last finished; D-084). */
   catchUpFrom?: LocalDate | undefined;
+  /** The card-box layout, for the bucket rules (D-172). Days + Seasons by default. */
+  mode?: ModeId | undefined;
 }
 
 export interface RolloverResult {
@@ -84,7 +87,7 @@ export function rollover(input: RolloverInput, ctx: ModelContext): RolloverResul
           records.push(skip(card, span.end, ctx));
         }
       }
-      const advanced = advanceBucket(card, today);
+      const advanced = advanceBucket(card, today, input.mode);
       if (advanced !== card) card = { ...advanced, updatedAt: timestamp(ctx.clock) };
     }
 

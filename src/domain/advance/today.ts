@@ -251,13 +251,18 @@ export function rescheduleSkipped(
  * time order: the other six day tabs from tomorrow, Next week, This month, then the later
  * tabs by date, then tabs without dates (Someday; seasons when month tabs are on). Today's
  * tab and Archive are left out. Recurring cards need a date, so they only get tabs with
- * dates.
+ * dates. In Classic, the order is the coming days, then the months; a day tab with no date
+ * this time round (31 in April) is left out (D-172).
  */
 export function menuTabs(kind: CardKind, today: LocalDate, settings: TabSettings): Tab[] {
   const layout = tabLayout(today, settings);
   const todayTab = layout.tabFor(today);
   const start = (tab: Tab) => layout.ranges.get(tab.id)?.start ?? null;
-  const candidates = layout.tabs.filter((t) => t.id !== todayTab && t.id !== 'archive');
+  const emptyDay = (t: Tab) =>
+    settings.mode === 'classic' && t.colorId === 'day' && !layout.ranges.get(t.id);
+  const candidates = layout.tabs.filter(
+    (t) => t.id !== todayTab && t.id !== 'archive' && !emptyDay(t),
+  );
   const dated = candidates
     .filter((t) => start(t) !== null)
     .sort((a, b) => ((start(a) ?? '') < (start(b) ?? '') ? -1 : 1));

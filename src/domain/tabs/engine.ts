@@ -1,12 +1,16 @@
 /** The tab engine: mode-independent lookups over a mode's tab layout (D-005). */
 import type { LocalDate } from '../model/localDate';
 import type { ModeId, Tab, TabId } from '../model/tab';
+import { classicMode } from './classic';
 import { daysSeasonsMode } from './daysSeasons';
 import type { DateRange, ModeDefinition, TabSettings } from './modeTypes';
 
 export type { DateRange, ModeDefinition, TabSettings } from './modeTypes';
 
-const MODES: Partial<Record<ModeId, ModeDefinition>> = { daysSeasons: daysSeasonsMode };
+const MODES: Partial<Record<ModeId, ModeDefinition>> = {
+  daysSeasons: daysSeasonsMode,
+  classic: classicMode,
+};
 
 function modeFor(settings: TabSettings): ModeDefinition {
   const mode = MODES[settings.mode];
