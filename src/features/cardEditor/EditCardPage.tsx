@@ -9,6 +9,7 @@ import {
 } from '@domain/advance';
 import { kindOf, type Card, type ChecklistItem, type TabId } from '@domain/model';
 import { useAppStore } from '@state/index';
+import { useZoneName } from '@features/zones/useZoneName';
 import { PauseIcon } from '@ui/icons/icons';
 import { Page } from '@ui/Page/Page';
 import { EditableMetricsStrip } from '@features/metrics/CardMetricsStrip';
@@ -34,6 +35,7 @@ export default function EditCardPage() {
   const scheduleSubtask = useAppStore((s) => s.scheduleSubtask);
   const undoScheduleSubtask = useAppStore((s) => s.undoScheduleSubtask);
   const routines = useAppStore((s) => s.routines);
+  const zone = useZoneName(stored?.zoneId ?? null);
   const deleteCard = useAppStore((s) => s.deleteCard);
   const restoreCard = useAppStore((s) => s.restoreCard);
   const showToast = useAppStore((s) => s.showToast);
@@ -216,6 +218,7 @@ export default function EditCardPage() {
         mode="edit"
         card={card}
         categories={categories}
+        zone={zone}
         newId={newId}
         today={today}
         settings={settings}

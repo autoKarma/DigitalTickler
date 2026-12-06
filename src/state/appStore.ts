@@ -74,6 +74,9 @@ import {
   type LocalDate,
   type ModeId,
   type Routine,
+  type Zone,
+  createZone,
+  zoneProblems,
   type Settings,
   type TabId,
 } from '@domain/model';
@@ -95,6 +98,19 @@ import {
   type NewCategoryInput,
 } from '@domain/cards/categories';
 import { covers, metricsWindow } from '@domain/metrics';
+import {
+  addZoneTask,
+  followTaskTitle,
+  removeZoneTask,
+  restoreZoneTask,
+  unlinkFromZone,
+  draftZoneCards as draftZoneCardsFor,
+  fileZoneCards as fileZoneCardsFor,
+  linkZoneCards,
+  type ReviewChoices,
+  type ZoneCardDraft,
+  type RemovedTask,
+} from '@domain/zones';
 import { addDays } from '@domain/tabs';
 import { backupToJson, parseBackup, type ImportError, type ParseResult } from '@data/backup';
 import type { BackupSnapshot, Repositories } from '@data/repositories';
@@ -110,6 +126,8 @@ export interface AppState {
   cards: Card[];
   /** The routines: daily cards grouped onto one routine card (part 5.1). */
   routines: Routine[];
+  /** The zones: lists of tasks for one area or group (Phase 8). */
+  zones: Zone[];
   /** The local calendar day the app is showing. */
   today: LocalDate;
   /** Completion records dated today (a daily card with one is finished for the day). */
@@ -204,6 +222,42 @@ export interface AppState {
   moveRoutineItem: (id: string, cardId: string, index: number) => Promise<void>;
   /** Deletes a routine; its cards stay as daily cards of their own (D-109). */
   deleteRoutine: (id: string) => Promise<Routine | null>;
+  /**
+   * "+ New zone": a zone with this name and no tasks yet (part 8.2). It is there at once, so
+   * typing carries straight on into its tasks; `saved` resolves once it is written.
+   */
+  createZone: (name: string) => { zone: Zone; saved: Promise<void> };
+  /**
+   * Changes a zone as it is edited (D-163): shown at once, then saved in order behind
+   * earlier changes. Resolves once it is saved.
+   */
+  updateZone: (id: string, change: (zone: Zone, ctx: { clock: Clock }) => Zone) => Promise<void>;
+  /** A typed line becomes a task (weekly), at the end of the zone; returns it. */
+  addTaskToZone: (zoneId: string, title: string) => { id: string } | null;
+  /** After a task's title was edited: its card takes the new title (D-163). */
+  followZoneTask: (zoneId: string, taskId: string) => Promise<void>;
+  /** Removes a task; its card stays, let go of the zone. Returns what Undo needs. */
+  removeTaskFromZone: (zoneId: string, taskId: string) => Promise<ZoneTaskRemoval | null>;
+  undoRemoveZoneTask: (removal: ZoneTaskRemoval) => Promise<void>;
+  /** Deletes a zone; its cards stay in the box (D-163). Returns what Undo needs. */
+  deleteZone: (id: string) => Promise<ZoneDeletion | null>;
+  undoDeleteZone: (deletion: ZoneDeletion) => Promise<void>;
+  /**
+   * "Create cards" (part 8.3, D-164): draft cards for the zone's tasks without one, for the
+   * review screen. Nothing is saved.
+   */
+  draftZoneCards: (zoneId: string) => ZoneCardDraft[];
+  /**
+   * File on the review screen: the drafts become cards in the box, linked to their tasks, in
+   * one transaction. Returns what Undo needs, or null if the zone is gone.
+   */
+  fileZoneCards: (
+    zoneId: string,
+    drafts: readonly ZoneCardDraft[],
+    choices: ReviewChoices,
+  ) => Promise<ZoneCardsFiled | null>;
+  /** Undo for File: the new cards go, and their tasks show no card again. */
+  undoFileZoneCards: (filed: ZoneCardsFiled) => Promise<void>;
   /** "+ Add item": a new daily card with this title, at the end of the routine (D-107). */
   addToRoutine: (routineId: string, title: string) => Promise<RoutineFileResult>;
   /**
@@ -445,6 +499,25 @@ export interface BulkChange {
   /** Every routine it changed or removed, as it was. */
   routinesBefore: Routine[];
   routinesCreated: string[];
+}
+
+/** A task taken off a zone, with its card as it was (part 8.2). */
+export interface ZoneTaskRemoval {
+  zoneId: string;
+  removed: RemovedTask;
+  cardBefore: Card | null;
+}
+
+/** Cards filed from a zone's review (part 8.3). */
+export interface ZoneCardsFiled {
+  zoneId: string;
+  cardIds: string[];
+}
+
+/** A deleted zone, with its cards as they were (part 8.2). */
+export interface ZoneDeletion {
+  zone: Zone;
+  cardsBefore: Card[];
 }
 
 /** A subtask card scheduled (or sent back to its project), with what is needed to undo it. */
@@ -744,6 +817,16 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       return { before, after, records, removed };
     }
 
+    /** Zone writes, one after another, so a quick run of edits is saved in order (D-163). */
+    let zoneWrites: Promise<void> = Promise.resolve();
+    function writeZone(write: (r: Repositories) => Promise<void>): Promise<void> {
+      const next = zoneWrites.then(async () => {
+        await write(await repositories());
+      });
+      zoneWrites = next.catch(() => undefined);
+      return next;
+    }
+
     /**
      * Loads everything for today. On the first open of a new day it first moves the box
      * forward (the rollover, WL 8.8; D-061–D-063) and saves the result.
@@ -760,6 +843,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         loaded,
         routines,
         lastExported,
+        zones,
       ] = await Promise.all([
         r.settings.get(),
         r.categories.list(),
@@ -769,6 +853,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         r.cards.list(),
         r.routines.list(),
         r.meta.lastExported(),
+        r.zones.list(),
       ]);
       let cards = loaded;
       const pastFrom = addDays(today, -CATCH_UP_DAYS);
@@ -803,6 +888,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         categories,
         cards,
         routines,
+        zones,
         today,
         todayRecords,
         pastRecords,
@@ -820,6 +906,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       categories: [],
       cards: [],
       routines: [],
+      zones: [],
       today: toLocalDate(clock.now()),
       todayRecords: [],
       pastRecords: [],
@@ -1066,6 +1153,142 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
           cards: get().cards.map((c) => (c.routineId === id ? { ...c, routineId: null } : c)),
         });
         return routine;
+      },
+
+      createZone(name) {
+        const zone = createZone({ name }, { clock, newId });
+        set({ zones: [...get().zones, zone] });
+        return { zone, saved: writeZone((r) => r.zones.save(zone)) };
+      },
+
+      updateZone(id, change) {
+        const zone = get().zones.find((z) => z.id === id);
+        if (!zone) return Promise.resolve();
+        const next = change(zone, { clock });
+        if (next === zone) return Promise.resolve();
+        set({ zones: get().zones.map((z) => (z.id === id ? next : z)) });
+        return writeZone(async (r) => {
+          // The latest version, so changes made while this one waited are kept.
+          const latest = get().zones.find((z) => z.id === id);
+          if (latest && zoneProblems(latest).length === 0) await r.zones.save(latest);
+        });
+      },
+
+      addTaskToZone(zoneId, title) {
+        let added: { id: string } | null = null;
+        void get().updateZone(zoneId, (zone) => {
+          const result = addZoneTask(zone, title, { clock, newId });
+          added = { id: result.task.id };
+          return result.zone;
+        });
+        return added;
+      },
+
+      async followZoneTask(zoneId, taskId) {
+        const zone = get().zones.find((z) => z.id === zoneId);
+        const task = zone?.tasks.find((t) => t.id === taskId);
+        const card = task?.cardId ? get().cards.find((c) => c.id === task.cardId) : undefined;
+        if (!zone || !task || !card) return;
+        const renamed = followTaskTitle(card, task.title, { clock });
+        if (!renamed) return;
+        set({ cards: upsert(get().cards, renamed) });
+        await writeZone((r) =>
+          r.zones.saveWithCards(get().zones.find((z) => z.id === zoneId) ?? zone, [renamed]),
+        );
+      },
+
+      async removeTaskFromZone(zoneId, taskId) {
+        const zone = get().zones.find((z) => z.id === zoneId);
+        if (!zone) return null;
+        const { zone: next, removed } = removeZoneTask(zone, taskId, { clock });
+        if (!removed) return null;
+        const cardBefore = removed.task.cardId
+          ? (get().cards.find((c) => c.id === removed.task.cardId) ?? null)
+          : null;
+        const freed = cardBefore && unlinkFromZone(cardBefore, { clock });
+        set({
+          zones: get().zones.map((z) => (z.id === zoneId ? next : z)),
+          ...(freed ? { cards: upsert(get().cards, freed) } : {}),
+        });
+        await writeZone((r) => r.zones.saveWithCards(next, freed ? [freed] : []));
+        return { zoneId, removed, cardBefore };
+      },
+
+      async undoRemoveZoneTask({ zoneId, removed, cardBefore }) {
+        const zone = get().zones.find((z) => z.id === zoneId);
+        if (!zone) return;
+        // The card comes back into the zone if it is still there; if it was deleted
+        // meanwhile, the task comes back without one.
+        const current = cardBefore && get().cards.find((c) => c.id === cardBefore.id);
+        const relinked = current ? { ...current, zoneId: cardBefore.zoneId } : null;
+        const task = cardBefore && !current ? { ...removed.task, cardId: null } : removed.task;
+        const back = restoreZoneTask(zone, { ...removed, task }, { clock });
+        set({
+          zones: get().zones.map((z) => (z.id === zoneId ? back : z)),
+          ...(relinked ? { cards: upsert(get().cards, relinked) } : {}),
+        });
+        await writeZone((r) => r.zones.saveWithCards(back, relinked ? [relinked] : []));
+      },
+
+      async deleteZone(id) {
+        const zone = get().zones.find((z) => z.id === id);
+        if (!zone) return null;
+        const cardsBefore = get().cards.filter((c) => c.zoneId === id);
+        const freed = cardsBefore.map((c) => unlinkFromZone(c, { clock }));
+        set({
+          zones: get().zones.filter((z) => z.id !== id),
+          cards: freed.reduce(upsert, get().cards),
+        });
+        await writeZone((r) => r.zones.deleteWithCards(id, freed));
+        return { zone, cardsBefore };
+      },
+
+      async undoDeleteZone({ zone, cardsBefore }) {
+        const present = new Set(get().cards.map((c) => c.id));
+        const relinked = cardsBefore
+          .filter((c) => present.has(c.id))
+          .map((c) => ({ ...(get().cards.find((x) => x.id === c.id) ?? c), zoneId: zone.id }));
+        set({ zones: [...get().zones, zone], cards: relinked.reduce(upsert, get().cards) });
+        await writeZone((r) => r.zones.saveWithCards(zone, relinked));
+      },
+
+      draftZoneCards(zoneId) {
+        const zone = get().zones.find((z) => z.id === zoneId);
+        if (!zone) return [];
+        return draftZoneCardsFor(zone, new Set(get().cards.map((c) => c.id)), { clock, newId });
+      },
+
+      async fileZoneCards(zoneId, drafts, choices) {
+        const zone = get().zones.find((z) => z.id === zoneId);
+        if (!zone || drafts.length === 0) return null;
+        const { today, settings } = get();
+        const cards = fileZoneCardsFor(drafts, choices, today, settings, { clock });
+        const linked = linkZoneCards(zone, drafts, cards, { clock });
+        await writeZone((r) => r.zones.saveWithCards(linked, cards));
+        set({
+          zones: get().zones.map((z) => (z.id === zoneId ? linked : z)),
+          cards: cards.reduce(upsert, get().cards),
+        });
+        return { zoneId, cardIds: cards.map((c) => c.id) };
+      },
+
+      async undoFileZoneCards({ zoneId, cardIds }) {
+        const gone = new Set(cardIds);
+        // Deleting the cards also clears them from their tasks in the database.
+        await writeZone((r) => r.cards.change([], cardIds));
+        set({
+          cards: get().cards.filter((c) => !gone.has(c.id)),
+          zones: get().zones.map((z) =>
+            z.id !== zoneId
+              ? z
+              : {
+                  ...z,
+                  tasks: z.tasks.map((t) =>
+                    t.cardId !== null && gone.has(t.cardId) ? { ...t, cardId: null } : t,
+                  ),
+                },
+          ),
+        });
       },
 
       async addToRoutine(routineId, title) {

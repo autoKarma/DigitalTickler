@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { finishFirstRun } from './firstRun';
+import { openCards } from './nav';
 import { captureScreen } from './screenshot';
 
 // Thursday 3 December 2026, so the tabs and dates are the same on every run.
@@ -37,8 +38,7 @@ test('every card in one place: search, filter, sort, list and grid (part 7.2a)',
   await fileCard(page, 'Clean out the garage', 'Project');
 
   await page.getByRole('button', { name: 'Dismiss' }).click();
-  await page.getByRole('link', { name: 'Cards', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Cards' })).toBeVisible();
+  await openCards(page);
   await expect(rows(page)).toHaveText([
     /Make the bed\s*Every day/,
     /Call mom\s*Today/,

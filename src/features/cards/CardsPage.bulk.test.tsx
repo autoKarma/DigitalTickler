@@ -56,7 +56,10 @@ describe('selecting cards (part 7.2b)', () => {
     await setup(SOME);
     expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Select' }));
-    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    // The rows are no longer links (the page's back link stays).
+    expect(within(screen.getByRole('list', { name: 'Cards' })).queryAllByRole('link')).toHaveLength(
+      0,
+    );
     expect(screen.getAllByRole('checkbox')).toHaveLength(3);
     expect(bar()).toHaveTextContent('Tap cards to select them');
     expect(action('Move')).toBeDisabled();
@@ -72,7 +75,9 @@ describe('selecting cards (part 7.2b)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(within(screen.getByRole('list', { name: 'Cards' })).getAllByRole('link')).toHaveLength(
+      3,
+    );
   });
 
   it('a card filtered out of sight is no longer selected', async () => {

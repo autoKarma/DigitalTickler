@@ -63,7 +63,8 @@ test('drag a daily card onto "+ New routine", name it, then tap it for the next 
   // The tap alternative: type the next card and tap the routine.
   await title.fill('Drink water');
   await rail(page).getByRole('button', { name: 'Add to Morning, 1 card' }).click();
-  await expect(page.getByText('Added to “Morning”')).toBeVisible();
+  // The first toast can still be sliding out as this one comes in: check the newest.
+  await expect(page.getByText('Added to “Morning”').last()).toBeVisible();
   await expect(rail(page).getByRole('button', { name: 'Add to Morning, 2 cards' })).toBeVisible();
   await title.fill('Read');
   await captureScreen(page, testInfo, 'card-editor-routines');

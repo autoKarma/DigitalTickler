@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { finishFirstRun } from './firstRun';
+import { openCards } from './nav';
 import { captureScreen } from './screenshot';
 
 // Thursday 3 December 2026, so the tabs and dates are the same on every run.
@@ -40,7 +41,7 @@ test('select cards, move them, change their type and delete them, with Undo (par
   await fileCard(page, 'Learn pottery', 'Idea');
   await fileCard(page, 'Water plants', 'Recurring');
   await page.getByRole('button', { name: 'Dismiss' }).click();
-  await page.getByRole('link', { name: 'Cards', exact: true }).click();
+  await openCards(page);
   await expect(rows(page)).toHaveCount(4);
 
   // Select, then tick cards.
@@ -107,7 +108,7 @@ test('move repeating cards to pause them; the tag shows it; Resume now brings on
   await fileCard(page, 'Stretch', 'Daily');
   await fileCard(page, 'Water plants', 'Recurring');
   await page.getByRole('button', { name: 'Dismiss' }).click();
-  await page.getByRole('link', { name: 'Cards', exact: true }).click();
+  await openCards(page);
 
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   await page.getByRole('button', { name: 'Select all' }).click();
@@ -136,7 +137,7 @@ test('move repeating cards to pause them; the tag shows it; Resume now brings on
   );
 
   // Resume now, from the editor.
-  await page.getByRole('link', { name: 'Cards', exact: true }).click();
+  await openCards(page);
   await rows(page).filter({ hasText: 'Stretch' }).getByRole('link').click();
   await expect(page.getByText('Paused', { exact: true })).toBeVisible();
   await captureScreen(page, testInfo, 'editor-paused');
@@ -157,7 +158,7 @@ test('give cards their own color, in bulk and in the editor; turn metrics off (p
   await fileCard(page, 'Call mom', 'One-time', '2026-12-03');
   await fileCard(page, 'Learn pottery', 'Idea');
   await page.getByRole('button', { name: 'Dismiss' }).click();
-  await page.getByRole('link', { name: 'Cards', exact: true }).click();
+  await openCards(page);
 
   // Bulk: More → Color.
   await page.getByRole('button', { name: 'Select', exact: true }).click();

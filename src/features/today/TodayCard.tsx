@@ -4,6 +4,7 @@ import { CheckIcon, SkipIcon } from '@ui/icons/icons';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
 import { cardSwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
+import { useZoneName } from '@features/zones/useZoneName';
 import styles from './Today.module.css';
 import { PausedTag } from './PausedTag';
 import type { PausedLabel } from './pausedLabel';
@@ -90,6 +91,7 @@ export function TodayCard({
   pulled,
   paused,
 }: TodayCardProps) {
+  const zone = useZoneName(card.zoneId);
   const theme = useTheme();
   const noMetrics = movesInstead(kind);
   const moves = inBox || noMetrics;
@@ -121,6 +123,7 @@ export function TodayCard({
       categoryId={card.categoryId}
       color={card.color}
       categoryLabel={categoryLabel}
+      zone={zone}
       title={card.title}
       onEdit={onEdit}
       badge={

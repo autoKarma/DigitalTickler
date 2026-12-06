@@ -44,6 +44,8 @@ export interface CardQuery {
   /** Null: any. */
   routineId: string | null;
   projectId: string | null;
+  /** Null: any. Part 8.3: the cards of one zone. */
+  zoneId: string | null;
   sort: CardSort;
 }
 
@@ -55,6 +57,7 @@ export const DEFAULT_QUERY: CardQuery = {
   due: 'any',
   routineId: null,
   projectId: null,
+  zoneId: null,
   sort: 'box',
 };
 
@@ -164,6 +167,7 @@ export function browseCards({ cards, categories, today, settings, query }: Brows
       (query.categoryIds.length === 0 || query.categoryIds.includes(row.card.categoryId)) &&
       (query.tabIds.length === 0 || (row.tabId !== null && query.tabIds.includes(row.tabId))) &&
       (query.routineId === null || row.card.routineId === query.routineId) &&
+      (query.zoneId === null || row.card.zoneId === query.zoneId) &&
       (query.projectId === null || row.card.projectId === query.projectId) &&
       due(row) &&
       matchesSearch(row.card, query.search),

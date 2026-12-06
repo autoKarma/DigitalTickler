@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { hrefForCard } from '@app/router';
+import { hrefFor, hrefForCard } from '@app/router';
 import { pauseDate, subtaskMenuTabs, type FileTarget } from '@domain/advance';
 import { wouldPause } from '@domain/cards/bulk';
 import {
@@ -27,6 +27,7 @@ import { PausedTag } from '@features/today/PausedTag';
 import { pausedLabel } from '@features/today/pausedLabel';
 import type { BulkChange } from '@state/appStore';
 import { useAppStore } from '@state/index';
+import { useZoneNames } from '@features/zones/useZoneName';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
 import { PauseIcon } from '@ui/icons/icons';
@@ -94,6 +95,7 @@ export default function CardsPage() {
   const categories = useAppStore((s) => s.categories);
   const cards = useAppStore((s) => s.cards);
   const routines = useAppStore((s) => s.routines);
+  const zones = useAppStore((s) => s.zones);
   const today = useAppStore((s) => s.today);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const store = useAppStore((s) => s);
@@ -127,7 +129,8 @@ export default function CardsPage() {
     !sameSet(query.statuses, DEFAULT_QUERY.statuses) ||
     query.due !== 'any' ||
     query.routineId !== null ||
-    query.projectId !== null;
+    query.projectId !== null ||
+    query.zoneId !== null;
 
   // Only cards on screen count as selected, so an action never reaches a card out of sight.
   const picked = useMemo(() => {
@@ -206,6 +209,7 @@ export default function CardsPage() {
   return (
     <Page
       title="Cards"
+      back={{ href: hrefFor('cards'), label: 'Cards/Zones' }}
       actions={
         <div className={styles.headerActions}>
           {selecting ? (
@@ -348,6 +352,25 @@ export default function CardsPage() {
                 query.routineId !== null
                   ? () => {
                       set({ routineId: null });
+                    }
+                  : undefined
+              }
+            />
+          )}
+          {zones.length > 0 && (
+            <FilterChip
+              name="Zone"
+              options={[...zones]
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((z) => ({ value: z.id, label: z.name }))}
+              selected={query.zoneId === null ? [] : [query.zoneId]}
+              onChange={([zoneId]) => {
+                set({ zoneId: zoneId ?? null });
+              }}
+              onClear={
+                query.zoneId !== null
+                  ? () => {
+                      set({ zoneId: null });
                     }
                   : undefined
               }
@@ -604,6 +627,7 @@ function CardGrid({
   selection: Selection | null;
   today: LocalDate;
 }) {
+  const zoneNames = useZoneNames();
   return (
     <CardSlotGrid label="Cards">
       {rows.map((row) => {
@@ -615,6 +639,7 @@ function CardGrid({
                 categoryId={row.card.categoryId}
                 color={row.card.color}
                 categoryLabel={categoryName(row)}
+                zone={row.card.zoneId === null ? undefined : zoneNames.get(row.card.zoneId)}
                 title={row.card.title || 'Untitled'}
                 metrics={<CardMetricsStrip card={row.card} />}
                 badge={paused && <PausedTag label={paused} />}

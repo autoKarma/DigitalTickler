@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 7 — Card box, management and settings
-- **Branch:** `phase-07-card-management` (from `main` after the Phase 6 PR #7 merged)
-- **State:** Phase 7 done (7.1 to 7.5). Phase PR open to `main`, waiting for review.
+- **Phase:** 8 — Zone/group creation
+- **Branch:** `phase-08-zones` (from `main` after the Phase 7 PR #8 merged)
+- **State:** Phase 8 done (8.1 to 8.3). Phase PR open to `main`, waiting for review.
 
 ## Next up
-**Phase 8, Part 8.1 — Creation chooser**, once a person has merged the Phase 7 PR. Run the start protocol and check PLAN.md for anything to ask first.
+**Phase 9, Part 9.1 — Review trigger and selection**, once a person has merged the Phase 8 PR. Run the start protocol and check PLAN.md for anything to ask first.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -81,9 +81,9 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 7.5 Card types on one row in the editor (added by the user, D-138) — 2026-12-05 (D-161)
 
 ### Phase 8 — Zone/group creation
-- [ ] 8.1 Creation chooser
-- [ ] 8.2 Zone page
-- [ ] 8.3 Bulk generation and review
+- [x] 8.1 Creation chooser — 2026-12-06 (D-162)
+- [x] 8.2 Zone page — 2026-12-06 (D-163)
+- [x] 8.3 Bulk generation and review — 2026-12-06 (D-164, D-165)
 
 ### Phase 9 — Weekly review and nudges
 - [ ] 9.1 Review trigger and selection
@@ -103,6 +103,27 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-06 — Part 8.3
+- The user chose (D-164): Daily tasks → Daily cards, Weekly/Monthly → Recurring every week / month; until moved, weekly cards repeat on the last day of the week and monthly cards on the last day of the month; the slide-out folders (drag) plus tap to choose; no cards exist until File.
+- Built (D-165): domain `src/domain/zones/generate.ts` (`draftZoneCards`, `sectionStart`, `targetStart`, `zoneRule`, `fileZoneCards`, `linkZoneCards`); store `draftZoneCards`, `fileZoneCards` (one transaction, `zones.saveWithCards`), `undoFileZoneCards`; route `#/zone/<id>/review` (`ZoneReviewPage`); "Create N cards" on the zone page; `FolderMenu` gains an optional `back` button ("Back to This week").
+- Also: a card's zone now shows under its type on card faces (Today, card box, card list, editor; WL 7.4.2), and the card list has a Zone filter (deferred from 7.2a).
+- Tests: domain (`generate.test.ts`), store (`zones.test.ts`), RTL (`ZoneReviewPage.test.tsx`, `ZonePage.test.tsx`, `reviewWording.test.ts`, `CardsPage.test.tsx`), E2E `e2e/zoneReview.spec.ts`. 1568 unit/component tests, line coverage 96%; all 207 E2E pass. Screenshots `zone-review`, `zone-review-chosen`.
+- Worth raising later: the slide-out folders show only as many folders as fit, so on a short screen Next month is reached through Pick a date… (as on Today).
+- CI fix (D-166): the phone top bar wrapped in CI (a wider fallback font, about 2 px to spare); it now has about 26 px to spare. A toast race in `e2e/routines.spec.ts` fixed.
+- Phase 8 is complete: PR opened to `main`.
+
+### 2026-12-06 — Part 8.2
+- The zone page (D-163): "+ New zone", name, a folded color picker, one line per task (text, D / W / M, card mark ✓ / –, ×), an empty line to type into, Delete zone with Undo. Everything saves as you go; renaming a task renames its card.
+- Domain `src/domain/zones/editing.ts`; store actions `createZone`, `updateZone` (writes queued in order), `addTaskToZone`, `followZoneTask`, `removeTaskFromZone` / `undoRemoveZoneTask`, `deleteZone` / `undoDeleteZone`; repositories `zones.saveWithCards` and `zones.deleteWithCards`. Routes `#/zone/<id>`, `#/zone/new`.
+- Tests: domain, store (`src/state/zones.test.ts`), RTL (`ZonePage.test.tsx`), E2E `e2e/zones.spec.ts`. Screenshots `zone-page`, `zones-list`.
+- Next: 8.3, then the Phase 8 PR.
+
+### 2026-12-06 — Part 8.1
+- "Cards" in the top bar is now "Cards/Zones" (D-162): a landing page with the Cards and Zones halves side by side on every screen size. The card list moved to `#/cards/all` (unchanged, plus a "‹ Cards/Zones" back link); `#/zones` lists zones with "N tasks, M with cards", or explains zones when there are none.
+- The store now loads `zones`. New `src/domain/zones/` (summary, sort). `Page` has an optional `back` link. The top bar's spacing tightens on narrow phones so it stays on one line.
+- E2E: new `e2e/cardsZones.spec.ts`; `e2e/nav.ts` has `openCards` for specs that open the card list. Screenshots `cards-zones`, `zones-empty`.
+- Next: 8.2.
 
 ### 2026-12-05 — Part 7.5
 - Card type buttons on a phone: rows of five, built-in types first, the Color swatch at the end of the first row; custom types start a second row. Full names when they fit, otherwise short labels (D R O I P; Pr and Pe when types share a letter). Wide screens unchanged (D-161).

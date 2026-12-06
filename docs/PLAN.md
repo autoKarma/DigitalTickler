@@ -289,15 +289,19 @@ Every part has the same implicit requirements: tests in the same part, a green l
 
 ## Phase 8 — Zone/group creation · `phase-08-zones`
 
-### 8.1 Creation chooser
+### 8.1 Creation chooser ✅
 - "Cards" area: half-screen split, individual card (picture and short explanation) vs zone/group (a list turning into cards).
+- ✅ Settled (D-162): + New card stays a shortcut to the editor; "Cards" becomes "Cards/Zones", a landing page with the Cards and Zones halves side by side on every screen; Zones opens a list of zones (creating and opening a zone is 8.2).
 - **WL:** 7.1, 7.2.
 
-### 8.2 Zone page
+### 8.2 Zone page ✅
+- "+ New zone" on the Zones page (D-162); tapping a zone in the list opens its page.
+- ✅ Settled (D-163): one line per task (text, D / W / M, card mark), always an empty line to type into, saved as you go; ✓ opens the card and renaming a task renames its card.
 - Title, optional zone color, a table of task / frequency (daily, weekly, monthly) / card-exists indicator. Revisit and extend later.
 - **WL:** 7.11.1–4.
 
-### 8.3 Bulk generation and review
+### 8.3 Bulk generation and review ✅
+- ✅ Settled (D-164): Daily → Daily cards, Weekly/Monthly → Recurring; weekly cards on the last day of the week and monthly on the last day of the month until moved; slide-out folders and tap; nothing is made until File. Built as D-165, with the zone shown on card faces and a Zone filter in the card list.
 - Create cards for rows without one (title, zone line, category, prefilled recurrence). Review screen sections: today / this week / this month, each with a toggle to tomorrow / next week / next month, alternating background shades, tab rail on the right to drag cards, File-all for the rest.
 - **WL:** 7.11.5–6.
 

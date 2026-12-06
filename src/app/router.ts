@@ -8,18 +8,26 @@ export const ROUTES = [
   'today',
   'new',
   'cards',
+  'cards/all',
+  'zones',
   'box',
   'settings',
   'catch-up',
   'styleguide',
 ] as const;
-export type Route = (typeof ROUTES)[number] | 'card' | 'routine' | 'folder';
+export type Route =
+  (typeof ROUTES)[number] | 'card' | 'routine' | 'folder' | 'zone' | 'zone-review';
 /** Routes with no id in them, for links and the top bar. */
-export type PlainRoute = Exclude<Route, 'card' | 'routine' | 'folder'>;
+export type PlainRoute = Exclude<Route, 'card' | 'routine' | 'folder' | 'zone' | 'zone-review'>;
 
 const CARD_PATH = /^card\/(.+)$/i;
 const ROUTINE_PATH = /^routine\/(.+)$/i;
 const FOLDER_PATH = /^box\/(.+)$/i;
+const ZONE_PATH = /^zone\/([^/]+)$/i;
+/** `#/zone/<id>/review`: the cards "Create cards" made, before File (part 8.3). */
+const ZONE_REVIEW_PATH = /^zone\/([^/]+)\/review$/i;
+/** `#/zone/new`: "+ New zone" (part 8.2). */
+export const NEW_ZONE = 'new';
 
 function pathOf(hash: string): string {
   return hash.replace(/^#\/?/, '').replace(/\/+$/, '');
@@ -30,6 +38,8 @@ export function routeFromHash(hash: string): Route {
   if (CARD_PATH.test(path)) return 'card';
   if (ROUTINE_PATH.test(path)) return 'routine';
   if (FOLDER_PATH.test(path)) return 'folder';
+  if (ZONE_PATH.test(path)) return 'zone';
+  if (ZONE_REVIEW_PATH.test(path)) return 'zone-review';
   const lower = path.toLowerCase();
   return (ROUTES as readonly string[]).includes(lower) ? (lower as Route) : 'today';
 }
@@ -50,6 +60,26 @@ export function routineIdFromHash(hash: string): string | null {
 export function folderIdFromHash(hash: string): string | null {
   const match = FOLDER_PATH.exec(pathOf(hash));
   return match?.[1] === undefined ? null : decodeURIComponent(match[1]);
+}
+
+/** The zone open on `#/zone/<id>` (part 8.2), `NEW_ZONE` for a new one, or null. */
+export function zoneIdFromHash(hash: string): string | null {
+  const match = ZONE_PATH.exec(pathOf(hash));
+  return match?.[1] === undefined ? null : decodeURIComponent(match[1]);
+}
+
+/** The zone whose new cards are reviewed on `#/zone/<id>/review` (part 8.3), or null. */
+export function zoneReviewIdFromHash(hash: string): string | null {
+  const match = ZONE_REVIEW_PATH.exec(pathOf(hash));
+  return match?.[1] === undefined ? null : decodeURIComponent(match[1]);
+}
+
+export function hrefForZoneReview(id: string): string {
+  return `#/zone/${encodeURIComponent(id)}/review`;
+}
+
+export function hrefForZone(id: string): string {
+  return `#/zone/${encodeURIComponent(id)}`;
 }
 
 export function hrefForFolder(tabId: string): string {

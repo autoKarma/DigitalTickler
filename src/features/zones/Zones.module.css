@@ -1,0 +1,235 @@
+.empty {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 34rem;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 40rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zoneRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'dot name'
+    'dot summary';
+  align-items: center;
+  column-gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.zoneRow:hover {
+  border-color: var(--color-ink-muted);
+}
+
+.newZone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.dot {
+  grid-area: dot;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.zoneName {
+  grid-area: name;
+  font-weight: var(--weight-medium);
+}
+
+.summary {
+  grid-area: summary;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* The zone page (part 8.2, D-163). */
+.editor {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 40rem;
+}
+
+.nameField {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.label {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.nameInput,
+.taskInput {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.nameInput {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+
+.color {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.colorToggle {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.colorName {
+  color: var(--color-ink-muted);
+}
+
+/* Task · How often · Card · remove: one line per task, no sideways scrolling on a phone. */
+.table {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.head,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 36px 36px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.head {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.headFrequency {
+  width: 108px;
+  text-align: center;
+}
+
+.headCard {
+  grid-column: 3 / 5;
+  justify-self: start;
+}
+
+.row > .taskInput:only-child {
+  grid-column: 1 / -1;
+}
+
+.frequency {
+  display: grid;
+  grid-template-columns: repeat(3, 36px);
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+
+.frequencyButton {
+  min-height: 44px;
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.frequencyButton + .frequencyButton {
+  border-left: 1px solid var(--color-line);
+}
+
+.frequencyButton[aria-checked='true'] {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.cardMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--color-ink-muted);
+  text-decoration: none;
+}
+
+a.cardMark {
+  color: var(--color-ink);
+  font-weight: var(--weight-bold);
+}
+
+.removeTask {
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-ink-muted);
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+
+.removeTask:hover {
+  color: var(--color-ink);
+}
+
+.footer {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+}
+
+/* Create cards (part 8.3). */
+.create {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.createHint {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}

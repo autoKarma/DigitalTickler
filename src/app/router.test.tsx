@@ -11,6 +11,11 @@ import {
   navigate,
   ROUTES,
   routeFromHash,
+  hrefForZone,
+  hrefForZoneReview,
+  zoneReviewIdFromHash,
+  NEW_ZONE,
+  zoneIdFromHash,
   useHash,
   useRoute,
 } from './router';
@@ -28,6 +33,9 @@ describe('routeFromHash', () => {
     ['#styleguide', 'styleguide'],
     ['#/StyleGuide/', 'styleguide'],
     ['#/cards', 'cards'],
+    ['#/cards/all', 'cards/all'],
+    ['#/Cards/All/', 'cards/all'],
+    ['#/zones', 'zones'],
     ['#/new', 'new'],
     ['#/box', 'box'],
     ['#/settings/', 'settings'],
@@ -35,6 +43,21 @@ describe('routeFromHash', () => {
     ['#/nope', 'today'],
   ])('%s → %s', (hash, route) => {
     expect(routeFromHash(hash)).toBe(route);
+  });
+
+  it('routes #/zone/<id> to a zone’s page, and #/zone/new to a new one (part 8.2)', () => {
+    expect(routeFromHash(hrefForZone('z 1'))).toBe('zone');
+    expect(zoneIdFromHash(hrefForZone('z 1/x'))).toBe('z 1/x');
+    expect(zoneIdFromHash(hrefForZone(NEW_ZONE))).toBe('new');
+    expect(zoneIdFromHash('#/zones')).toBeNull();
+    expect(routeFromHash('#/zone')).toBe('today');
+  });
+
+  it('routes #/zone/<id>/review to the review of a zone’s new cards (part 8.3)', () => {
+    expect(routeFromHash(hrefForZoneReview('z 1/x'))).toBe('zone-review');
+    expect(zoneReviewIdFromHash(hrefForZoneReview('z 1/x'))).toBe('z 1/x');
+    expect(zoneIdFromHash(hrefForZoneReview('z1'))).toBeNull();
+    expect(zoneReviewIdFromHash(hrefForZone('z1'))).toBeNull();
   });
 
   it('routes #/routine/<id> to the routine screen', () => {

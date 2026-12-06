@@ -2,15 +2,16 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { hrefForCard } from '@app/router';
-import { createCard, localDate as d, type CardInput } from '@domain/model';
+import { createCard, createZone, localDate as d, type CardInput, type Zone } from '@domain/model';
 import { StoreProvider } from '@state/index';
 import { testCtx } from '../../test/db';
 import { testStore } from '../../test/store';
 import CardsPage from './CardsPage';
 
 // The test store's clock is Thursday, Dec 3 2026.
-async function setup(cards: Partial<CardInput>[]) {
+async function setup(cards: Partial<CardInput>[], zones: Zone[] = []) {
   const { store, repos } = await testStore({ firstRunDone: true });
+  for (const zone of zones) await repos.zones.save(zone);
   const saved = cards.map((input, i) => ({
     ...createCard(
       { categoryId: 'oneTime', title: `Card ${String(i)}`, status: 'active', ...input },
@@ -141,5 +142,22 @@ describe('CardsPage (part 7.2a, WL 7.10)', () => {
       'href',
       hrefForCard('c2'),
     );
+  });
+
+  it('filters by zone and shows the zone under the type on card faces (part 8.3)', async () => {
+    await setup(
+      [{ title: 'Mop', categoryId: 'oneTime', tabId: 'someday', zoneId: 'z1' }, ...SOME],
+      [{ ...createZone({ name: 'Kitchen' }, testCtx()), id: 'z1' }],
+    );
+    await pick('Zone', 'Kitchen');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('Mop');
+    await userEvent.click(screen.getByRole('button', { name: 'Grid' }));
+    const face = within(await screen.findByRole('list', { name: 'Cards' })).getByRole('article');
+    expect(within(face).getByText('Kitchen')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear Zone' }));
+    expect(
+      within(screen.getByRole('list', { name: 'Cards' })).getAllByRole('article'),
+    ).toHaveLength(5);
   });
 });

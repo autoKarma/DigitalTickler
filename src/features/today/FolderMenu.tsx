@@ -47,6 +47,11 @@ export interface FolderMenuProps {
    * the tab rail it replaces.
    */
   offersToday?: boolean;
+  /**
+   * Opened by a tap on a card that was put in a folder on the zone review (part 8.3): a
+   * button to send it back where it was, e.g. "Back to This week".
+   */
+  back?: { label: string; onBack: () => void } | undefined;
 }
 
 export interface SubtaskSchedule {
@@ -93,6 +98,7 @@ export function FolderMenu({
   title,
   pull = false,
   offersToday = false,
+  back,
 }: FolderMenuProps) {
   const reduced = useReducedMotion() ?? false;
   return (
@@ -133,6 +139,7 @@ export function FolderMenu({
               title={title}
               pull={pull}
               offersToday={offersToday}
+              back={back}
             />
           </motion.div>
         </>
@@ -155,6 +162,7 @@ function MenuBody({
   title,
   pull = false,
   offersToday: alsoToday = false,
+  back,
 }: FolderMenuProps & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -281,6 +289,11 @@ function MenuBody({
               }}
             >
               Pick a date…
+            </Button>
+          )}
+          {back && (
+            <Button variant="secondary" onClick={back.onBack}>
+              {back.label}
             </Button>
           )}
           {schedule?.scheduled && (
