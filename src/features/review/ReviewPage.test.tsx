@@ -146,6 +146,8 @@ describe('Weekly review page (WL 8.9, parts 9.1–9.2)', () => {
     );
     await user.click(cardButton('Book a trip'));
     await user.click(screen.getByRole('button', { name: 'File in Someday' }));
+    // The move is saved first (on a slow runner, Finish could otherwise come before it).
+    await screen.findByRole('region', { name: 'Moved this review' });
     await user.click(screen.getByRole('button', { name: 'Finish review' }));
     const done = await screen.findByRole('region', { name: 'Review done' });
     expect(within(done).getByText('1 card got a skip:')).toBeVisible();
