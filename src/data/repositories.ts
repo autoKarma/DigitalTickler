@@ -302,6 +302,26 @@ function zonesRepo(db: TicklerDb) {
       await db.zones.put(zone);
     },
     delete: (id: string) => db.zones.delete(id),
+    /**
+     * Saves the zone with cards it changed (a task's card renamed or let go, part 8.2), in
+     * one transaction. All or nothing.
+     */
+    async saveWithCards(zone: Zone, cards: readonly Card[]): Promise<void> {
+      assertValid('zones', zone);
+      for (const card of cards) assertValid('cards', card);
+      await db.transaction('rw', db.zones, db.cards, async () => {
+        await db.zones.put(zone);
+        await db.cards.bulkPut([...cards]);
+      });
+    },
+    /** Deletes the zone and saves its cards, let go of it, in one transaction. */
+    async deleteWithCards(id: string, cards: readonly Card[]): Promise<void> {
+      for (const card of cards) assertValid('cards', card);
+      await db.transaction('rw', db.zones, db.cards, async () => {
+        await db.cards.bulkPut([...cards]);
+        await db.zones.delete(id);
+      });
+    },
   };
 }
 
