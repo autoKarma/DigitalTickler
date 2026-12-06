@@ -64,8 +64,9 @@ describe('Today: weekly review banner (WL 8.9, D-167)', () => {
     const user = userEvent.setup();
     const { repos } = await setup([{ tabId: 'nextWeek' }]);
     await user.click(screen.getByRole('button', { name: 'Not now' }));
+    // The toast shows once "Not now" is saved.
+    expect(await screen.findByText('Weekly review put off until tomorrow')).toBeVisible();
     expect(banner()).toBeNull();
-    expect(screen.getByText('Weekly review put off until tomorrow')).toBeVisible();
     expect(await repos.meta.reviewSnoozedOn()).toBe('2026-12-06');
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(await screen.findByRole('region', { name: 'Weekly review' })).toBeVisible();

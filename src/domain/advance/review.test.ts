@@ -7,6 +7,7 @@ import {
   isReviewDay,
   pendingReview,
   reviewSections,
+  skipsIfKept,
   type ReviewSection,
 } from './review';
 import { rollover } from './rollover';
@@ -173,6 +174,40 @@ describe('pendingReview (9.1, D-167)', () => {
       reviewDoneOn: d('2026-12-06'),
     });
     expect(monday?.reviewDate).toBe('2026-12-07');
+  });
+});
+
+describe('skipsIfKept (9.2)', () => {
+  const review = d('2026-12-06');
+  const section = (skipIfKept: boolean): ReviewSection => ({
+    tabId: 'nextWeek',
+    cards: [],
+    skipIfKept,
+  });
+
+  it('is true for an undated card left in a skipping section', () => {
+    expect(
+      skipsIfKept(active({ categoryId: 'oneTime', tabId: 'nextWeek' }), section(true), review),
+    ).toBe(true);
+  });
+
+  it('is false in a section that does not skip, for dated cards, and for cards filed after the review day', () => {
+    const undated = active({ categoryId: 'oneTime', tabId: 'nextWeek' });
+    expect(skipsIfKept(undated, section(false), review)).toBe(false);
+    expect(
+      skipsIfKept(
+        active({ categoryId: 'oneTime', dueDate: d('2026-12-15') }),
+        section(true),
+        review,
+      ),
+    ).toBe(false);
+    expect(
+      skipsIfKept(
+        active({ categoryId: 'oneTime', tabId: 'nextWeek', filedOn: d('2026-12-07') }),
+        section(true),
+        review,
+      ),
+    ).toBe(false);
   });
 });
 

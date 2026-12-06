@@ -22,7 +22,7 @@ import {
 } from '@domain/model';
 import type { Clock } from '@domain/clock';
 import { exportBackup, importBackup, type Backup, type ImportResult } from './backup';
-import { SETTINGS_KEY, type Meta, type MetaKey, type TicklerDb } from './db';
+import { SETTINGS_KEY, type Meta, type MetaKey, type ReviewMoves, type TicklerDb } from './db';
 import { assertValid } from './validate';
 
 export type IntegrityCode = 'unknownCategory' | 'unknownCard' | 'categoryInUse' | 'builtInCategory';
@@ -362,6 +362,14 @@ function metaRepo(db: TicklerDb) {
     async setReviewSnoozedOn(date: LocalDate | null): Promise<void> {
       if (date === null) await db.meta.delete('reviewSnoozedOn');
       else await db.meta.put(date, 'reviewSnoozedOn');
+    },
+    /** The cards moved during the current weekly review, or null (part 9.2, D-169). */
+    async reviewMoves(): Promise<ReviewMoves | null> {
+      return ((await db.meta.get('reviewMoves')) as ReviewMoves | undefined) ?? null;
+    },
+    async setReviewMoves(moves: ReviewMoves | null): Promise<void> {
+      if (moves === null) await db.meta.delete('reviewMoves');
+      else await db.meta.put(moves, 'reviewMoves');
     },
     /** When the data was last exported (part 7.3c), or null if it never was. */
     async lastExported(): Promise<Timestamp | null> {

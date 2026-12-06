@@ -114,6 +114,19 @@ export function pendingReview(input: {
   return cardCount === 0 ? null : { reviewDate, sections, cardCount };
 }
 
+/**
+ * A card left where it is gets a skip when the review is finished: undated, in a skipping
+ * section, and filed by the review day (D-062, D-167). Dated cards move on by date.
+ */
+export function skipsIfKept(
+  card: Card,
+  section: Pick<ReviewSection, 'skipIfKept'>,
+  reviewDate: LocalDate,
+): boolean {
+  const filedLater = card.filedOn !== null && card.filedOn > reviewDate;
+  return section.skipIfKept && card.dueDate === null && !filedLater;
+}
+
 export interface ReviewOutcome {
   cards: Card[];
   records: CompletionRecord[];
@@ -138,8 +151,7 @@ export function finishReview(
       if (movedCardIds.has(card.id) || seen.has(card.id)) continue;
       seen.add(card.id);
       cards.push({ ...card, reviewKeptOn: reviewDate, updatedAt: timestamp(ctx.clock) });
-      const filedLater = card.filedOn !== null && card.filedOn > reviewDate;
-      if (section.skipIfKept && card.dueDate === null && !filedLater) {
+      if (skipsIfKept(card, section, reviewDate)) {
         records.push(
           createCompletion({ cardId: card.id, date: reviewDate, outcome: 'skipped' }, ctx),
         );

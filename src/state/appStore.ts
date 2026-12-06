@@ -36,6 +36,8 @@ import {
   putBackCard,
   reopenCard,
   currentReviewDate,
+  finishReview,
+  pendingReview,
   rollover,
   saveCardEditsInRoutine,
   skipCard,
@@ -115,6 +117,7 @@ import {
 import { addDays } from '@domain/tabs';
 import { backupToJson, parseBackup, type ImportError, type ParseResult } from '@data/backup';
 import type { BackupSnapshot, Repositories } from '@data/repositories';
+import type { ReviewMoves } from '@data/db';
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -141,6 +144,11 @@ export interface AppState {
   reviewDoneOn: LocalDate | null;
   /** The day "Not now" hid the weekly review banner (part 9.1). */
   reviewSnoozedOn: LocalDate | null;
+  /**
+   * The cards moved during the current weekly review (part 9.2, D-169), once per move, so
+   * Undo takes back one move. A card listed gets no skip at Finish.
+   */
+  reviewMoves: ReviewMoves | null;
   /** The Today table: the completed pile and the gaps left behind (WL 8.5). */
   table: TodayTable;
   /**
@@ -196,6 +204,18 @@ export interface AppState {
   snoozeReview: () => Promise<LocalDate | null>;
   /** Undo for `snoozeReview`. */
   undoSnoozeReview: (previous: LocalDate | null) => Promise<void>;
+  /**
+   * Moves a card during the weekly review (part 9.2, D-169): as from a folder in the card box
+   * (`moveInBox`), and remembered so it gets no skip at Finish. Undo: `undoMoveInReview`.
+   */
+  moveInReview: (id: string, target: FileTarget) => Promise<SubtaskChange | null>;
+  undoMoveInReview: (change: SubtaskChange) => Promise<void>;
+  /**
+   * Finishes the weekly review on offer (WL 8.9; part 9.2): cards left in place are kept,
+   * and those in a skipping section get a skip (`finishReview`). The review isn't offered
+   * again. Null when no review is on offer.
+   */
+  completeReview: () => Promise<ReviewSummary | null>;
   /** Saves the first-run mode choice (WL 4). */
   finishFirstRun: (mode: ModeId) => Promise<void>;
   /** Makes ids for new records (cards, detail lines). */
@@ -475,6 +495,17 @@ export interface PutBack {
 }
 
 /** What a catch-up answer changed, with what is needed to undo it. */
+/** What a finished weekly review did (part 9.2), for the summary. */
+export interface ReviewSummary {
+  reviewDate: LocalDate;
+  /** The cards that got a skip, in section order. */
+  skipped: Card[];
+  /** How many cards were left where they were (including those skipped). */
+  kept: number;
+  /** How many cards were moved during the review. */
+  moved: number;
+}
+
 export interface CatchUpChange {
   before: Card;
   after: Card;
@@ -858,6 +889,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         zones,
         storedReviewDoneOn,
         reviewSnoozedOn,
+        reviewMoves,
       ] = await Promise.all([
         r.settings.get(),
         r.categories.list(),
@@ -870,6 +902,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         r.zones.list(),
         r.meta.reviewDoneOn(),
         r.meta.reviewSnoozedOn(),
+        r.meta.reviewMoves(),
       ]);
       let cards = loaded;
       const pastFrom = addDays(today, -CATCH_UP_DAYS);
@@ -918,6 +951,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         catchUpFrom: catchUpFrom ?? (lastOpened === null ? today : null),
         reviewDoneOn,
         reviewSnoozedOn,
+        reviewMoves,
         table: tableFor(stored, today),
         lastExported,
       });
@@ -937,6 +971,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       catchUpFrom: null,
       reviewDoneOn: null,
       reviewSnoozedOn: null,
+      reviewMoves: null,
       table: emptyTable(toLocalDate(clock.now())),
       metricsRecords: {},
       newId,
@@ -1088,6 +1123,62 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       async undoSnoozeReview(previous) {
         await (await repositories()).meta.setReviewSnoozedOn(previous);
         set({ reviewSnoozedOn: previous });
+      },
+
+      async moveInReview(id, target) {
+        const change = await get().moveInBox(id, target);
+        if (!change) return null;
+        const reviewDate = currentReviewDate(get().today, get().settings);
+        const previous = get().reviewMoves;
+        const cardIds = previous?.reviewDate === reviewDate ? previous.cardIds : [];
+        const reviewMoves = { reviewDate, cardIds: [...cardIds, id] };
+        await (await repositories()).meta.setReviewMoves(reviewMoves);
+        set({ reviewMoves });
+        return change;
+      },
+
+      async undoMoveInReview(change) {
+        await get().undoMoveInBox(change);
+        const previous = get().reviewMoves;
+        if (!previous) return;
+        const at = previous.cardIds.lastIndexOf(change.before.id);
+        if (at < 0) return;
+        const reviewMoves = {
+          reviewDate: previous.reviewDate,
+          cardIds: previous.cardIds.filter((_, i) => i !== at),
+        };
+        await (await repositories()).meta.setReviewMoves(reviewMoves);
+        set({ reviewMoves });
+      },
+
+      async completeReview() {
+        const { cards, categories, today, settings, reviewDoneOn, reviewMoves } = get();
+        const review = pendingReview({ cards, categories, today, settings, reviewDoneOn });
+        if (!review) return null;
+        const moved = new Set(
+          reviewMoves?.reviewDate === review.reviewDate ? reviewMoves.cardIds : [],
+        );
+        const outcome = finishReview(review.sections, moved, review.reviewDate, { clock, newId });
+        const r = await repositories();
+        await r.cards.saveMany(outcome.cards);
+        await r.completions.saveMany(outcome.records);
+        await r.meta.setReviewDoneOn(review.reviewDate);
+        await r.meta.setReviewMoves(null);
+        let next = get().cards;
+        for (const card of outcome.cards) next = upsert(next, card);
+        set({
+          cards: next,
+          ...loadedRecords(outcome.records, []),
+          reviewDoneOn: review.reviewDate,
+          reviewMoves: null,
+        });
+        const skippedIds = new Set(outcome.records.map((rec) => rec.cardId));
+        return {
+          reviewDate: review.reviewDate,
+          skipped: outcome.cards.filter((card) => skippedIds.has(card.id)),
+          kept: outcome.cards.length,
+          moved: moved.size,
+        };
       },
 
       async finishFirstRun(mode) {

@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 9 — Weekly review and nudges
 - **Branch:** `phase-09-weekly-review` (from `main` after the Phase 8 PR #9 merged)
-- **State:** 9.1 done.
+- **State:** 9.1 and 9.2 done.
 
 ## Next up
-**Phase 9, Part 9.2 — Review screen.** Run the start protocol and check PLAN.md for anything to ask first.
+**Phase 9, Part 9.3 — "Hard to start" nudge.** Ask the ⏸ question in PLAN.md first (do review skips cover "third stay in This week through a review"?). It's the last part of Phase 9, so the Phase PR follows.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -87,7 +87,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 
 ### Phase 9 — Weekly review and nudges
 - [x] 9.1 Review trigger and selection — 2026-12-06 (D-167)
-- [ ] 9.2 Review screen
+- [x] 9.2 Review screen — 2026-12-06 (D-169)
 - [ ] 9.3 "Hard to start" nudge
 
 ### Phase 10 — Additional modes
@@ -103,6 +103,13 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-06 — Part 9.2
+- The user chose (D-169): drag to slide-out folders or tap to choose, as on the zone review; moves happen right away, with Undo; a summary after Finish; mini cards, with Edit card in the tap menu.
+- Built (D-169): `ReviewPage` with a foldable mini tab per section, a "Moved this review" section, a Finish bar, and the summary. `FolderMenu` gains `onEdit`. Domain `skipsIfKept`. Meta `reviewMoves`; store `moveInReview`, `undoMoveInReview`, `completeReview` (returns a `ReviewSummary`).
+- Tests: domain (`review.test.ts`), data (`repositories.test.ts`), store (`src/state/review.test.ts`), RTL (`ReviewPage.test.tsx`), E2E `e2e/review.spec.ts` (fold, tap menu, drag, Finish, summary). Screenshots `weekly-review`, `weekly-review-moved`, `weekly-review-done`.
+- `main` (with the hotfix, PR #10) is merged into this branch.
+- Worth knowing: a tap within 400 ms of a drag is ignored (the drag-click guard, D-083); the E2E taps before dragging. A Move toast covers the Finish bar on phones until it's dismissed or times out, as on the zone review.
 
 ### 2026-12-06 — Hotfix: Finished today sheet crash
 - Reported by the user: opening either pile crashed the app on the day Phase 7 was deployed. The cause was old Put back copies in the saved Today table, which had no `pauses` (D-168, WISHLIST "Added later" 3).

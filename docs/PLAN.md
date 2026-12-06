@@ -317,6 +317,7 @@ Every part has the same implicit requirements: tests in the same part, a green l
 ### 9.2 Review screen
 - Sections per tab with a mini tab on the left (tap to collapse), alternating backgrounds, tab rail for dragging. On finish, apply `finishReview` (2.4): skips for cards left in Next week, and in This month at the month's last review.
 - **WL:** 8.9.2–5 (8.9.1 dropped, D-061).
+- ✅ Done (D-169): mini tabs that fold sections, drag or tap to move (right away, with Undo), Finish with a summary.
 
 ### 9.3 "Hard to start" nudge
 - ⏸ Confirm with the user: since D-062, leaving a card in Next week (or This month at month end) at a review records a skip, so "every third skip" may already cover "third stay in This week through a review".

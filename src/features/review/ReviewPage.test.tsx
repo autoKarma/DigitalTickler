@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { StoreToast } from '@app/shell/StoreToast';
 import { createCard, localDate as d, type CardInput } from '@domain/model';
 import { StoreProvider } from '@state/index';
 import { testCtx } from '../../test/db';
@@ -16,7 +17,13 @@ async function setup(cards: Partial<CardInput>[], now: string, reviewDoneOn?: st
   await repos.cards.saveMany(
     cards.map((input, i) => ({
       ...createCard(
-        { categoryId: 'oneTime', title: `Card ${String(i)}`, status: 'active', ...input },
+        {
+          categoryId: 'oneTime',
+          title: `Card ${String(i)}`,
+          status: 'active',
+          filedOn: d('2026-11-01'),
+          ...input,
+        },
         testCtx(),
       ),
       id: `c${String(i)}`,
@@ -28,13 +35,19 @@ async function setup(cards: Partial<CardInput>[], now: string, reviewDoneOn?: st
   render(
     <StoreProvider store={store}>
       <ReviewPage />
+      <StoreToast />
     </StoreProvider>,
   );
+  return { store, repos, user: userEvent.setup() };
 }
 
+const SUNDAY = '2026-12-06T10:00:00';
 const section = (name: string) => screen.getByRole('region', { name });
+const cardButton = (title: string) =>
+  screen.getByRole('button', { name: `“${title}”: move or edit` });
+const sectionTitles = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
 
-describe('Weekly review page (WL 8.9, part 9.1)', () => {
+describe('Weekly review page (WL 8.9, parts 9.1–9.2)', () => {
   it('shows Next week and This month mid-month, with their cards; only Next week skips', async () => {
     await setup(
       [
@@ -42,18 +55,15 @@ describe('Weekly review page (WL 8.9, part 9.1)', () => {
         { title: 'Plan a party', categoryId: 'idea', tabId: 'thisMonth' },
         { title: 'Someday thing', tabId: 'someday' },
       ],
-      '2026-12-06T10:00:00',
+      SUNDAY,
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Weekly review' })).toBeVisible();
-    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(['Next week', 'This month']);
-    expect(
-      within(section('Next week')).getByRole('button', { name: 'Call the plumber' }),
-    ).toBeVisible();
+    expect(sectionTitles()).toEqual(['Next week', 'This month']);
     expect(within(section('Next week')).getByText('Cards left here get a skip.')).toBeVisible();
     expect(within(section('This month')).getByText('1 card')).toBeVisible();
-    expect(within(section('This month')).queryByText('Cards left here get a skip.')).toBeNull();
+    expect(within(section('This month')).queryByText(/get a skip/)).toBeNull();
     expect(screen.queryByText('Someday thing')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Finish review' })).toBeVisible();
   });
 
   it("at the month's last review, adds Next month and the coming season, and This month skips", async () => {
@@ -65,16 +75,84 @@ describe('Weekly review page (WL 8.9, part 9.1)', () => {
       ],
       '2026-12-27T10:00:00',
     );
-    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(['This month', 'Next month', 'Winter']);
+    expect(sectionTitles()).toEqual(['This month', 'Next month', 'Winter']);
     expect(within(section('This month')).getByText('Cards left here get a skip.')).toBeVisible();
   });
 
-  it('tapping a card opens it in the editor', async () => {
-    const user = userEvent.setup();
-    await setup([{ title: 'Call the plumber', tabId: 'nextWeek' }], '2026-12-06T10:00:00');
-    await user.click(screen.getByRole('button', { name: 'Call the plumber' }));
+  it('says how many get a skip when only some do (dated cards move on by date)', async () => {
+    await setup(
+      [{ tabId: 'nextWeek' }, { tabId: 'nextWeek' }, { dueDate: d('2026-12-15') }],
+      SUNDAY,
+    );
+    expect(within(section('Next week')).getByText('2 cards left here get a skip.')).toBeVisible();
+  });
+
+  it('the mini tab on the left folds a section away and back', async () => {
+    const { user } = await setup([{ title: 'Call the plumber', tabId: 'nextWeek' }], SUNDAY);
+    const tab = screen.getByRole('button', { name: 'Next week, 1 card' });
+    expect(tab).toHaveAttribute('aria-expanded', 'true');
+    await user.click(tab);
+    expect(tab).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: /Call the plumber/ })).toBeNull();
+    await user.click(tab);
+    expect(cardButton('Call the plumber')).toBeVisible();
+  });
+
+  it('tap a card and a folder: it is moved at once, listed as moved, and Undo takes it back', async () => {
+    const { user, repos } = await setup(
+      [
+        { title: 'Call the plumber', tabId: 'nextWeek' },
+        { title: 'Other', tabId: 'nextWeek' },
+      ],
+      SUNDAY,
+    );
+    await user.click(cardButton('Call the plumber'));
+    const menu = screen.getByRole('dialog', { name: 'Move “Call the plumber” to…' });
+    await user.click(within(menu).getByRole('button', { name: 'File in Someday' }));
+    expect(await screen.findByText('Moved “Call the plumber” → Someday')).toBeVisible();
+    expect((await repos.cards.get('c0'))?.tabId).toBe('someday');
+    const moved = await screen.findByRole('region', { name: 'Moved this review' });
+    expect(within(moved).getByRole('button', { name: /Call the plumber/ })).toBeVisible();
+    expect(within(moved).getByText('→ Someday')).toBeInTheDocument();
+    expect(within(section('Next week')).getByText('1 card')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await within(section('Next week')).findByText('2 cards')).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Moved this review' })).toBeNull();
+  });
+
+  it('the menu’s Edit card opens the card in the editor', async () => {
+    const { user } = await setup([{ title: 'Call the plumber', tabId: 'nextWeek' }], SUNDAY);
+    await user.click(cardButton('Call the plumber'));
+    await user.click(screen.getByRole('button', { name: 'Edit card' }));
     expect(window.location.hash).toBe('#/card/c0');
+  });
+
+  it('Finish gives the skips and shows what the review did', async () => {
+    const { user, repos } = await setup(
+      [
+        { title: 'Call the plumber', tabId: 'nextWeek' },
+        { title: 'Book a trip', tabId: 'nextWeek' },
+        { title: 'Plan a party', tabId: 'thisMonth' },
+      ],
+      SUNDAY,
+    );
+    await user.click(cardButton('Book a trip'));
+    await user.click(screen.getByRole('button', { name: 'File in Someday' }));
+    await user.click(screen.getByRole('button', { name: 'Finish review' }));
+    const done = await screen.findByRole('region', { name: 'Review done' });
+    expect(within(done).getByText('1 card got a skip:')).toBeVisible();
+    expect(within(done).getByRole('img', { name: 'Call the plumber' })).toBeVisible();
+    expect(within(done).getByText('1 card stays where it was. 1 card was moved.')).toBeVisible();
+    expect(within(done).getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '#/');
+    const records = await repos.completions.onDate(d('2026-12-06'));
+    expect(records.map((r) => [r.cardId, r.outcome])).toEqual([['c0', 'skipped']]);
+  });
+
+  it('says when nothing got a skip', async () => {
+    const { user } = await setup([{ tabId: 'thisMonth' }], SUNDAY);
+    await user.click(screen.getByRole('button', { name: 'Finish review' }));
+    expect(await screen.findByText('No card got a skip.')).toBeVisible();
   });
 
   it('says when the next review is, when there is nothing to review', async () => {

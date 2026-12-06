@@ -391,4 +391,13 @@ describe('meta', () => {
     await repos.meta.setReviewSnoozedOn(null);
     expect(await repos.meta.reviewSnoozedOn()).toBeNull();
   });
+
+  it('stores the cards moved during the weekly review', async () => {
+    expect(await repos.meta.reviewMoves()).toBeNull();
+    const moves = { reviewDate: d('2026-12-06'), cardIds: ['a', 'b'] };
+    await repos.meta.setReviewMoves(moves);
+    expect(await repos.meta.reviewMoves()).toEqual(moves);
+    await repos.meta.setReviewMoves(null);
+    expect(await repos.meta.reviewMoves()).toBeNull();
+  });
 });

@@ -91,3 +91,55 @@ describe('the weekly review in the store (part 9.1, D-167)', () => {
     expect(review(store)?.reviewDate).toBe('2026-12-07');
   });
 });
+
+describe('moving cards and finishing the review (part 9.2, D-169)', () => {
+  const card = (tabId: 'nextWeek' | 'thisMonth') => ({ tabId, filedOn: d('2026-11-30') });
+
+  it('a moved card is filed at once and remembered; Undo takes it back', async () => {
+    const repos = await box([card('nextWeek'), card('nextWeek')], '2026-12-05');
+    const store = await open(repos, '2026-12-06T09:00:00');
+    const change = await store.getState().moveInReview('c0', { tabId: 'someday' });
+    expect(change?.after.tabId).toBe('someday');
+    expect((await repos.cards.get('c0'))?.tabId).toBe('someday');
+    expect(await repos.meta.reviewMoves()).toEqual({ reviewDate: '2026-12-06', cardIds: ['c0'] });
+    expect(review(store)?.cardCount).toBe(1);
+
+    if (!change) throw new Error('not moved');
+    await store.getState().undoMoveInReview(change);
+    expect((await repos.cards.get('c0'))?.tabId).toBe('nextWeek');
+    expect(await repos.meta.reviewMoves()).toEqual({ reviewDate: '2026-12-06', cardIds: [] });
+  });
+
+  it('Finish skips the cards left in Next week, not the moved ones, and offers no review after', async () => {
+    const repos = await box([card('nextWeek'), card('nextWeek'), card('thisMonth')], '2026-12-05');
+    let store = await open(repos, '2026-12-06T09:00:00');
+    // Moved from Next week to This month: shown again, but it gets no skip.
+    await store.getState().moveInReview('c1', { tabId: 'thisMonth' });
+    // The move is remembered across a reload.
+    store = await open(repos, '2026-12-06T10:00:00');
+    const summary = await store.getState().completeReview();
+    expect(summary).toEqual({
+      reviewDate: '2026-12-06',
+      skipped: [expect.objectContaining({ id: 'c0' })],
+      kept: 2,
+      moved: 1,
+    });
+    const records = await repos.completions.onDate(d('2026-12-06'));
+    expect(records.map((r) => [r.cardId, r.outcome])).toEqual([['c0', 'skipped']]);
+    expect(store.getState().todayRecords.map((r) => r.cardId)).toEqual(['c0']);
+    expect((await repos.cards.get('c2'))?.reviewKeptOn).toBe('2026-12-06');
+    expect(await repos.meta.reviewDoneOn()).toBe('2026-12-06');
+    expect(await repos.meta.reviewMoves()).toBeNull();
+    expect(review(store)).toBeNull();
+    expect(await store.getState().completeReview()).toBeNull();
+  });
+
+  it('moves from an earlier review are forgotten', async () => {
+    const repos = await box([card('nextWeek')], '2026-12-12');
+    await repos.meta.setReviewMoves({ reviewDate: d('2026-12-06'), cardIds: ['c0'] });
+    const store = await open(repos, '2026-12-13T09:00:00');
+    const summary = await store.getState().completeReview();
+    expect(summary?.skipped.map((c) => c.id)).toEqual(['c0']);
+    expect(summary?.moved).toBe(0);
+  });
+});
