@@ -139,3 +139,72 @@ describe('zones in the store (part 8.2, D-163)', () => {
     expect(await store.getState().deleteZone('nope')).toBeNull();
   });
 });
+
+describe('creating a zone’s cards (part 8.3, D-164)', () => {
+  async function zoneWithTasks() {
+    const t = await setup();
+    const { store } = t;
+    const { id } = store.getState().createZone('Kitchen').zone;
+    await store.getState().updateZone(id, (z) => ({
+      ...z,
+      color: '#ffd6e0',
+      tasks: [
+        { id: 'a', title: 'Wipe counters', frequency: 'daily', cardId: null },
+        { id: 'b', title: 'Mop', frequency: 'weekly', cardId: null },
+        { id: 'c', title: 'Clean fridge', frequency: 'monthly', cardId: null },
+        { id: 'd', title: '', frequency: 'weekly', cardId: null },
+      ],
+    }));
+    return { ...t, zoneId: id };
+  }
+
+  it('drafts cards for the tasks without one, saving nothing', async () => {
+    const { store, repos, zoneId } = await zoneWithTasks();
+    const drafts = store.getState().draftZoneCards(zoneId);
+    expect(drafts.map((d) => [d.taskId, d.card.title, d.card.categoryId])).toEqual([
+      ['a', 'Wipe counters', 'daily'],
+      ['b', 'Mop', 'recurring'],
+      ['c', 'Clean fridge', 'recurring'],
+    ]);
+    expect(await repos.cards.list()).toEqual([]);
+    expect(store.getState().draftZoneCards('nope')).toEqual([]);
+  });
+
+  it('files the drafts as cards linked to their tasks; Undo takes them away again', async () => {
+    const { store, repos, zoneId } = await zoneWithTasks();
+    const drafts = store.getState().draftZoneCards(zoneId);
+    const filed = await store.getState().fileZoneCards(zoneId, drafts, {
+      later: { today: true, week: false, month: false },
+      moved: new Map(),
+    });
+    if (!filed) throw new Error('nothing filed');
+    const saved = await repos.cards.list();
+    expect(saved).toHaveLength(3);
+    expect(saved.every((c) => c.status === 'active' && c.zoneId === zoneId)).toBe(true);
+    expect(saved.every((c) => c.color === '#ffd6e0')).toBe(true);
+    const zone = await repos.zones.get(zoneId);
+    expect(zone?.tasks.map((t) => t.cardId)).toEqual([...filed.cardIds, null]);
+    expect(store.getState().cards.filter((c) => c.zoneId === zoneId)).toHaveLength(3);
+    // Nothing left to make a card for.
+    expect(store.getState().draftZoneCards(zoneId)).toEqual([]);
+
+    await store.getState().undoFileZoneCards(filed);
+    expect(await repos.cards.list()).toEqual([]);
+    expect((await repos.zones.get(zoneId))?.tasks.map((t) => t.cardId)).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect(store.getState().zones[0]?.tasks.every((t) => t.cardId === null)).toBe(true);
+    expect(store.getState().draftZoneCards(zoneId)).toHaveLength(3);
+  });
+
+  it('files nothing for a zone that is gone or with no drafts', async () => {
+    const { store, zoneId } = await zoneWithTasks();
+    const choices = { later: { today: false, week: false, month: false }, moved: new Map() };
+    expect(await store.getState().fileZoneCards(zoneId, [], choices)).toBeNull();
+    const drafts = store.getState().draftZoneCards(zoneId);
+    expect(await store.getState().fileZoneCards('nope', drafts, choices)).toBeNull();
+  });
+});
