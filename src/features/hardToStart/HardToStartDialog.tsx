@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useId, useRef } from 'react';
-import { hrefForCardAsProject, hrefForSteps } from '@app/router';
+import { hrefForCardAsProject, hrefForSettingsSection, hrefForSteps } from '@app/router';
 import type { Card } from '@domain/model';
 import { Button } from '@ui/Button/Button';
 import { transitionFor } from '@ui/motion/presets';
@@ -10,17 +10,25 @@ import styles from './HardToStart.module.css';
  * The "hard to start" question (WL 8.10; part 9.3, D-170), after a card's third skip since
  * it was last done or asked about: no, just skip; make it a project (its editor opens as a
  * project); or make it a series of tasks (type the steps). Escape or the backdrop is "no".
+ * Under the choices, "Asked after N skips · Change" opens its setting (part 9.4, D-171).
  */
-export function HardToStartDialog({ card, onClose }: { card: Card | null; onClose: () => void }) {
+interface Props {
+  card: Card | null;
+  /** The skips it asks after, from Settings (part 9.4, D-171). */
+  afterSkips: number;
+  onClose: () => void;
+}
+
+export function HardToStartDialog({ card, afterSkips, onClose }: Props) {
   return (
     <AnimatePresence>
-      {card && <Overlay key={card.id} card={card} onClose={onClose} />}
+      {card && <Overlay key={card.id} card={card} afterSkips={afterSkips} onClose={onClose} />}
     </AnimatePresence>
   );
 }
 
 /** One keyed child under AnimatePresence, like the project celebration (D-128). */
-function Overlay({ card, onClose }: { card: Card; onClose: () => void }) {
+function Overlay({ card, afterSkips, onClose }: Props & { card: Card }) {
   const reduced = useReducedMotion() ?? false;
   return (
     <>
@@ -40,14 +48,14 @@ function Overlay({ card, onClose }: { card: Card; onClose: () => void }) {
           exit={{ opacity: 0 }}
           transition={transitionFor('base', 'enter', reduced)}
         >
-          <Question card={card} onClose={onClose} />
+          <Question card={card} afterSkips={afterSkips} onClose={onClose} />
         </motion.div>
       </div>
     </>
   );
 }
 
-function Question({ card, onClose }: { card: Card; onClose: () => void }) {
+function Question({ card, afterSkips, onClose }: Props & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -101,6 +109,16 @@ function Question({ card, onClose }: { card: Card; onClose: () => void }) {
           No, just skip
         </Button>
       </div>
+      <p className={styles.setting}>
+        Asked after {afterSkips} {afterSkips === 1 ? 'skip' : 'skips'} ·{' '}
+        <a
+          href={hrefForSettingsSection('nudges')}
+          aria-label="Change when this is asked"
+          onClick={onClose}
+        >
+          Change
+        </a>
+      </p>
     </div>
   );
 }

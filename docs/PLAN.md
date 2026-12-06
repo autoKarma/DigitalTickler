@@ -325,6 +325,11 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **WL:** 8.10.
 - ✅ Done (D-170): asked at the third skip since last done or asked (Today, Catch-up, review summary); a series of tasks becomes one-time cards behind Next week; a project opens the editor as a project.
 
+### 9.4 Setting for the "hard to start" nudge
+- Added at the user's request after 9.3 (WISHLIST "Added later" 4). A Nudges section in Settings: ask or not, and after how many skips (2–10, 3 by default). The question shows "Asked after N skips · Change", which opens Settings at that section.
+- **WL:** 8.10; "Added later" 4.
+- ✅ Done (D-171).
+
 ---
 
 ## Phase 10 — Additional modes · `phase-10-modes`

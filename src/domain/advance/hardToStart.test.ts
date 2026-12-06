@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCompletion, type CompletionRecord } from '../model/completion';
 import type { CompletionOutcome } from '../model/completion';
-import {
-  askedHardToStart,
-  breakIntoSteps,
-  looksHardToStart,
-  projectDraft,
-  SKIPS_BEFORE_ASKING,
-} from './hardToStart';
+import { askedHardToStart, breakIntoSteps, looksHardToStart, projectDraft } from './hardToStart';
 import { active, d, SETTINGS, testCtx } from './testkit';
 
 /** A record made at `at` (an ISO time) for `card`. */
@@ -18,21 +12,31 @@ function record(cardId: string, outcome: CompletionOutcome, at: string): Complet
 const skips = (cardId: string, ...days: string[]) =>
   days.map((day) => record(cardId, 'skipped', `${day}T09:00:00Z`));
 
-describe('looksHardToStart (WL 8.10, D-170)', () => {
-  it('asks on the third skip of a one-time or recurring card', () => {
-    expect(SKIPS_BEFORE_ASKING).toBe(3);
+describe('looksHardToStart (WL 8.10, D-170, D-171)', () => {
+  it('asks after the number of skips set in Settings (D-171)', () => {
     const card = active({ categoryId: 'oneTime' });
-    expect(looksHardToStart(card, 'oneTime', skips(card.id, '2026-12-01', '2026-12-02'))).toBe(
+    const two = skips(card.id, '2026-12-01', '2026-12-02');
+    expect(looksHardToStart(card, 'oneTime', two, 2)).toBe(true);
+    const five = skips(card.id, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04');
+    expect(looksHardToStart(card, 'oneTime', five, 5)).toBe(false);
+    five.push(...skips(card.id, '2026-12-05'));
+    expect(looksHardToStart(card, 'oneTime', five, 5)).toBe(true);
+  });
+
+  it('asks on the third skip of a one-time or recurring card', () => {
+    const card = active({ categoryId: 'oneTime' });
+    expect(looksHardToStart(card, 'oneTime', skips(card.id, '2026-12-01', '2026-12-02'), 3)).toBe(
       false,
     );
     const three = skips(card.id, '2026-12-01', '2026-12-02', '2026-12-03');
-    expect(looksHardToStart(card, 'oneTime', three)).toBe(true);
+    expect(looksHardToStart(card, 'oneTime', three, 3)).toBe(true);
     const repeating = active({ categoryId: 'recurring' });
     expect(
       looksHardToStart(
         repeating,
         'recurring',
         skips(repeating.id, '2026-12-01', '2026-12-02', '2026-12-03'),
+        3,
       ),
     ).toBe(true);
   });
@@ -44,9 +48,9 @@ describe('looksHardToStart (WL 8.10, D-170)', () => {
       record(card.id, 'completed', '2026-11-22T09:00:00Z'),
       ...skips(card.id, '2026-11-23', '2026-11-24'),
     ];
-    expect(looksHardToStart(card, 'recurring', records)).toBe(false);
+    expect(looksHardToStart(card, 'recurring', records, 3)).toBe(false);
     records.push(...skips(card.id, '2026-11-25'));
-    expect(looksHardToStart(card, 'recurring', records)).toBe(true);
+    expect(looksHardToStart(card, 'recurring', records, 3)).toBe(true);
   });
 
   it('counts only the skips since it last asked, so it asks again after three more', () => {
@@ -54,11 +58,11 @@ describe('looksHardToStart (WL 8.10, D-170)', () => {
     const card = { ...active({ categoryId: 'oneTime' }), id: 'x' };
     const asked = askedHardToStart(card, testCtx('2026-12-03T10:00:00Z'));
     expect(asked.nudgedAt).toBe('2026-12-03T10:00:00.000Z');
-    expect(looksHardToStart(asked, 'oneTime', records)).toBe(false);
+    expect(looksHardToStart(asked, 'oneTime', records, 3)).toBe(false);
     records.push(...skips('x', '2026-12-04', '2026-12-05'));
-    expect(looksHardToStart(asked, 'oneTime', records)).toBe(false);
+    expect(looksHardToStart(asked, 'oneTime', records, 3)).toBe(false);
     records.push(...skips('x', '2026-12-06'));
-    expect(looksHardToStart(asked, 'oneTime', records)).toBe(true);
+    expect(looksHardToStart(asked, 'oneTime', records, 3)).toBe(true);
   });
 
   it('a skip recorded later for an earlier day (catch-up) still counts', () => {
@@ -72,27 +76,32 @@ describe('looksHardToStart (WL 8.10, D-170)', () => {
         testCtx('2026-12-07T08:00:00Z'),
       ),
     ];
-    expect(looksHardToStart(card, 'recurring', records)).toBe(true);
+    expect(looksHardToStart(card, 'recurring', records, 3)).toBe(true);
   });
 
   it('never asks about daily cards, ideas, projects, subtasks, or cards no longer active', () => {
     const three = (id: string) => skips(id, '2026-12-01', '2026-12-02', '2026-12-03');
     const daily = active({ categoryId: 'daily' });
-    expect(looksHardToStart(daily, 'daily', three(daily.id))).toBe(false);
+    expect(looksHardToStart(daily, 'daily', three(daily.id), 3)).toBe(false);
     const idea = active({ categoryId: 'idea' });
-    expect(looksHardToStart(idea, 'idea', three(idea.id))).toBe(false);
+    expect(looksHardToStart(idea, 'idea', three(idea.id), 3)).toBe(false);
     const subtask = active({ categoryId: 'oneTime', projectId: 'p' });
-    expect(looksHardToStart(subtask, 'oneTime', three(subtask.id))).toBe(false);
+    expect(looksHardToStart(subtask, 'oneTime', three(subtask.id), 3)).toBe(false);
     const done = { ...active({ categoryId: 'oneTime' }), status: 'done' as const };
-    expect(looksHardToStart(done, 'oneTime', three(done.id))).toBe(false);
+    expect(looksHardToStart(done, 'oneTime', three(done.id), 3)).toBe(false);
     const unknown = active({ categoryId: 'oneTime' });
-    expect(looksHardToStart(unknown, undefined, three(unknown.id))).toBe(false);
+    expect(looksHardToStart(unknown, undefined, three(unknown.id), 3)).toBe(false);
   });
 
   it('ignores other cards’ records', () => {
     const card = active({ categoryId: 'oneTime' });
     expect(
-      looksHardToStart(card, 'oneTime', skips('other', '2026-12-01', '2026-12-02', '2026-12-03')),
+      looksHardToStart(
+        card,
+        'oneTime',
+        skips('other', '2026-12-01', '2026-12-02', '2026-12-03'),
+        3,
+      ),
     ).toBe(false);
   });
 });

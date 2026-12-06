@@ -50,3 +50,17 @@
   display: grid;
   gap: var(--space-2);
 }
+
+/* "Asked after N skips · Change" (part 9.4, D-171). */
+.setting {
+  margin: var(--space-3) 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.setting a {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  color: inherit;
+}

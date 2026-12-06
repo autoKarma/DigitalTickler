@@ -24,12 +24,13 @@ describe('defaultSettings', () => {
         skipColor: null,
         display: 'ratio',
       },
+      hardToStart: { ask: true, afterSkips: 3 },
       firstRunDone: false,
     });
     expect(settingsProblems(defaultSettings())).toEqual([]);
   });
 
-  it('is at schema version 10', () => {
+  it('is at schema version 11', () => {
     expect(SCHEMA_VERSION).toBe(11);
   });
 
@@ -62,6 +63,16 @@ describe('settingsProblems', () => {
   it('needs at least one card per view, a whole number', () => {
     expect(codes({ cardsPerView: 0 })).toEqual(['invalidCardsPerView']);
     expect(codes({ cardsPerView: 2.5 })).toEqual(['invalidCardsPerView']);
+  });
+
+  it('needs the "hard to start" nudge to be on or off, after at least one skip (D-171)', () => {
+    expect(codes({ hardToStart: { ask: false, afterSkips: 10 } })).toEqual([]);
+    expect(codes({ hardToStart: { ask: true, afterSkips: 0 } })).toEqual(['invalidHardToStart']);
+    expect(codes({ hardToStart: { ask: true, afterSkips: 2.5 } })).toEqual(['invalidHardToStart']);
+    expect(codes({ hardToStart: { ask: 'yes', afterSkips: 3 } as never })).toEqual([
+      'invalidHardToStart',
+    ]);
+    expect(codes({ hardToStart: undefined as never })).toEqual(['invalidHardToStart']);
   });
 
   it('keeps the font scale between 0.75 and 2', () => {

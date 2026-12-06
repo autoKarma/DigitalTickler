@@ -12,10 +12,9 @@ import type { LocalDate } from '../model/localDate';
 import type { TabSettings } from '../tabs/engine';
 import { fileCard } from './actions';
 
-export const SKIPS_BEFORE_ASKING = 3;
-
 /**
- * The card's skips since it was last done or last asked about reach three. Only active
+ * The card's skips since it was last done or last asked about reach `afterSkips` (from
+ * Settings, 3 by default; part 9.4, D-171). Only active
  * one-time and recurring cards that aren't a project's subtasks are asked about. Records
  * are compared by when they were made, so a skip caught up later still counts.
  */
@@ -23,6 +22,7 @@ export function looksHardToStart(
   card: Card,
   kind: CardKind | undefined,
   records: readonly CompletionRecord[],
+  afterSkips: number,
 ): boolean {
   if (kind !== 'oneTime' && kind !== 'recurring') return false;
   if (card.status !== 'active' || card.projectId !== null) return false;
@@ -32,7 +32,7 @@ export function looksHardToStart(
     if (r.outcome === 'completed' && r.recordedAt > since) since = r.recordedAt;
   }
   const skips = own.filter((r) => r.outcome === 'skipped' && r.recordedAt > since).length;
-  return skips >= SKIPS_BEFORE_ASKING;
+  return skips >= afterSkips;
 }
 
 /** The question was asked about the card now: earlier skips no longer count. */

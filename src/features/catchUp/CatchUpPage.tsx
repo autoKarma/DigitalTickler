@@ -102,6 +102,7 @@ export default function CatchUpPage() {
   const showToast = useAppStore((s) => s.showToast);
   const askIfHardToStart = useAppStore((s) => s.askIfHardToStart);
   const [asking, setAsking] = useState<Card | null>(null);
+  const afterSkips = useAppStore((s) => s.settings.hardToStart.afterSkips);
   const closeAsking = useCallback(() => {
     setAsking(null);
   }, []);
@@ -449,7 +450,7 @@ export default function CatchUpPage() {
             Finish
           </Button>
         </div>
-        <HardToStartDialog card={asking} onClose={closeAsking} />
+        <HardToStartDialog card={asking} afterSkips={afterSkips} onClose={closeAsking} />
         <FolderMenu
           card={moving?.card ?? null}
           kind={moving?.kind ?? 'oneTime'}

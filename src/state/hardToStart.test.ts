@@ -62,6 +62,19 @@ describe('"hard to start" in the store (part 9.3, D-170)', () => {
     expect(await store.getState().askIfHardToStart('c0')).toBe(false);
   });
 
+  it('asks after the number of skips set in Settings, and never when it is off (D-171)', async () => {
+    const repos = await box(
+      [{ categoryId: 'oneTime', tabId: 'nextWeek' }],
+      ['2026-12-01', '2026-12-02'],
+    );
+    const store = await open(repos, '2026-12-06T10:00:00');
+    await store.getState().updateSettings({ hardToStart: { ask: false, afterSkips: 2 } });
+    expect(await store.getState().askIfHardToStart('c0')).toBe(false);
+    expect((await repos.cards.get('c0'))?.nudgedAt).toBeNull();
+    await store.getState().updateSettings({ hardToStart: { ask: true, afterSkips: 2 } });
+    expect(await store.getState().askIfHardToStart('c0')).toBe(true);
+  });
+
   it('never asks about a daily card', async () => {
     const repos = await box([{ categoryId: 'daily' }], ['2026-12-01', '2026-12-02', '2026-12-03']);
     const store = await open(repos, '2026-12-06T10:00:00');

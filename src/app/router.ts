@@ -29,6 +29,8 @@ const CARD_PATH = /^card\/(.+)$/i;
 const CARD_PROJECT_PATH = /^card\/([^/]+)\/project$/i;
 /** `#/card/<id>/steps`: breaking a card into a series of tasks (part 9.3, D-170). */
 const CARD_STEPS_PATH = /^card\/([^/]+)\/steps$/i;
+/** `#/settings/<section>`: Settings, scrolled to one section (part 9.4, D-171). */
+const SETTINGS_SECTION_PATH = /^settings\/([a-z-]+)$/i;
 const ROUTINE_PATH = /^routine\/(.+)$/i;
 const FOLDER_PATH = /^box\/(.+)$/i;
 const ZONE_PATH = /^zone\/([^/]+)$/i;
@@ -45,6 +47,7 @@ export function routeFromHash(hash: string): Route {
   const path = pathOf(hash);
   if (CARD_STEPS_PATH.test(path)) return 'steps';
   if (CARD_PATH.test(path)) return 'card';
+  if (SETTINGS_SECTION_PATH.test(path)) return 'settings';
   if (ROUTINE_PATH.test(path)) return 'routine';
   if (FOLDER_PATH.test(path)) return 'folder';
   if (ZONE_PATH.test(path)) return 'zone';
@@ -82,6 +85,16 @@ export function zoneIdFromHash(hash: string): string | null {
 export function zoneReviewIdFromHash(hash: string): string | null {
   const match = ZONE_REVIEW_PATH.exec(pathOf(hash));
   return match?.[1] === undefined ? null : decodeURIComponent(match[1]);
+}
+
+/** The Settings section named on `#/settings/<section>` (lower case), or null. */
+export function settingsSectionFromHash(hash: string): string | null {
+  const match = SETTINGS_SECTION_PATH.exec(pathOf(hash));
+  return match?.[1] === undefined ? null : match[1].toLowerCase();
+}
+
+export function hrefForSettingsSection(section: string): string {
+  return `#/settings/${section}`;
 }
 
 /** Whether `#/card/<id>/project` asks the editor to open the card as a project (D-170). */

@@ -5,7 +5,7 @@
 ## Current position
 - **Phase:** 9 — Weekly review and nudges
 - **Branch:** `phase-09-weekly-review` (from `main` after the Phase 8 PR #9 merged)
-- **State:** Phase 9 complete (9.1–9.3); the Phase 9 PR is open for review.
+- **State:** Phase 9 complete (9.1–9.4); the Phase 9 PR (#11) is open for review.
 
 ## Next up
 **Phase 10, Part 10.1 — Classic tickler mode**, once the Phase 9 PR is merged (new branch `phase-10-modes`). 10.2 has an open question (below).
@@ -88,6 +88,7 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 9.1 Review trigger and selection — 2026-12-06 (D-167)
 - [x] 9.2 Review screen — 2026-12-06 (D-169)
 - [x] 9.3 "Hard to start" nudge — 2026-12-06 (D-170)
+- [x] 9.4 Setting for the "hard to start" nudge — 2026-12-06 (D-171; added to the open Phase 9 PR)
 
 ### Phase 10 — Additional modes
 - [ ] 10.1 Classic tickler mode
@@ -102,6 +103,11 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-06 — Part 9.4 (added to the open Phase 9 PR #11)
+- The user asked, after 9.3, for the number of skips to be a setting, reachable from the question itself (WISHLIST "Added later" 4). They chose (D-171): a new **Nudges** section with an on/off switch and "Ask after N skips"; and a "Asked after N skips · Change" line under the question's buttons.
+- Built (D-171): `Settings.hardToStart` (`{ ask, afterSkips }`, added to the unreleased v11 migration); `looksHardToStart` takes the count; `NudgesSettingsSection`; route `#/settings/<section>` (`settingsSectionFromHash`, `hrefForSettingsSection`), which scrolls to the section and focuses its heading; `HardToStartDialog` gains `afterSkips`.
+- Tests: domain, schema, settings model, store, router, RTL (Settings, dialog), E2E (a third `hardToStart` journey; the settings section list). Screenshot `settings-nudges`; `hard-to-start` and `settings` changed.
 
 ### 2026-12-06 — Part 9.3 (last part of Phase 9)
 - The user chose (D-170): skips count the same from a tap or a review; ask at the third skip since the card was last done or last asked about; for review skips the question is on the summary; "series of tasks" means typing steps that each become a one-time card behind Next week (none in Tomorrow), and the original one-time card is marked done; "project" opens the card's editor as a project, changed only on Save.

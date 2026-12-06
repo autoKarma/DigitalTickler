@@ -85,6 +85,7 @@ export default function TodayPage() {
   const skipOnTable = useAppStore((s) => s.skipOnTable);
   const askIfHardToStart = useAppStore((s) => s.askIfHardToStart);
   const [asking, setAsking] = useState<Card | null>(null);
+  const afterSkips = useAppStore((s) => s.settings.hardToStart.afterSkips);
   const closeAsking = useCallback(() => {
     setAsking(null);
   }, []);
@@ -541,7 +542,7 @@ export default function TodayPage() {
             }
           }
         />
-        <HardToStartDialog card={asking} onClose={closeAsking} />
+        <HardToStartDialog card={asking} afterSkips={afterSkips} onClose={closeAsking} />
         <FinishedSheet
           open={sheet !== null}
           section={sheet ?? 'done'}

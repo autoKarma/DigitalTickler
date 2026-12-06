@@ -305,6 +305,16 @@ describe('migrations', () => {
     expect(await v11.cards.get(card.id)).toMatchObject({ title: 'Taxes', nudgedAt: null });
   });
 
+  it('v11 turns the "hard to start" nudge on, after 3 skips, and keeps a stored choice (D-171)', () => {
+    const up = upgradeFor('settings', 10, MIGRATIONS);
+    expect(up({ cardsPerView: 8 })).toMatchObject({
+      cardsPerView: 8,
+      hardToStart: { ask: true, afterSkips: 3 },
+    });
+    const kept = { ask: false, afterSkips: 5 };
+    expect(up({ hardToStart: kept })).toMatchObject({ hardToStart: kept });
+  });
+
   it('v10 keeps a small or large routine text size the user picked (D-148)', () => {
     const up = upgradeFor('settings', 9, MIGRATIONS);
     expect(up({ routineTextSize: 'large' })).toMatchObject({ routineTextSize: 'large' });

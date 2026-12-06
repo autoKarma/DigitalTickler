@@ -374,6 +374,7 @@ function Review({
 /** What the finished review did (the user's choice: a summary, D-169). */
 function Summary({ summary }: { summary: ReviewSummary }) {
   const [asking, setAsking] = useState<Card | null>(null);
+  const afterSkips = useAppStore((s) => s.settings.hardToStart.afterSkips);
   const closeAsking = useCallback(() => {
     setAsking(null);
   }, []);
@@ -433,7 +434,7 @@ function Summary({ summary }: { summary: ReviewSummary }) {
           </a>
         </p>
       </section>
-      <HardToStartDialog card={asking} onClose={closeAsking} />
+      <HardToStartDialog card={asking} afterSkips={afterSkips} onClose={closeAsking} />
     </Page>
   );
 }

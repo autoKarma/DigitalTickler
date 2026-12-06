@@ -1214,11 +1214,13 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
 
       async askIfHardToStart(id) {
         const card = get().cards.find((c) => c.id === id);
-        if (!card) return false;
+        const nudge = get().settings.hardToStart;
+        if (!card || !nudge.ask) return false;
         const kind = kindOf(card.categoryId, get().categories);
         if (kind !== 'oneTime' && kind !== 'recurring') return false;
         const r = await repositories();
-        if (!looksHardToStart(card, kind, await r.completions.forCard(id))) return false;
+        const records = await r.completions.forCard(id);
+        if (!looksHardToStart(card, kind, records, nudge.afterSkips)) return false;
         const asked = askedHardToStart(card, { clock });
         await r.cards.save(asked);
         set({ cards: upsert(get().cards, asked) });

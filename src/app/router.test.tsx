@@ -14,6 +14,8 @@ import {
   navigate,
   ROUTES,
   routeFromHash,
+  hrefForSettingsSection,
+  settingsSectionFromHash,
   hrefForZone,
   hrefForZoneReview,
   zoneReviewIdFromHash,
@@ -95,6 +97,13 @@ describe('routeFromHash', () => {
     expect(opensAsProject(hrefForCard('x'))).toBe(false);
     expect(routeFromHash(hrefForSteps('a b/c'))).toBe('steps');
     expect(cardIdFromHash(hrefForSteps('a b/c'))).toBe('a b/c');
+  });
+
+  it('routes #/settings/<section> to Settings, naming the section (part 9.4)', () => {
+    expect(routeFromHash(hrefForSettingsSection('nudges'))).toBe('settings');
+    expect(settingsSectionFromHash('#/settings/Nudges')).toBe('nudges');
+    expect(settingsSectionFromHash('#/settings')).toBeNull();
+    expect(settingsSectionFromHash('#/cards')).toBeNull();
   });
 
   it('builds links that route back to the same place', () => {

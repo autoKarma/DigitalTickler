@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { StoreProvider } from '@state/index';
 import { testStore } from '../../test/store';
 import SettingsPage from './SettingsPage';
@@ -67,7 +67,7 @@ describe('SettingsPage', () => {
     return { store, saved: () => repos.settings.get() };
   }
 
-  it('shows the sections in order on one page (D-146)', async () => {
+  it('shows the sections in order on one page (D-146, D-171)', async () => {
     await openPage();
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Today',
@@ -75,6 +75,7 @@ describe('SettingsPage', () => {
       'Card types',
       'Tab colors',
       'Calendar',
+      'Nudges',
       'Metrics',
       'Backup',
     ]);
@@ -101,6 +102,38 @@ describe('SettingsPage', () => {
         expect((await saved()).cardsPerView).toBe(4);
       });
       expect(fewer).toBeDisabled();
+    });
+  });
+
+  describe('Nudges (part 9.4, D-171)', () => {
+    afterEach(() => {
+      window.location.hash = '';
+    });
+
+    it('sets after how many skips "hard to start" is asked, and turns it off', async () => {
+      const { saved } = await openPage();
+      const section = screen.getByRole('region', { name: 'Nudges' });
+      const ask = within(section).getByRole('checkbox', {
+        name: /Ask when a card looks hard to start/,
+      });
+      expect(ask).toBeChecked();
+      const stepper = within(section).getByRole('group', { name: 'Ask after' });
+      expect(stepper).toHaveTextContent('3 skips');
+      await userEvent.click(within(stepper).getByRole('button', { name: /^More/ }));
+      await waitFor(async () => {
+        expect((await saved()).hardToStart).toEqual({ ask: true, afterSkips: 4 });
+      });
+      await userEvent.click(ask);
+      await waitFor(async () => {
+        expect((await saved()).hardToStart).toEqual({ ask: false, afterSkips: 4 });
+      });
+      expect(within(section).queryByRole('group', { name: 'Ask after' })).toBeNull();
+    });
+
+    it('#/settings/nudges brings the section into view', async () => {
+      window.location.hash = '#/settings/nudges';
+      await openPage();
+      expect(screen.getByRole('heading', { name: 'Nudges' })).toHaveFocus();
     });
   });
 

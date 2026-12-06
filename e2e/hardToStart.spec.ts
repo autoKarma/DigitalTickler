@@ -91,3 +91,34 @@ test('"Yes, make it a project" opens the card as a project', async ({ page }) =>
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Saved “Do taxes”')).toBeVisible();
 });
+
+test('the skips it asks after are set in Settings, and "Change" goes straight there (D-171)', async ({
+  page,
+}, testInfo) => {
+  await page.clock.setFixedTime(new Date('2026-12-03T10:00:00'));
+  await page.goto('/');
+  await finishFirstRun(page);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  const nudges = page.getByRole('region', { name: 'Nudges' });
+  await nudges.getByRole('button', { name: 'Fewer: Ask after' }).click();
+  await expect(nudges.getByRole('group', { name: 'Ask after' })).toContainText('2 skips');
+
+  await page.getByRole('link', { name: 'New card' }).click();
+  await page.getByRole('radio', { name: 'One-time' }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Do taxes');
+  await page.getByLabel('Date').fill('2026-12-03');
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.getByText('Filed “Do taxes”')).toBeVisible();
+  await page.getByRole('link', { name: 'Today' }).click();
+  await skipTo(page, 'Friday');
+  await expect(question(page)).toHaveCount(0);
+  await openOn(page, '2026-12-04T10:00:00');
+  await skipTo(page, 'Saturday');
+  await expect(question(page)).toContainText('Asked after 2 skips');
+
+  await question(page).getByRole('link', { name: 'Change when this is asked' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nudges' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Nudges' })).toBeInViewport();
+  await captureScreen(page, testInfo, 'settings-nudges', false);
+});

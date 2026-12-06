@@ -802,3 +802,12 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - `projectDraft`: a repeating card turned into a project drops its repeat.
 - Routes `#/card/<id>/steps` (`StepsPage`) and `#/card/<id>/project` (the editor). `HardToStartDialog` is shared by Today, Catch-up and the review summary; Escape or the backdrop means "No, just skip".
 
+**D-171 · 2026-12-06 · 9.4 · user + Claude** — **A setting for the "hard to start" nudge** (WL 8.10; WISHLIST "Added later" 4). *The user asked* for the number of skips to be configurable, and reachable quickly from the question. *The user's choices (the recommended option each time):*
+- **A new Nudges section** in Settings (after Calendar): "Ask when a card looks hard to start" (on by default) and, while it's on, "Ask after N skips" with − and + (2 to 10, 3 by default), with the hint "Skips since the card was last done or last asked about."
+- **"Asked after N skips · Change"** under the question's buttons. Change closes the question (the skip has already happened) and opens Settings at the Nudges section.
+- **Added to the open Phase 9 PR (#11)** as part 9.4, rather than after it merges.
+
+*Built (Claude):*
+- `Settings.hardToStart: { ask, afterSkips }`. It's added by the v11 migration, which isn't on `main` yet, so there's no v12. Turned off, no card is asked about and `nudgedAt` isn't touched, so skips made while it was off count when it's turned back on. The number is kept while the nudge is off. A stored value only needs to be a whole number ≥ 1 (the 2–10 range is the stepper's).
+- Route `#/settings/<section>`: Settings scrolls the section's heading into view and focuses it. Only `nudges` is linked for now.
+
