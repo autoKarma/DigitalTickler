@@ -11,13 +11,18 @@ export interface CardSlotGridProps {
    * one screen. Without it, the columns follow the width.
    */
   fit?: Fit | undefined;
+  /**
+   * For long lists whose cards stay in their slots (no cards sliding between slots): cards
+   * off screen are not laid out or painted until scrolled to (D-180).
+   */
+  skipOffscreen?: boolean;
 }
 
 /**
  * Lays cards out "on the table" in a grid of 3×5 slots (WL 8.1–8.2).
  * 2 columns on phones, 3 on tablets, 4 on wide screens.
  */
-export function CardSlotGrid({ label, children, fit }: CardSlotGridProps) {
+export function CardSlotGrid({ label, children, fit, skipOffscreen = false }: CardSlotGridProps) {
   const style =
     fit &&
     ({
@@ -27,10 +32,13 @@ export function CardSlotGrid({ label, children, fit }: CardSlotGridProps) {
   return (
     <div className={styles.outer}>
       <ul
-        className={fit ? [styles.grid, styles.fitted].join(' ') : styles.grid}
+        className={[styles.grid, fit && styles.fitted, skipOffscreen && styles.skipOffscreen]
+          .filter(Boolean)
+          .join(' ')}
         aria-label={label}
         style={style}
         data-columns={fit?.columns}
+        data-skip-offscreen={skipOffscreen || undefined}
       >
         {children}
       </ul>

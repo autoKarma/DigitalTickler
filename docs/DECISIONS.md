@@ -918,3 +918,17 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - With reduced motion: no lift, no slide; the card is filed at once, as before.
 - Timing: `settle()` (0.22 s, standard easing) replaces `dropSpring`; MotionCard's filed state also takes 0.22 s (was 0.4 s). Condense (cards closing up) and miniaturize (layout moves) already used 0.22 s.
 - Smoothness check: an E2E test at 4× CPU slowdown records frame times while lifting, filing and completing, and expects a median under 34 ms and a 95th percentile under 100 ms (tolerant, to catch an animation that stalls, not to measure exact frame rates).
+
+**D-180 · 2026-12-07 · 11.2 · Claude** — **Performance.** Nothing the user sees changes, so Claude decided (the user approved the approach).
+- **Measured first.** On a cold first visit, Lighthouse (mobile, slow 4G, 4× CPU) scored 98–99 as a median of 3 runs (first paint 0.95 s, largest paint 2.2 s, interactive 2.3 s). With 1,000 cards and a year of history (`e2e/bigBox.ts`), on a desktop CPU: open to Today 0.3 s, a folder of about 95 cards 0.5 s, the Cards list 0.4 s, search under 0.1 s, filing 0.5 s. At 4× CPU slowdown, the folder took 2.5 s and was the one slow screen.
+- **Changes kept:**
+  - The service worker is registered by an inline script (`injectRegister: 'inline'`) instead of a separate `registerSW.js` in the page head, which held up the first paint: first paint 0.95 s → 0.75 s.
+  - A folder's cards skip layout and painting while off screen: `CardSlotGrid skipOffscreen` puts `content-visibility: auto` on each slot (the rows have a fixed height; `overflow-clip-margin` keeps the shadows). Only where cards stay in their slots: not on Today, where cards slide when the table condenses.
+  - Project checklist lines are measured for their slide only when they move (`layoutDependency`), not on every render: with many project cards, measuring them all forced a full layout.
+  - Together: a folder of 95 cards at 4× CPU slowdown 2.5 s → about 1.1 s.
+- **Tried and dropped:** libraries split into their own files (React, Framer Motion, dnd-kit, Dexie): 18 more requests made the cold first visit slower (largest paint 2.2 s → 2.7 s). `content-visibility` on the Cards list's rows: 0.4 s → 2.4 s (Chrome's tracking of 1,000 rows costs more than it saves).
+- **Budgets, checked automatically:**
+  - Lighthouse: `npm run lighthouse` (`scripts/lighthouse.mjs`) serves `dist/`, runs Lighthouse 3 times with Playwright's Chromium and fails if the median score is under 90, interactive over 3.5 s or blocking over 300 ms. A new CI job runs it and uploads the reports. Lighthouse (pinned 13.7.0) is fetched with npx, not added to `package.json`: it is about 100 MB that every install would download.
+  - First load: `npm run budget` (`scripts/bundle-budget.mjs`) adds up the entry script, the scripts it preloads and the entry style sheet, gzipped: at most 210 KB JS (now 191) and 10 KB CSS (now 7). Part of `npm run check` and the CI check job. Raise a budget only on purpose, with a DECISIONS entry.
+  - 1,000 cards: `e2e/performance.spec.ts` times opening Today, the card box, a folder, the Cards list, search and filing, with loose budgets (1–1.5 s on a desktop CPU) and the timings in the report. `PERF_CPU=4` slows the CPU down and scales the budgets, to look at a slow phone by hand.
+- **Testing note:** Playwright's fixed clock (`page.clock.setFixedTime`) also holds back the page's animations and timers, which made every screen look several seconds slow. Timing tests use the real date.

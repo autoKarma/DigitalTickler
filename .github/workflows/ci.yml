@@ -31,6 +31,8 @@ jobs:
       - name: Unit and integration tests with coverage thresholds
         run: npm run test:coverage
       - run: npm run build
+      - name: First-load size budget (D-180)
+        run: npm run budget
       - name: Upload coverage report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -78,9 +80,34 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  lighthouse:
+    name: Lighthouse (mobile performance)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium for Lighthouse
+        run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Lighthouse, median of 3 runs, against the D-180 budget
+        run: npm run lighthouse
+      - name: Upload Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse
+          path: lighthouse/
+          retention-days: 14
+          if-no-files-found: ignore
+
   pr-comment:
     name: Link test artifacts on the PR
-    needs: [check, e2e]
+    needs: [check, e2e, lighthouse]
     # Same-repo PRs only: a fork's token cannot write comments.
     if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
@@ -91,6 +118,7 @@ jobs:
         env:
           CHECK_RESULT: ${{ needs.check.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
+          LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
           REPORT_URL: ${{ needs.e2e.outputs.report-url }}
           SCREENSHOTS_URL: ${{ needs.e2e.outputs.screenshots-url }}
         with:
@@ -99,7 +127,7 @@ jobs:
             const icon = (r) => (r === 'success' ? '✅' : r === 'skipped' ? '⏭️' : '❌');
             const link = (label, url) => (url ? `[${label}](${url})` : `${label} (not uploaded)`);
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const { CHECK_RESULT, E2E_RESULT, REPORT_URL, SCREENSHOTS_URL } = process.env;
+            const { CHECK_RESULT, E2E_RESULT, LIGHTHOUSE_RESULT, REPORT_URL, SCREENSHOTS_URL } = process.env;
             const body = [
               marker,
               `### CI results for ${context.payload.pull_request.head.sha.slice(0, 7)}`,
@@ -108,6 +136,7 @@ jobs:
               `|---|---|`,
               `| Lint, typecheck, unit tests, coverage, build | ${icon(CHECK_RESULT)} ${CHECK_RESULT} |`,
               `| E2E (phone + desktop) | ${icon(E2E_RESULT)} ${E2E_RESULT} |`,
+              `| Lighthouse (mobile performance) | ${icon(LIGHTHOUSE_RESULT)} ${LIGHTHOUSE_RESULT} |`,
               '',
               `**Artifacts:** ${link('Screenshots', SCREENSHOTS_URL)} · ${link('Playwright report', REPORT_URL)} · [Coverage and all artifacts](${runUrl})`,
               '',

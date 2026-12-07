@@ -44,10 +44,11 @@ export function ProjectLines({
       aria-label="Subtasks"
       data-overflowing={overflowing || undefined}
     >
-      {lines.map((row) => (
+      {lines.map((row, index) => (
         <Line
           key={row.line.id}
           row={row}
+          place={index}
           onTick={onTick}
           onOpen={onOpen}
           onSchedule={onSchedule}
@@ -64,8 +65,11 @@ function Line({
   onOpen,
   onSchedule,
   disabled,
+  place,
 }: Pick<ProjectLinesProps, 'onTick' | 'onOpen' | 'onSchedule'> & {
   row: ProjectLine;
+  /** Where the line is in the list: it slides only when this changes (D-180). */
+  place: number;
   disabled: boolean;
 }) {
   const text = row.line.text.trim();
@@ -78,6 +82,9 @@ function Line({
     <motion.li
       ref={setNodeRef}
       layout="position"
+      // Measured only when the line moves, not on every render: with many project cards
+      // (a folder), measuring them all held up opening it (11.2, D-180).
+      layoutDependency={place}
       transition={transitionFor('base')}
       className={styles.projectLine}
       data-done={row.line.checked || undefined}

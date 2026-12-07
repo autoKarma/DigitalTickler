@@ -358,6 +358,7 @@ Split in two (D-173): the mode organizes how often things are done, not dates.
 
 ### 11.2 Performance
 - Budget: Lighthouse performance ≥ 90 on mobile; time-to-interactive targets; 1,000-card data set stays smooth. Lighthouse CI job.
+- Targets set in 11.2 (D-180): Lighthouse (mobile, median of 3) score ≥ 90, interactive ≤ 3.5 s, blocking ≤ 300 ms; first load ≤ 210 KB JS and 10 KB CSS gzipped; with 1,000 cards, Today, the card box, a folder, the Cards list, search and filing each appear within 1–1.5 s on a desktop CPU (E2E).
 
 ### 11.3 Accessibility
 - axe checks in E2E, keyboard and screen-reader alternatives for every drag, pastel contrast fixes, focus management.

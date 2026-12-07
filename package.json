@@ -19,7 +19,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -b --noEmit",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run budget",
+    "budget": "node scripts/bundle-budget.mjs",
+    "lighthouse": "node scripts/lighthouse.mjs",
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {

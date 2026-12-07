@@ -17,7 +17,9 @@ export default defineConfig({
     VitePWA({
       // Updates install silently and load on the next launch (D-027).
       registerType: 'autoUpdate',
-      injectRegister: 'script',
+      // Inline, so registering the service worker doesn't hold up the first paint with a
+      // separate script request (11.2, D-180).
+      injectRegister: 'inline',
       includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
       manifest: buildManifest(),
       workbox: {

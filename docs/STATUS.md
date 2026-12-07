@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 11 — Polish and hardening
 - **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179).
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180).
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.2 (Performance), on `phase-11-polish`. The weekly review quick fix is still open (see below). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 — Polish and hardening**, part 11.3 (Accessibility), on `phase-11-polish`. The weekly review quick fix is still open (see below). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -110,12 +110,19 @@ None.
 
 ### Phase 11 — Polish and hardening
 - [x] 11.1 Animation pass — 2026-12-07 (D-179)
-- [ ] 11.2 Performance
+- [x] 11.2 Performance — 2026-12-07 (D-180)
 - [ ] 11.3 Accessibility
 - [ ] 11.4 Starter templates
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-07 — Part 11.2
+- Measured first (D-180): the app was already within the Lighthouse budget (98–99 on mobile); with 1,000 cards every screen opened within about 0.5 s on a desktop CPU, except a folder full of cards on a slow phone.
+- Changed: inline service-worker registration (`vite.config.ts`); `CardSlotGrid skipOffscreen` for folders; `layoutDependency` on project lines. Tried and dropped: splitting libraries into their own files, and skipping off-screen rows in the Cards list (both slower).
+- Budgets: `npm run budget` (in `npm run check` and CI), `npm run lighthouse` (new CI job, reports uploaded), `e2e/performance.spec.ts` with a 1,000-card box (`e2e/bigBox.ts`).
+- Tests: `CardSlotGrid.test.tsx` (skip off-screen only when asked); the performance E2E test.
+- Note for later parts: Playwright's fixed clock slows the page's animations, so don't use it for timing tests.
 
 ### 2026-12-07 — Part 11.1
 - The user chose (D-179): no flip; quick and light (about 0.2 s, no bounce); a card dropped on a folder shrinks and slips behind its tab.
