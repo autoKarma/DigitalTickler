@@ -248,4 +248,18 @@ describe('tallBox: the card box blown up to tap a folder (part 6.4)', () => {
     expect(rimY(box.depth, box)).toBeGreaterThan(0);
     expect(box.height).toBeGreaterThan(box.frontRim);
   });
+
+  it('shows each card as a thin line, so seven cards take less room than a divider (D-178)', () => {
+    const sections = [section('a', 7), section('b', 0), section('c', 0)];
+    const box = tallBox(sections.length, 343, { cardCount: 7 });
+    expect(box.cardThickness).toBe(BOX.cardThickness / 4);
+    const dividers = layoutCardBox(sections, 3, box)
+      .shapes.filter((s): s is DividerShape => s.kind === 'divider')
+      .reverse();
+    const [a, b, c] = dividers.map((d) => d.z);
+    const withCards = (b ?? 0) - (a ?? 0);
+    const empty = (c ?? 0) - (b ?? 0);
+    expect(withCards - empty).toBeCloseTo(7 * box.cardThickness, 5);
+    expect(withCards - empty).toBeLessThan(box.dividerThickness);
+  });
 });
