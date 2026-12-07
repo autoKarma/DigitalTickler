@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 10 — Additional modes
 - **Branch:** `phase-10-modes` (from `main` after the Phase 9 PR #11 merged)
-- **State:** 10.1 and 10.2a done.
+- **State:** 10.1, 10.2a and 10.2b done.
 
 ## Next up
-**Phase 10, Part 10.2b — Daily / Weekly / Monthly screens** on `phase-10-modes`. Open questions below.
+**Phase 10, Part 10.2c — Daily / Weekly / Monthly folders** on `phase-10-modes`: the done shade and check, "Do it today", metrics by weeks or months (all agreed in D-174).
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -17,17 +17,13 @@
 ## Quick fixes to make later
 Small changes the user asked for, not tied to a part. Pick them up when the user says so, or in a part that touches the same screen. Tick and date each one when it's done.
 - [ ] **Routines across the bottom (2026-12-06):** when dragging a daily card to a routine, the routines along the bottom of the screen should fit three across on small screens. Only two fit now.
-- [ ] **No Recurring button in the editor's bottom tray for recurring cards (2026-12-06):** it repeats what the card already is, and it covers the recurrence picker.
+- [x] **No Recurring button in the editor's bottom tray for recurring cards (2026-12-06):** done 2026-12-07 in 10.2b (D-174). it repeats what the card already is, and it covers the recurrence picker.
 - [ ] **Less of each card showing in the card box (2026-12-06):** show less of the top of each card behind a tab. With six or seven cards behind one tab, that tab takes up a large share of the box.
 - [ ] **Cards/Zones fits the phone's width (2026-12-07):** the Cards/Zones screen is wider than the phone, so it scrolls sideways. Everything should fit within the screen's width.
 - [ ] **Select a card's whole text and checklist (2026-12-07):** selecting text in a card's notes or checklist stops at one line. It should be possible to select the whole list at once, for example to copy it.
 
 ## Open questions for the user
-For 10.2b (D-173):
-- **How dark** a card done this week or month shows behind its tab: show the user a sample or two.
-- **Dragging a pulled card off Today back onto Weekly or Monthly:** Claude made it no skip. Confirm.
-- **Metrics for a Weekly or Monthly card with no schedule:** there are no expected days, so what should the grid and the ratio count? Weeks or months done, perhaps.
-- **Pulling from a folder by tap:** the folder's tap menu needs a "Today" choice. Check its wording.
+None for 10.2c: the shade, the wording, drag back and metrics were settled in D-174.
 
 
 ## Part checklist
@@ -104,7 +100,8 @@ For 10.2b (D-173):
 ### Phase 10 — Additional modes
 - [x] 10.1 Classic tickler mode — 2026-12-06 (D-172)
 - [x] 10.2a Daily / Weekly / Monthly: the rules — 2026-12-07 (split from 10.2, D-173)
-- [ ] 10.2b Daily / Weekly / Monthly: the screens
+- [x] 10.2b Daily / Weekly / Monthly: colors, the editor and first run — 2026-12-07 (D-174)
+- [ ] 10.2c Daily / Weekly / Monthly: the folders (split from 10.2b)
 - [ ] 10.3 Switching modes
 
 ### Phase 11 — Polish and hardening
@@ -115,6 +112,12 @@ For 10.2b (D-173):
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-07 — Part 10.2b (split: 10.2c is the folders)
+- The user chose (D-174): Daily yellow, Weekly blue, Monthly white, ideas lavender, in this mode only, with matching tabs; the type row Daily · Weekly · Monthly · One-time, then the rest; an optional day for Weekly/Monthly cards; no Repeats button (quick fix ticked). They also settled 10.2c: a medium shade plus "✓ done this week / month", no skip when a pulled card is dragged back, metrics by weeks or months, and "Do it today".
+- Built: `@domain/cards/typeOptions.ts` (`typeOptions`, `typeKeyOf`, `frequencyChange`, `typeName`); `weeklySchedule` / `monthlySchedule`; `FrequencySchedule`; the editor's type row, chips (with `kind`) and `onFileIn(tabId, changes?)`; `QuickDates` without the calendar for undated cards; theme `typeSwatch`, tab colors `daily`/`weekly`/`monthly`; the corner label uses `typeName` on every screen; first run offers the mode.
+- Tests: domain (`typeOptions.test.ts`, `editing.test.ts`, theme), RTL (the editor in this mode: type row, chips, Monthly chip, weekly and monthly days, switching Monthly → Weekly; first run), E2E `e2e/broad.spec.ts` (screenshots `first-run-broad`, `editor-broad-monthly`, `card-box-broad`, `folder-broad-weekly`); `quickDates.spec.ts` now checks there's no Repeats button. 1774+ unit tests and all E2E pass.
+- For 10.2c: `doneThisPeriod` with `[...periodRecords, ...todayRecords]` gives the shade; `bucketOrder` already sorts done cards to the bottom. The folder menu needs a "Do it today" choice that calls `moveInBox` with `{ tabId: 'daily' }` (it already pulls in this mode). Metrics: the grid for a card with no schedule should count weeks or months.
 
 ### 2026-12-07 — Part 10.2a (split from 10.2)
 - The user reshaped the mode (D-173): it sorts by how often, not by date. Nothing comes to Today on its own except daily cards and cards with an optional schedule on their day; pulled cards go back behind their tab when done or when the day ends (no skip); done cards show darker and sit at the bottom of their tab until the week or month ends; chips Today · Daily · Weekly · Monthly; the review shows Weekly, and Monthly at month's end, with no skips.

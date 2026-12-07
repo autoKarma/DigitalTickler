@@ -853,3 +853,19 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Break into steps** puts the steps behind Weekly (Claude's choice; the user wasn't asked).
 - **Store:** `periodRecords`, the records from `periodRecordsFrom` to yesterday. Loaded with the day, kept up to date by every change, and reloaded when the week start changes. `folderCards` takes records and sorts done cards to the bottom; the folder screen passes them.
 - **Settings:** the Weekly tab color row shows only in this mode. The darker shade, the editor, pulling from a folder by tap, and first run come in 10.2b.
+
+**D-174 · 2026-12-07 · 10.2b · user + Claude** — **Daily / Weekly / Monthly: colors, the editor and first run.** *The user's choices:*
+- **Card colors, in this mode only:** Daily **yellow**, Weekly **blue**, Monthly **white**; ideas a soft **lavender** here (so they don't clash with Daily yellow). **The tabs match the cards.** The other modes keep their colors. This replaces D-173's warm-white Weekly tab.
+- **The type row:** Daily · Weekly · Monthly · One-time, then Idea, Project and custom types. Weekly and Monthly *are* the card's type, not a separate frequency choice.
+- **An optional day:** a Weekly card can be given days of the week ("Mondays"), a Monthly card a date ("the 3rd") or a day ("the first Friday"). With a day, it comes to Today by itself on that day. With none, it waits until the user pulls it.
+- **The Repeats button is removed** from the editor's bottom tray in every mode (the quick fix of 2026-12-06): the schedule is already in view.
+- **Chips:** Today · Daily · Weekly · Monthly. Today files for today only; the others file behind that tab and set the type.
+- **For 10.2c (agreed now):** done cards a **medium** shade darker, plus "✓ done this week / month"; dragging a pulled card back onto Weekly or Monthly gives **no skip** (confirms D-173); metrics count **weeks or months done**; the folder's choice to pull a card is worded **"Do it today"**.
+
+*Claude's choices:*
+- `@domain/cards/typeOptions.ts`: `typeOptions(categories, mode)` splits Recurring into `recurring:weekly` / `recurring:monthly` in this mode. `typeKeyOf` gives the picked one. `frequencyChange` sets the tab, clears the date, and keeps a schedule only if it suits the tab (a weekly rule for Weekly, a monthly one for Monthly). Picking another type takes the card out of a Weekly/Monthly tab. `typeName` gives the corner label ("Weekly" / "Monthly"), and is used on Today, the folders, Cards, Catch up and the editor.
+- `weeklySchedule(days, today)` and `monthlySchedule(pattern, today)` in `@domain/recurrence/editing.ts`; `FrequencySchedule` in the editor in place of the full recurrence picker for Weekly/Monthly cards in this mode.
+- Theme: tab color ids `daily`, `weekly`, `monthly` (`#f5e39a`, `#bfd7f1`, `#faf6ec`); `Theme.mode` and `Theme.frequencies`; `typeSwatch` and `cardSwatch` take the card's tab. Tab colors in Settings list Daily, Weekly, Monthly, Someday and Archive in this mode.
+- The Weekly and Monthly **card** colors can't be changed in Settings yet (only their tabs can). A custom color the user gave a type still applies in every mode.
+- A one-time card in this mode keeps the "Pick a day…" calendar button, since it can still have a date.
+- First run offers the mode, with sample tabs in its own colors.
