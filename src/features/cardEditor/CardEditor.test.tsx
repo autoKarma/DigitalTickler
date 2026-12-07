@@ -506,3 +506,35 @@ describe('CardEditor: repeat schedule (part 3.3)', () => {
     expect(screen.queryByLabelText('Every')).not.toBeInTheDocument();
   });
 });
+
+describe('Select text (quick fix, D-178)', () => {
+  it('shows the card’s whole text as one block, to select at once', async () => {
+    render(
+      <Harness
+        initial={{
+          title: 'Pack',
+          details: [
+            { id: 'a', type: 'text', text: 'Before the trip:' },
+            { id: 'b', type: 'checklist', text: 'Passports', checked: true, subtaskCardId: null },
+            { id: 'c', type: 'checklist', text: 'Chargers', checked: false, subtaskCardId: null },
+          ],
+        }}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Select text' }));
+    const sheet = screen.getByRole('dialog', { name: 'Select text' });
+    const block = within(sheet).getByRole('document', { name: 'Card text' });
+    expect(block.textContent).toBe('Pack\n\nBefore the trip:\n☑ Passports\n☐ Chargers');
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Select all' }));
+    expect(window.getSelection()?.toString()).toBe(block.textContent);
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog', { name: 'Select text' })).not.toBeInTheDocument();
+  });
+
+  it('offers no Select text on an empty card', () => {
+    render(<Harness />);
+    expect(screen.queryByRole('button', { name: 'Select text' })).not.toBeInTheDocument();
+  });
+});

@@ -1,5 +1,7 @@
 .page {
   display: grid;
+  /* One column no wider than the screen: long content wraps or scrolls inside (D-178). */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-4);
   max-width: 72rem;

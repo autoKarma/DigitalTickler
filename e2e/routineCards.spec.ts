@@ -129,3 +129,40 @@ test('bigger routine text in Settings makes the card taller', async ({ page }, t
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await captureScreen(page, testInfo, 'today-routine-large');
 });
+
+test('routine titles start at the left; three routines fit across the editor (D-178)', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'phone layout');
+  await page.setViewportSize({ width: 360, height: 760 });
+  await buildRoutine(page, 'Kitchen reset after dinner and dishes', ['Wipe counters']);
+  await buildRoutine(page, 'Morning routine', ['Stretch']);
+  await buildRoutine(page, 'Evening wind-down', ['Floss']);
+
+  // The editor's rail: three routines side by side on a narrow phone.
+  await page.getByRole('link', { name: 'New card' }).click();
+  await page.getByRole('radio', { name: 'Daily' }).click();
+  const rail = page.getByRole('group', { name: 'Routines' });
+  const tops = await Promise.all(
+    ['Kitchen reset', 'Morning routine', 'Evening wind-down'].map(async (name) => {
+      const box = await rail
+        .getByRole('button', { name: new RegExp(`^Add to ${name}`) })
+        .boundingBox();
+      return Math.round(box?.y ?? -1);
+    }),
+  );
+  expect(new Set(tops).size).toBe(1);
+  await rail.scrollIntoViewIfNeeded();
+  await captureScreen(page, testInfo, 'card-editor-routines-three-across', false);
+
+  // On Today, a long title shows its start, from the left of the title band.
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Today' }).click();
+  const title = page.getByRole('heading', { name: 'Kitchen reset after dinner and dishes' });
+  await expect(title).toBeVisible();
+  const [band, text] = await title.evaluate((h) => {
+    const span = h.firstElementChild?.getBoundingClientRect();
+    return [h.getBoundingClientRect().left, span?.left ?? -1];
+  });
+  expect(Math.abs(text - band)).toBeLessThan(1);
+  await captureScreen(page, testInfo, 'today-routine-titles');
+});

@@ -166,3 +166,53 @@ test('nothing scrolls sideways in the card editor', async ({ page }) => {
   );
   expect(overflow).toBe(0);
 });
+
+test('the card stays picked up while the keyboard closes and the screen grows (D-178)', async ({
+  page,
+}) => {
+  await openEditor(page);
+  const size = page.viewportSize() ?? { width: 390, height: 664 };
+  // A phone keyboard takes about half the screen.
+  await page.setViewportSize({ width: size.width, height: Math.round(size.height / 2) });
+  await page.getByRole('textbox', { name: 'Title' }).fill('Return library books');
+  await expect(page.getByRole('textbox', { name: 'Title' })).toBeFocused();
+
+  // Hold the card by its top corner (the handle is under the File bar in a short window).
+  const held = page.getByRole('main').getByRole('article');
+  await held.evaluate((el) => {
+    el.scrollIntoView({ block: 'start' });
+  });
+  await expect(async () => {
+    const a = await held.boundingBox();
+    await page.waitForTimeout(50);
+    const b = await held.boundingBox();
+    expect([a?.x, a?.y]).toEqual([b?.x, b?.y]);
+  }).toPass();
+  const box = await held.boundingBox();
+  if (!box) throw new Error('no card');
+  const from = { x: box.x + 12, y: box.y + 12 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 12, from.y + 8, { steps: 4 });
+  const menu = page.getByRole('dialog');
+  await expect(menu).toBeVisible();
+
+  // The keyboard closes: the window grows. The card is still being carried.
+  await page.setViewportSize(size);
+  await page.waitForTimeout(300);
+  await expect(menu).toBeVisible();
+
+  const target = menu.getByRole('button', { name: 'File in Next week' });
+  await expect(async () => {
+    const a = await target.boundingBox();
+    await page.waitForTimeout(50);
+    const b = await target.boundingBox();
+    expect([a?.x, a?.y]).toEqual([b?.x, b?.y]);
+  }).toPass();
+  const to = await target.boundingBox();
+  if (!to) throw new Error('no folder');
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+  await expect(target).toHaveAttribute('data-over', 'true');
+  await page.mouse.up();
+  await expect(page.getByText('Filed “Return library books”')).toBeVisible();
+});

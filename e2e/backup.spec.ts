@@ -91,3 +91,41 @@ test('a file that is not a backup is refused, and nothing changes', async ({ pag
   await sheet.getByRole('button', { name: 'OK' }).click();
   await expect(sheet).toBeHidden();
 });
+
+test('an empty box offers to restore a backup on the welcome screen (D-177)', async ({
+  page,
+  browser,
+}, testInfo) => {
+  await addCard(page, 'Make the bed');
+  await openSettings(page);
+  const backup = page.getByRole('region', { name: 'Backup' });
+  // The app asks the browser to keep the cards for good; Settings says how that went.
+  await expect(backup.getByRole('status')).toBeVisible();
+  await backup.scrollIntoViewIfNeeded();
+  await captureScreen(page, testInfo, 'settings-storage', false);
+  const download = page.waitForEvent('download');
+  await backup.getByRole('button', { name: 'Export my data' }).click();
+  const path = testInfo.outputPath('backup.json');
+  await (await download).saveAs(path);
+
+  // A fresh box, as if the browser had lost the cards.
+  const fresh = await browser.newContext(testInfo.project.use);
+  const empty = await fresh.newPage();
+  await empty.clock.setFixedTime(new Date('2026-12-03T10:00:00'));
+  await empty.emulateMedia({ reducedMotion: 'reduce' });
+  await empty.goto('/');
+  await expect(
+    empty.getByRole('heading', { level: 1, name: 'Welcome to Digital Tickler' }),
+  ).toBeVisible();
+  await expect(empty.getByRole('button', { name: 'Restore from a backup…' })).toBeVisible();
+  await captureScreen(empty, testInfo, 'first-run-restore');
+  await empty.getByLabel('Backup file').setInputFiles(path);
+  await expect(empty.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(empty.getByText('Restored 1 card from the Dec 3, 2026 backup.')).toBeVisible();
+  await expect(
+    empty
+      .getByRole('list', { name: 'Today’s cards' })
+      .getByRole('heading', { name: 'Make the bed' }),
+  ).toBeVisible();
+  await fresh.close();
+});

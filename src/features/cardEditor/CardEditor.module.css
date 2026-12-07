@@ -502,3 +502,31 @@
 .colorPanel {
   padding: var(--space-1) 0 var(--space-2);
 }
+
+/* Select text (quick fix, D-178): the card's whole text as one block, free to select. */
+.wholeText {
+  max-height: 50dvh;
+  overflow-y: auto;
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  font-family: var(--font-card);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+.sheetActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.selectText {
+  order: 1;
+}

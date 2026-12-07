@@ -39,15 +39,20 @@
   inset: 0 2.25rem;
   display: flex;
   align-items: center;
-  justify-content: center;
   margin: 0;
   font-size: clamp(0.9375rem, 5cqw, 1.375rem);
   font-weight: inherit;
   line-height: 1.1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   pointer-events: none;
+}
+
+/* Left-aligned, so a long name that is cut off shows its start (quick fix, D-178). */
+.titleText {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
 }
 
 .half {
@@ -138,7 +143,8 @@
 }
 
 .card[data-editable] .title {
-  right: calc(var(--routine-head) + 1.25rem);
+  /* Clear of the skip mark, which sits just left of the pencil. */
+  right: calc(var(--routine-head) + var(--space-1) + 1.75rem);
 }
 
 /* The items: one line each, scrolling inside the card when there are too many. */

@@ -125,6 +125,7 @@ import { addDays } from '@domain/tabs';
 import { backupToJson, parseBackup, type ImportError, type ParseResult } from '@data/backup';
 import type { BackupSnapshot, Repositories } from '@data/repositories';
 import type { ReviewMoves } from '@data/db';
+import { keepStorage, type StorageLike, type StorageProtection } from '@data/storage';
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -432,6 +433,10 @@ export interface AppState {
   undoDeleteCategory: (deletion: CategoryDeletion) => Promise<void>;
   /** When the data was last exported (part 7.3c), or null if it never was. */
   lastExported: Timestamp | null;
+  /** Whether the browser keeps the data for good (D-177); null until it has been asked. */
+  storage: StorageProtection | null;
+  /** Asks the browser to keep the data for good; done on every open and from Settings. */
+  keepStorage: () => Promise<StorageProtection>;
   /** A full backup as a JSON file's name and text; remembers when (D-067, part 7.3c). */
   exportData: () => Promise<{ fileName: string; json: string }>;
   /** Checks a backup file before importing it: what's in it, or why it can't be used. */
@@ -616,6 +621,8 @@ export interface AppStoreDeps {
   connect: () => Promise<Repositories>;
   clock: Clock;
   newId: IdGenerator;
+  /** The browser's storage manager (D-177); none in tests unless one is passed. */
+  storage?: StorageLike | undefined;
 }
 
 /** A layout switch, for its Undo (D-176). */
@@ -627,7 +634,7 @@ export interface ModeSwitchChange {
   after: Card[];
 }
 
-export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStore {
+export function createAppStore({ connect, clock, newId, storage }: AppStoreDeps): AppStore {
   let repos: Promise<Repositories> | null = null;
   let toastSeq = 0;
   let refreshing = false;
@@ -1093,6 +1100,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         set({ status: 'loading', error: null });
         try {
           await startDay();
+          void get().keepStorage();
         } catch (error) {
           repos = null;
           set({ status: 'error', error: error instanceof Error ? error.message : String(error) });
@@ -1968,6 +1976,14 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       },
 
       lastExported: null,
+
+      storage: null,
+
+      async keepStorage() {
+        const result = await keepStorage(storage);
+        set({ storage: result });
+        return result;
+      },
 
       async exportData() {
         const r = await repositories();

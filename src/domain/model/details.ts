@@ -116,3 +116,17 @@ export function setChecked(
 ): DetailBlock[] {
   return blocks.map((b) => (b.id === id && b.type === 'checklist' ? { ...b, checked } : b));
 }
+
+/**
+ * The card's whole text as plain lines, to select or copy at once (quick fix, D-178): the
+ * title, a blank line, then each line of the details, checklist items with ☐ or ☑. Empty
+ * lines at the end are left out; a missing title or no details leaves out the blank line.
+ */
+export function wholeText(title: string, blocks: readonly DetailBlock[]): string {
+  const lines = blocks.map((block) =>
+    block.type === 'checklist' ? `${block.checked ? '☑' : '☐'} ${block.text}` : block.text,
+  );
+  while (lines.length > 0 && (lines.at(-1) ?? '').trim() === '') lines.pop();
+  const heading = title.trim();
+  return [heading, lines.join('\n')].filter((part) => part !== '').join('\n\n');
+}

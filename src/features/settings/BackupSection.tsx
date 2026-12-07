@@ -26,6 +26,10 @@ export function BackupSection() {
   const importData = useAppStore((s) => s.importData);
   const undoImport = useAppStore((s) => s.undoImport);
   const showToast = useAppStore((s) => s.showToast);
+  const storage = useAppStore((s) => s.storage);
+  const keepStorage = useAppStore((s) => s.keepStorage);
+  /** "Keep my cards" was tapped and the browser still said no. */
+  const [refusedKeep, setRefusedKeep] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [refused, setRefused] = useState<ImportError | null>(null);
@@ -72,6 +76,46 @@ export function BackupSection() {
         Backup
       </h2>
       <div className={styles.group}>
+        {storage !== null && (
+          <div className={styles.field}>
+            {storage === 'kept' && (
+              <p className={styles.hint} role="status">
+                ✓ Your cards are kept on this device for good. Only clearing this site’s data or
+                uninstalling the app removes them.
+              </p>
+            )}
+            {storage === 'notKept' && (
+              <>
+                <p className={styles.warning} role="status">
+                  Your browser may clear your cards if this device runs low on space.
+                </p>
+                <div className={styles.sheetActions}>
+                  <Button
+                    variant="primary"
+                    onClick={() =>
+                      void keepStorage().then((result) => {
+                        setRefusedKeep(result !== 'kept');
+                      })
+                    }
+                  >
+                    Keep my cards
+                  </Button>
+                </div>
+                {refusedKeep && (
+                  <span className={styles.hint}>
+                    The browser said no. Adding the app to your home screen usually helps. Until
+                    then, export your data often.
+                  </span>
+                )}
+              </>
+            )}
+            {storage === 'unsupported' && (
+              <p className={styles.warning} role="status">
+                This browser can’t promise to keep your cards. Export your data often.
+              </p>
+            )}
+          </div>
+        )}
         <div className={styles.field}>
           <div className={styles.sheetActions}>
             <Button onClick={() => void exportNow()}>Export my data</Button>

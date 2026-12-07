@@ -21,6 +21,7 @@ import {
 import { isFrequencyTab } from '@domain/tabs';
 import {
   editableDetails,
+  wholeText,
   kindOf,
   toggleChecklist,
   type Card,
@@ -35,7 +36,8 @@ import {
   type TabId,
 } from '@domain/model';
 import { Button } from '@ui/Button/Button';
-import { ChecklistIcon, GripIcon, TrashIcon } from '@ui/icons/icons';
+import { ChecklistIcon, GripIcon, SelectTextIcon, TrashIcon } from '@ui/icons/icons';
+import { SelectTextSheet } from './SelectTextSheet';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { autosize } from '@ui/keyboard/autosize';
@@ -187,6 +189,9 @@ export function CardEditor({
   const sensors = useCardSensors();
 
   const blocks = useMemo(() => editableDetails(card.details, { newId }), [card.details, newId]);
+  /** The card's whole text, for Select text (D-178). */
+  const text = useMemo(() => wholeText(card.title, blocks), [card.title, blocks]);
+  const [selecting, setSelecting] = useState(false);
   const draggedLine =
     dragging?.startsWith(LINE_DRAG) === true
       ? blocks.find((b) => b.id === dragging.slice(LINE_DRAG.length))
@@ -443,6 +448,18 @@ export function CardEditor({
           >
             Checklist
           </Button>
+          {text !== '' && (
+            <Button
+              variant="quiet"
+              className={styles.selectText}
+              icon={<SelectTextIcon />}
+              aria-label="Select text"
+              title="Select text"
+              onClick={() => {
+                setSelecting(true);
+              }}
+            />
+          )}
         </div>
 
         <div ref={filingArea} className={styles.filing}>
@@ -517,6 +534,14 @@ export function CardEditor({
           />
         </div>
       </div>
+      {selecting && (
+        <SelectTextSheet
+          text={text}
+          onClose={() => {
+            setSelecting(false);
+          }}
+        />
+      )}
       {/* Carrying the card or a subtask line slides the folders out (7.4, D-134, D-158). */}
       <FolderMenu
         card={folderCard}

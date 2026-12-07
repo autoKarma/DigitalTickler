@@ -264,6 +264,12 @@ export function viewBoxOf(box: BoxGeometry = BOX) {
  * need, the cards taking at most 40% of it (more are squeezed), so the dividers keep their
  * spacing however full it is.
  */
+/**
+ * A card's thickness in the tall box: a thin line behind its tab, a quarter of the usual,
+ * so a tab with many cards doesn't take up a large share of the box (quick fix, D-178).
+ */
+export const TALL_CARD_THICKNESS = BOX.cardThickness / 4;
+
 export function tallBox(
   sectionCount: number,
   widthPx: number,
@@ -275,7 +281,7 @@ export function tallBox(
   const rise = Math.max(BOX.rise, spacing / BOX.dividerThickness);
   const dividers = sectionCount * BOX.dividerThickness;
   const cards = Math.min(
-    cardCount * BOX.cardThickness,
+    cardCount * TALL_CARD_THICKNESS,
     (dividers * (1 - DIVIDER_SHARE)) / DIVIDER_SHARE,
   );
   const depth = Math.max(16, Math.ceil(dividers + cards + BOX.frontGap + BOX.backGap));
@@ -288,6 +294,7 @@ export function tallBox(
     depth,
     tabHeight,
     frontRim,
+    cardThickness: TALL_CARD_THICKNESS,
     height: frontRim + (BOX.height - BOX.frontRim),
     // About 15px, whatever the size of the box.
     labelSize: Math.min(tabHeight * 0.62, 15 / unitPx),

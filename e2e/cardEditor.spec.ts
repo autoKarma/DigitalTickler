@@ -143,3 +143,31 @@ test('a project card can be filed without subtasks; it goes to Someday', async (
     .getByRole('group', { name: 'Card box' });
   await expect(box.locator('[data-category="project"]')).toHaveCount(1);
 });
+
+test('select a card’s whole text, notes and checklist together (D-178)', async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openEditor(page);
+  await page.getByRole('textbox', { name: 'Title' }).fill('Pack for the trip');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Before Friday:');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Checklist' }).click();
+  await page.keyboard.type('Passports');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Chargers');
+  await captureScreen(page, testInfo, 'card-editor-select-text-button', false);
+
+  await page.getByRole('button', { name: 'Select text' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Select text' });
+  const block = sheet.getByRole('document', { name: 'Card text' });
+  await expect(block).toHaveText('Pack for the trip\n\nBefore Friday:\n☐ Passports\n☐ Chargers');
+  await sheet.getByRole('button', { name: 'Select all' }).click();
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(
+    'Pack for the trip\n\nBefore Friday:\n☐ Passports\n☐ Chargers',
+  );
+  await captureScreen(page, testInfo, 'card-editor-select-text', false);
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(sheet).toBeHidden();
+});

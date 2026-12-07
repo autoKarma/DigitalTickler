@@ -7,6 +7,7 @@ import {
   setText,
   splitBlock,
   toggleChecklist,
+  wholeText,
 } from './details';
 import { sequentialIds } from './ids';
 
@@ -132,5 +133,31 @@ describe('setChecked', () => {
 describe('factories used by the editor', () => {
   it('builds checklist items with no subtask link', () => {
     expect(checklistItem('x', { newId: () => 'q' })).toEqual(item('q', 'x'));
+  });
+});
+
+describe('wholeText (quick fix, D-178)', () => {
+  it('gives the title, a blank line, then every line, checklist items with their boxes', () => {
+    const blocks = [
+      text('a', 'Before the trip:'),
+      item('b', 'Passports', true),
+      item('c', 'Chargers'),
+      text('d', 'Call Sam'),
+    ];
+    expect(wholeText('Pack', blocks)).toBe(
+      'Pack\n\nBefore the trip:\n☑ Passports\n☐ Chargers\nCall Sam',
+    );
+  });
+
+  it('keeps blank lines between notes but drops trailing empty lines', () => {
+    expect(
+      wholeText('Note', [text('a', 'one'), text('b', ''), text('c', 'two'), text('d', '')]),
+    ).toBe('Note\n\none\n\ntwo');
+  });
+
+  it('gives just the title, or just the details, when the other is empty', () => {
+    expect(wholeText('Only a title', [text('a', '')])).toBe('Only a title');
+    expect(wholeText('  ', [item('a', 'Milk')])).toBe('☐ Milk');
+    expect(wholeText('', [])).toBe('');
   });
 });

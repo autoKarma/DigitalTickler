@@ -1,5 +1,11 @@
-/* Phone: the routines wrap in rows under the type buttons. */
+/*
+ * Phone: the routines wrap in rows under the type buttons, three across however narrow
+ * the screen (quick fix, D-178). Each takes a third of the row, less the gaps and the
+ * room its stack of cards needs underneath.
+ */
 .rail {
+  --routine-width: calc((100% - 2 * var(--space-2)) / 3 - 6px);
+
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -34,9 +40,10 @@
   flex-direction: column;
   justify-content: center;
   gap: 2px;
-  width: 7.5rem;
+  width: var(--routine-width);
+  min-height: 3.25rem;
   aspect-ratio: var(--card-aspect);
-  margin: 0 calc(var(--stack) * 3px) calc(var(--stack) * 3px) 0;
+  margin: 0 6px 6px 0;
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--swatch-edge);
   border-radius: var(--radius-mini);
@@ -63,6 +70,12 @@
 }
 
 .name {
+  /* Two lines at most, so a long name fits the narrower card (D-178). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
   font-family: var(--font-card);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -92,8 +105,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 7.5rem;
+  width: var(--routine-width);
+  min-height: 3.25rem;
   aspect-ratio: var(--card-aspect);
+  margin: 0 6px 6px 0;
   padding: var(--space-1);
   border: 2px dashed var(--color-line);
   border-radius: var(--radius-mini);

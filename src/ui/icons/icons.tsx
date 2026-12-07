@@ -76,6 +76,16 @@ export function ChecklistIcon(props: IconProps) {
   );
 }
 
+/** Lines of text with a text cursor: "Select text" (D-178). */
+export function SelectTextIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 7h9M4 12h7M4 17h9" />
+      <path d="M17 5v14M15.5 5h3M15.5 19h3" />
+    </Icon>
+  );
+}
+
 export function TrashIcon(props: IconProps) {
   return (
     <Icon {...props}>
