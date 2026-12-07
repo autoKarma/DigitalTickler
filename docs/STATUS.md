@@ -20,6 +20,7 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [ ] **No Recurring button in the editor's bottom tray for recurring cards (2026-12-06):** it repeats what the card already is, and it covers the recurrence picker.
 - [ ] **Less of each card showing in the card box (2026-12-06):** show less of the top of each card behind a tab. With six or seven cards behind one tab, that tab takes up a large share of the box.
 - [ ] **Cards/Zones fits the phone's width (2026-12-07):** the Cards/Zones screen is wider than the phone, so it scrolls sideways. Everything should fit within the screen's width.
+- [ ] **Select a card's whole text and checklist (2026-12-07):** selecting text in a card's notes or checklist stops at one line. It should be possible to select the whole list at once, for example to copy it.
 
 ## Open questions for the user
 For 10.2b (D-173):
