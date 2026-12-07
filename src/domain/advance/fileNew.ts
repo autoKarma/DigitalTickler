@@ -16,7 +16,7 @@ import {
 import { cleanDetails, touch } from '../model/card';
 import { problem } from '../model/problem';
 import { nextOccurrence } from '../recurrence/occurrences';
-import { tabForDate, type TabSettings } from '../tabs';
+import { isFrequencyTab, tabForDate, type TabSettings } from '../tabs';
 import { fileCard, type FileTarget } from './actions';
 import { activePause, endPause } from './pause';
 
@@ -38,7 +38,8 @@ function forKind(card: Card, kind: CardKind, today: LocalDate): Card {
     return kind === 'daily' ? { ...card, recurrence: null } : card;
   }
   if (kind === 'daily') return { ...card, recurrence: null, dueDate: null, tabId: null };
-  if (kind === 'recurring') return { ...card, tabId: null };
+  // Behind Weekly or Monthly, a repeating card keeps its tab: its home (D-173).
+  if (kind === 'recurring') return isFrequencyTab(card.tabId) ? card : { ...card, tabId: null };
   return { ...card, recurrence: null };
 }
 
@@ -55,6 +56,14 @@ function place(
     return {
       ok: true,
       card: { ...endPause(card, today), dueDate: null, tabId: null, filedOn: today },
+    };
+  }
+  if (kind === 'recurring' && isFrequencyTab(card.tabId)) {
+    // A Weekly or Monthly card (D-173): behind its tab, on its next day if it has a schedule.
+    const first = card.recurrence && nextOccurrence(card.recurrence, today, { inclusive: true });
+    return {
+      ok: true,
+      card: { ...endPause(card, today), dueDate: first ?? null, filedOn: today },
     };
   }
   if (kind === 'recurring') {
@@ -113,6 +122,7 @@ export function filingPreview(
   today: LocalDate,
   settings: TabSettings,
 ): TabId | null {
+  if (kind === 'recurring' && isFrequencyTab(card.tabId)) return card.tabId;
   if (kind === 'daily' || kind === 'recurring') return null;
   if (card.dueDate !== null) return tabForDate(card.dueDate, today, settings);
   if (card.tabId !== null) return card.tabId;

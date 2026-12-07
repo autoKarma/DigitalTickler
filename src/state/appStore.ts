@@ -17,6 +17,8 @@ import {
   emptyTable,
   fileCard,
   pullCard,
+  moveRepeatingInBox,
+  periodRecordsFrom,
   activePause,
   pauseCard,
   resumeCard,
@@ -141,6 +143,11 @@ export interface AppState {
   todayRecords: CompletionRecord[];
   /** Completion records of the past week, before today (for catch-up, WL 8.8). */
   pastRecords: CompletionRecord[];
+  /**
+   * Completion records from the start of this week or this month, whichever is earlier, to
+   * yesterday: which Weekly and Monthly cards are done this period (D-173).
+   */
+  periodRecords: CompletionRecord[];
   /** The day catch-up was last finished; earlier days aren't offered again (D-084). */
   catchUpFrom: LocalDate | null;
   /** The review day of the last weekly review finished (part 9.1, D-167). */
@@ -794,9 +801,10 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
     function loadedRecords(
       added: readonly CompletionRecord[],
       removed: readonly CompletionRecord[],
-    ): Pick<AppState, 'todayRecords' | 'pastRecords' | 'metricsRecords'> {
+    ): Pick<AppState, 'todayRecords' | 'pastRecords' | 'periodRecords' | 'metricsRecords'> {
       recordsVersion += 1;
-      const { today, todayRecords, pastRecords, metricsRecords } = get();
+      const { today, todayRecords, pastRecords, periodRecords, metricsRecords, settings } = get();
+      const periodFrom = periodRecordsFrom(today, settings.weekStartsOn);
       const pastFrom = addDays(today, -CATCH_UP_DAYS);
       const gone = new Set(removed.map((rec) => rec.id));
       const kept = (list: readonly CompletionRecord[]) => list.filter((rec) => !gone.has(rec.id));
@@ -819,6 +827,10 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         pastRecords: [
           ...kept(pastRecords),
           ...added.filter((rec) => rec.date >= pastFrom && rec.date < today),
+        ],
+        periodRecords: [
+          ...kept(periodRecords),
+          ...added.filter((rec) => rec.date >= periodFrom && rec.date < today),
         ],
         metricsRecords: metrics,
       };
@@ -957,9 +969,10 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         reviewDoneOn = currentReviewDate(today, settings);
         await r.meta.setReviewDoneOn(reviewDoneOn);
       }
-      const [todayRecords, pastRecords] = await Promise.all([
+      const [todayRecords, pastRecords, periodRecords] = await Promise.all([
         r.completions.onDate(today),
         r.completions.between(pastFrom, yesterday),
+        r.completions.between(periodRecordsFrom(today, settings.weekStartsOn), yesterday),
       ]);
       set({
         status: 'ready',
@@ -971,6 +984,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         today,
         todayRecords,
         pastRecords,
+        periodRecords,
         metricsRecords: {},
         catchUpFrom: catchUpFrom ?? (lastOpened === null ? today : null),
         reviewDoneOn,
@@ -992,6 +1006,7 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
       today: toLocalDate(clock.now()),
       todayRecords: [],
       pastRecords: [],
+      periodRecords: [],
       catchUpFrom: null,
       reviewDoneOn: null,
       reviewSnoozedOn: null,
@@ -1738,9 +1753,11 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
         // pulled to an earlier day (part 7.1, D-102); others are filed.
         const after = activePause(before, today)
           ? pauseCard(before, kind, target, today, settings, { clock })
-          : kind === 'recurring'
-            ? pullCard(before, target, today, settings, { clock })
-            : fileCard(before, target, today, settings, { clock });
+          : kind === 'recurring' && settings.mode === 'broad'
+            ? moveRepeatingInBox(before, target, today, settings, { clock })
+            : kind === 'recurring'
+              ? pullCard(before, target, today, settings, { clock })
+              : fileCard(before, target, today, settings, { clock });
         await (await repositories()).cards.save(after);
         set({ cards: upsert(get().cards, after) });
         return { before, after };
@@ -1856,9 +1873,21 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
 
       async updateSettings(changes) {
         // Shown at once, so a checkbox or a color doesn't lag behind the write.
-        const settings: Settings = { ...get().settings, ...changes };
+        const before = get().settings;
+        const settings: Settings = { ...before, ...changes };
         set({ settings });
-        await (await repositories()).settings.save(settings);
+        const r = await repositories();
+        await r.settings.save(settings);
+        // A new week start can reach back further: load the records this week now needs.
+        if (settings.weekStartsOn !== before.weekStartsOn && get().status === 'ready') {
+          const { today } = get();
+          const version = recordsVersion;
+          const periodRecords = await r.completions.between(
+            periodRecordsFrom(today, settings.weekStartsOn),
+            addDays(today, -1),
+          );
+          if (version === recordsVersion) set({ periodRecords });
+        }
       },
 
       async addCategory(input) {

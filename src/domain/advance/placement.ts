@@ -10,6 +10,7 @@ import type { LocalDate } from '../model/localDate';
 import type { ModeId, TabId } from '../model/tab';
 import { addMonths, parts, seasonOf, startOfMonth } from '../tabs/dates';
 import { MONTH_TAB_IDS } from '../tabs/daysSeasons';
+import { homeTab } from './frequency';
 import { activePause } from './pause';
 import type { TabLayout } from '../tabs/engine';
 
@@ -27,6 +28,11 @@ export function placeCard(
     return card.dueDate !== null ? layout.tabFor(card.dueDate) : shownTab(card.tabId, layout);
   }
   if (kind === 'daily' || card.needsReschedule) return layout.tabFor(today);
+  // Daily / Weekly / Monthly (D-173): a repeating card waits behind its home until its day.
+  if (layout.mode === 'broad' && kind === 'recurring' && card.dueDate !== null) {
+    if (card.dueDate <= today) return layout.tabFor(today);
+    return homeTab(card) ?? layout.tabFor(card.dueDate);
+  }
   if (card.dueDate !== null) return layout.tabFor(card.dueDate);
   return shownTab(card.tabId, layout);
 }
@@ -69,6 +75,8 @@ export function advanceBucket(card: Card, today: LocalDate, mode: ModeId = 'days
   ) {
     return card;
   }
+  // Nothing moves on its own in Daily / Weekly / Monthly (D-173).
+  if (mode === 'broad') return card;
   if (mode === 'classic') {
     if (card.needsReschedule) return card;
     const target = monthTabTarget(card.tabId, card.filedOn);

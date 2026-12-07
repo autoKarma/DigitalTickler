@@ -9,7 +9,9 @@ import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
 import type { Tab } from '../model/tab';
 import { nextOccurrence } from '../recurrence/occurrences';
+import { backHome, isUnscheduled } from './frequency';
 import { pullCard, unpull } from './pull';
+import { isFrequencyTab, type FrequencyTabId } from '../tabs/broad';
 import { tabLayout, type TabSettings } from '../tabs/engine';
 import { fileCard, pendingMove, skipCard, type ActionResult, type FileTarget } from './actions';
 import { placeCard } from './placement';
@@ -260,8 +262,11 @@ export function menuTabs(kind: CardKind, today: LocalDate, settings: TabSettings
   const start = (tab: Tab) => layout.ranges.get(tab.id)?.start ?? null;
   const emptyDay = (t: Tab) =>
     settings.mode === 'classic' && t.colorId === 'day' && !layout.ranges.get(t.id);
+  // Daily / Weekly / Monthly (D-173): a repeating card goes behind Weekly or Monthly only.
+  const notForRepeating = (t: Tab) =>
+    settings.mode === 'broad' && kind === 'recurring' && !isFrequencyTab(t.id);
   const candidates = layout.tabs.filter(
-    (t) => t.id !== todayTab && t.id !== 'archive' && !emptyDay(t),
+    (t) => t.id !== todayTab && t.id !== 'archive' && !emptyDay(t) && !notForRepeating(t),
   );
   const dated = candidates
     .filter((t) => start(t) !== null)
@@ -324,6 +329,9 @@ export function moveFromToday(
   if ('date' in target ? target.date <= today : target.tabId === layout.tabFor(today)) {
     throw new RangeError('A card moved off Today must go to a later day or tab');
   }
+  if (kind === 'recurring' && 'tabId' in target && isFrequencyTab(target.tabId)) {
+    return backBehind(card, kind, target.tabId, today, ctx);
+  }
   if (kind === 'recurring') {
     const date = 'date' in target ? target.date : layout.ranges.get(target.tabId)?.start;
     if (date === undefined)
@@ -353,6 +361,25 @@ export function moveFromToday(
     };
   }
   return { card: fileCard(card, target, today, settings, ctx), records: [] };
+}
+
+/**
+ * A repeating card dragged off Today onto Weekly or Monthly (D-173). One the user pulled
+ * there goes back with no skip: pulling it was a choice, and so is putting it back. One that
+ * came on its scheduled day is skipped, as any card due today, and waits for its next day.
+ */
+function backBehind(
+  card: Card,
+  kind: CardKind,
+  tabId: FrequencyTabId,
+  today: LocalDate,
+  ctx: ModelContext,
+): ActionResult {
+  const now = timestamp(ctx.clock);
+  if (isUnscheduled(card)) return { card: { ...backHome(card, ctx), tabId }, records: [] };
+  if (card.pulledFrom !== null) return { card: { ...unpull(card, ctx), tabId }, records: [] };
+  const skipped = skipCard(card, kind, today, ctx);
+  return { card: { ...skipped.card, tabId, updatedAt: now }, records: skipped.records };
 }
 
 /**

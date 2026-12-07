@@ -14,6 +14,7 @@ export const CATEGORY_LABELS: Record<BuiltInCategoryId, string> = {
 
 export const TAB_LABELS: Record<TabColorId, string> = {
   day: 'Days of the week',
+  weekly: 'Weekly',
   future: 'Future dates',
   archive: 'Archive',
 };

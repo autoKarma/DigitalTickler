@@ -192,6 +192,15 @@ describe('finishProblems / canFinish', () => {
     expect(canFinish(card({ title: '' }), 'daily')).toBe(false);
   });
 
+  it('finishes a repeating card with no schedule behind Weekly or Monthly (D-173)', () => {
+    for (const tabId of ['weekly', 'monthly']) {
+      expect(codes(card({ title: 'Mop floors', tabId }), 'recurring')).toEqual([]);
+    }
+    expect(codes(card({ title: 'Mop floors', tabId: 'someday' }), 'recurring')).toEqual([
+      'recurrenceRequired',
+    ]);
+  });
+
   it('finishes daily, idea and project cards with just a title', () => {
     for (const kind of ['daily', 'idea', 'project'] as const) {
       expect(canFinish(card({ title: 'Make bed' }), kind)).toBe(true);

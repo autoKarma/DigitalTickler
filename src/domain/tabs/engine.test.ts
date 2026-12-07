@@ -125,10 +125,6 @@ describe('tabsForMode (Days + Seasons)', () => {
       'spring',
     ]);
   });
-
-  it('reports modes that arrive later in Phase 10 as not available yet', () => {
-    expect(() => tabsForMode({ ...DEFAULT, mode: 'broad' })).toThrow(/not available yet/);
-  });
 });
 
 describe('findTab', () => {
@@ -279,6 +275,7 @@ describe('every date has exactly one tab (property check)', () => {
     { ...DEFAULT, weekStartsOn: 1 },
     { ...MONTHS_ON, weekStartsOn: 6 },
     { ...DEFAULT, mode: 'classic' },
+    { ...DEFAULT, mode: 'broad' },
   ];
   const DAYS_AHEAD = 400;
 
@@ -318,7 +315,8 @@ describe('every date has exactly one tab (property check)', () => {
             );
           }
           // Each of the coming days (a week; four in Classic) is a day tab for exactly that date.
-          if (offset < (settings.mode === 'classic' ? 28 : 7)) {
+          const dayTabs = { daysSeasons: 7, classic: 28, broad: 1 }[settings.mode];
+          if (offset < dayTabs) {
             const r = layout.ranges.get(owners[0]);
             if (r?.start !== date || r.end !== date) {
               throw new Error(`${today}: ${date} is not a single-day tab`);

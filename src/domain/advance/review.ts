@@ -9,6 +9,7 @@
  *
  * Classic has no Next week tab (D-172): the review shows the day tabs for 7–13 days after
  * the review day, and next month's tab when that month starts within the coming week.
+ * Daily / Weekly / Monthly shows Weekly, and Monthly at the month's last review (D-173).
  */
 import type { Card } from '../model/card';
 import { kindOf, type Category } from '../model/category';
@@ -67,7 +68,9 @@ export function reviewSections(
   const sections =
     settings.mode === 'classic'
       ? classicSections(reviewDate, monthStart, layout)
-      : daysSeasonsSections(reviewDate, monthStart);
+      : settings.mode === 'broad'
+        ? broadSections(reviewDate)
+        : daysSeasonsSections(reviewDate, monthStart);
   for (const card of cards) {
     const kind = kindOf(card.categoryId, categories);
     if (kind === undefined || kind === 'daily') continue;
@@ -93,6 +96,18 @@ function classicSections(
   if (monthStart !== null) {
     const tabId = MONTH_TAB_IDS[parts(monthStart).month - 1] as TabId;
     sections.push({ tabId, cards: [], skipIfKept: false });
+  }
+  return sections;
+}
+
+/**
+ * Daily / Weekly / Monthly (D-173): Weekly every review, Monthly at the month's last
+ * review, to pick what to pull to Today in the coming days. Nothing left there gets a skip.
+ */
+function broadSections(reviewDate: LocalDate): ReviewSection[] {
+  const sections: ReviewSection[] = [{ tabId: 'weekly', cards: [], skipIfKept: false }];
+  if (addDays(reviewDate, 7) > endOfMonth(reviewDate)) {
+    sections.push({ tabId: 'monthly', cards: [], skipIfKept: false });
   }
   return sections;
 }

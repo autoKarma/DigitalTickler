@@ -18,6 +18,9 @@ export function TabColorsSection() {
   const tabColors = useAppStore((s) => s.settings.tabColors);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const [open, setOpen] = useState<TabColorId | null>(null);
+  // The Weekly tab exists only in the Daily / Weekly / Monthly mode (D-173).
+  const broad = useAppStore((s) => s.settings.mode === 'broad');
+  const ids = TAB_COLOR_IDS.filter((id) => id !== 'weekly' || broad);
 
   const setColor = (id: TabColorId, color: string | null) => {
     const rest = Object.fromEntries(Object.entries(tabColors).filter(([key]) => key !== id));
@@ -30,7 +33,7 @@ export function TabColorsSection() {
         Tab colors
       </h2>
       <ul className={styles.rows} aria-labelledby="settings-tabs">
-        {TAB_COLOR_IDS.map((id) => (
+        {ids.map((id) => (
           <li key={id}>
             <button
               type="button"

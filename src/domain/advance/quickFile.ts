@@ -2,6 +2,7 @@
  * The quick date chips above the keyboard in the card editor (D-103): one tap files the
  * card behind that tab, like dropping it there (D-078).
  */
+import type { CardKind } from '../model/category';
 import type { LocalDate } from '../model/localDate';
 import type { TabId } from '../model/tab';
 import { addDays, addMonths, parts } from '../tabs/dates';
@@ -11,6 +12,8 @@ import { tabLayout, type TabSettings } from '../tabs/engine';
 export interface QuickFileChip {
   label: string;
   tabId: TabId;
+  /** The type the chip makes the card, if it sets one (Daily / Weekly / Monthly, D-173). */
+  kind?: CardKind;
 }
 
 /**
@@ -20,6 +23,16 @@ export interface QuickFileChip {
  * next month's tab.
  */
 export function quickFileChips(today: LocalDate, settings: TabSettings): QuickFileChip[] {
+  // Daily / Weekly / Monthly has no Next week or Next month (D-173): Today makes a one-time
+  // card for today, Daily a daily card, Weekly and Monthly a repeating card behind that tab.
+  if (settings.mode === 'broad') {
+    return [
+      { label: 'Today', tabId: 'daily', kind: 'oneTime' },
+      { label: 'Daily', tabId: 'daily', kind: 'daily' },
+      { label: 'Weekly', tabId: 'weekly', kind: 'recurring' },
+      { label: 'Monthly', tabId: 'monthly', kind: 'recurring' },
+    ];
+  }
   const layout = tabLayout(today, settings);
   const has = (id: TabId) => layout.tabs.some((tab) => tab.id === id);
   const chips: QuickFileChip[] = [

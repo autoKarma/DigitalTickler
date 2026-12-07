@@ -14,6 +14,7 @@ import type { ModeId } from '../model/tab';
 import { nextOccurrence } from '../recurrence/occurrences';
 import { addDays } from '../tabs/dates';
 import { catchUpItems, type CatchUpItem } from './catchUp';
+import { backHome, isUnscheduled } from './frequency';
 import { advanceBucket } from './placement';
 import { activePause } from './pause';
 import { unpull } from './pull';
@@ -62,6 +63,12 @@ export function rollover(input: RolloverInput, ctx: ModelContext): RolloverResul
     // A daily card back from its pause: the day it was paused till has done its job (D-136).
     if (kind === 'daily' && card.dueDate !== null && !activePause(card, today)) {
       card = { ...card, dueDate: null, tabId: null, updatedAt: timestamp(ctx.clock) };
+    }
+
+    // A Weekly or Monthly card pulled to a day that ended undone: back behind its tab,
+    // quietly (D-173).
+    if (kind === 'recurring' && isUnscheduled(card) && card.dueDate !== null) {
+      if (card.dueDate < today) card = backHome(card, ctx);
     }
 
     if (kind === 'recurring' && card.recurrence && card.dueDate !== null && card.dueDate < today) {

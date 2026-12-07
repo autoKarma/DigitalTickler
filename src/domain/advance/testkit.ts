@@ -10,6 +10,7 @@ export const d = localDate;
 export const SETTINGS: TabSettings = { mode: 'daysSeasons', weekStartsOn: 0, showMonthTabs: false };
 export const MONTHS_ON: TabSettings = { ...SETTINGS, showMonthTabs: true };
 export const CLASSIC: TabSettings = { ...SETTINGS, mode: 'classic' };
+export const BROAD: TabSettings = { ...SETTINGS, mode: 'broad' };
 
 export function testCtx(now = '2026-12-02T12:00:00Z'): ModelContext {
   return { clock: fixedClock(now), newId: sequentialIds('x') };

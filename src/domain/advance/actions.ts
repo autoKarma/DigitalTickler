@@ -15,9 +15,11 @@ import type { LocalDate } from '../model/localDate';
 import type { TabId } from '../model/tab';
 import { nextOccurrence } from '../recurrence/occurrences';
 import { addDays, maxDate } from '../tabs/dates';
+import { isFrequencyTab } from '../tabs/broad';
 import { dayOfMonthOf, nextDateWithDay } from '../tabs/classic';
 import { DAY_TAB_IDS } from '../tabs/daysSeasons';
 import { dateRangeForTab, type TabSettings } from '../tabs/engine';
+import { backHome, isUnscheduled } from './frequency';
 import { unpull } from './pull';
 
 export interface ActionResult {
@@ -51,7 +53,11 @@ function actOnRecurring(
   outcome: CompletionOutcome,
   ctx: ModelContext,
 ): ActionResult {
-  if (!card.recurrence) throw new Error(`Recurring card ${card.id} has no recurrence`);
+  if (!card.recurrence) {
+    // A Weekly or Monthly card with no schedule (D-173): back behind its tab.
+    if (!isUnscheduled(card)) throw new Error(`Recurring card ${card.id} has no recurrence`);
+    return { card: backHome(card, ctx), records: [record(card, today, outcome, ctx)] };
+  }
   // A card pulled to an earlier day stands for the occurrence it was pulled from (D-102).
   const occurrence = card.pulledFrom ?? card.dueDate ?? today;
   const recordOn = pendingMove(card, today) ?? occurrence;
@@ -108,11 +114,12 @@ export function skipCard(
 export type FileTarget = { tabId: TabId } | { date: LocalDate };
 
 /**
- * "Next week" as a place to file: the Next week tab, or in Classic, which has none, the
- * date a week from today (D-172).
+ * "Next week" as a place to file: the Next week tab; in Classic, which has none, the date
+ * a week from today (D-172); in Daily / Weekly / Monthly, the Weekly tab (D-173).
  */
 export function nextWeekTarget(today: LocalDate, settings: TabSettings): FileTarget {
-  return settings.mode === 'classic' ? { date: addDays(today, 7) } : { tabId: 'nextWeek' };
+  if (settings.mode === 'classic') return { date: addDays(today, 7) };
+  return { tabId: settings.mode === 'broad' ? 'weekly' : 'nextWeek' };
 }
 
 /**
@@ -140,6 +147,15 @@ export function fileCard(
     return { ...base, status: activeStatus(card), dueDate: target.date, tabId: null };
   if (target.tabId === 'archive')
     return { ...base, status: 'archived', tabId: 'archive', dueDate: null };
+  // Daily / Weekly / Monthly (D-173): Daily means today; a repeating card with a schedule
+  // keeps its day when moved between Weekly and Monthly.
+  if (settings.mode === 'broad' && target.tabId === 'daily') {
+    return { ...base, status: activeStatus(card), dueDate: today, tabId: null };
+  }
+  if (card.recurrence && isFrequencyTab(target.tabId)) {
+    const dueDate = card.dueDate ?? nextOccurrence(card.recurrence, today, { inclusive: true });
+    return { ...base, status: activeStatus(card), dueDate, tabId: target.tabId };
+  }
   const dayOfMonth = settings.mode === 'classic' ? dayOfMonthOf(target.tabId) : null;
   if (dayOfMonth !== null) {
     const dueDate = nextDateWithDay(today, dayOfMonth);

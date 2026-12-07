@@ -31,6 +31,7 @@ export const defaultSkipColors: Partial<Record<BuiltInCategoryId, string>> = {
 /** Tab divider colors. */
 export const defaultTabColors: Record<TabColorId, string> = {
   day: '#f6c4d2', // pink: days of the week
+  weekly: '#f3ead6', // warm white: the Weekly tab (D-072), a shade deeper than card stock
   future: '#bfd7f1', // blue: future dates
   archive: '#ddd0f1', // purple: archive
 };

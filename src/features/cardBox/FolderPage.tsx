@@ -87,9 +87,18 @@ export default function FolderPage() {
     () => tabLayout(today, settings).tabs.find((t) => t.id === tabId) ?? null,
     [today, settings, tabId],
   );
+  // Daily / Weekly / Monthly: cards done this week or month go to the bottom (D-173).
+  const periodRecords = useAppStore((s) => s.periodRecords);
+  const todayRecords = useAppStore((s) => s.todayRecords);
   const inFolder = useMemo(
-    () => (tab ? folderCards({ cards, categories, today, settings }, tab.id) : []),
-    [tab, cards, categories, today, settings],
+    () =>
+      tab
+        ? folderCards(
+            { cards, categories, today, settings, records: [...periodRecords, ...todayRecords] },
+            tab.id,
+          )
+        : [],
+    [tab, cards, categories, today, settings, periodRecords, todayRecords],
   );
   const [moving, setMoving] = useState<Moving | null>(null);
   const busy = useRef(new Set<string>());

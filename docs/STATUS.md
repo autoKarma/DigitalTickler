@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 10 — Additional modes
 - **Branch:** `phase-10-modes` (from `main` after the Phase 9 PR #11 merged)
-- **State:** 10.1 done.
+- **State:** 10.1 and 10.2a done.
 
 ## Next up
-**Phase 10, Part 10.2 — Daily / Weekly / Monthly mode** on `phase-10-modes`. It has an open question (below).
+**Phase 10, Part 10.2b — Daily / Weekly / Monthly screens** on `phase-10-modes`. Open questions below.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -22,8 +22,11 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [ ] **Cards/Zones fits the phone's width (2026-12-07):** the Cards/Zones screen is wider than the phone, so it scrolls sideways. Everything should fit within the screen's width.
 
 ## Open questions for the user
-Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
-- **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
+For 10.2b (D-173):
+- **How dark** a card done this week or month shows behind its tab: show the user a sample or two.
+- **Dragging a pulled card off Today back onto Weekly or Monthly:** Claude made it no skip. Confirm.
+- **Metrics for a Weekly or Monthly card with no schedule:** there are no expected days, so what should the grid and the ratio count? Weeks or months done, perhaps.
+- **Pulling from a folder by tap:** the folder's tap menu needs a "Today" choice. Check its wording.
 
 
 ## Part checklist
@@ -99,7 +102,8 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 
 ### Phase 10 — Additional modes
 - [x] 10.1 Classic tickler mode — 2026-12-06 (D-172)
-- [ ] 10.2 Daily / Weekly / Monthly mode
+- [x] 10.2a Daily / Weekly / Monthly: the rules — 2026-12-07 (split from 10.2, D-173)
+- [ ] 10.2b Daily / Weekly / Monthly: the screens
 - [ ] 10.3 Switching modes
 
 ### Phase 11 — Polish and hardening
@@ -110,6 +114,12 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-07 — Part 10.2a (split from 10.2)
+- The user reshaped the mode (D-173): it sorts by how often, not by date. Nothing comes to Today on its own except daily cards and cards with an optional schedule on their day; pulled cards go back behind their tab when done or when the day ends (no skip); done cards show darker and sit at the bottom of their tab until the week or month ends; chips Today · Daily · Weekly · Monthly; the review shows Weekly, and Monthly at month's end, with no skips.
+- Built (D-173): `@domain/tabs/broad.ts`; tab color `weekly`; `@domain/advance/frequency.ts` (`homeTab`, `isUnscheduled`, `pullToToday`, `backHome`, `moveRepeatingInBox`, `doneThisPeriod`, `periodStart`, `periodRecordsFrom`, `bucketOrder`); changes in `finishProblems`, `fileNewCard`, `fileCard`, `actOnRecurring`, `placeCard`, `advanceBucket`, `rollover`, `moveFromToday`, `menuTabs`, `quickFileChips` (chips can carry a `kind`), `reviewSections`, `nextWeekTarget`, `folderCards`; `TabLayout.mode`; store `periodRecords` and `moveInBox` for this mode; the folder screen passes the records; Settings shows the Weekly tab color in this mode only.
+- Tests: domain (`broad.test.ts`, `frequency.test.ts`, the engine property check now covering all three modes, `card.test.ts`, `tab.test.ts`), store (`src/state/frequency.test.ts`), RTL (the Weekly color row).
+- For 10.2b: the mode is still "Coming soon" on first run. The editor doesn't yet know about Weekly/Monthly with no schedule: it will need a frequency choice, and `forKind`/`fileNewCard` already keep a frequency tab. `QuickFileChip.kind` is set for this mode's chips, and the editor must switch the card's type before filing. The darker shade can use `doneThisPeriod` with `[...periodRecords, ...todayRecords]`.
 
 ### 2026-12-06 — Part 10.1
 - The user chose (D-172): tabs 1–31, Jan–Dec, Someday and Archive; day tabs roll over a month like a paper tickler; with no Next week tab, the review, the Next week chip and "break into steps" use the dates 7–13 days out.

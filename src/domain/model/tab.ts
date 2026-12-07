@@ -2,8 +2,11 @@
  * Tab dividers (WL 6). The concrete tabs of each mode come from the tab engine (part 2.2);
  * this file holds the shared shape.
  */
-export const TAB_COLOR_IDS = ['day', 'future', 'archive'] as const;
-/** Tab color families: pink day tabs, blue future tabs, purple archive (WL 5). */
+export const TAB_COLOR_IDS = ['day', 'weekly', 'future', 'archive'] as const;
+/**
+ * Tab color families: pink day tabs, blue future tabs, purple archive (WL 5), and the warm
+ * white Weekly tab of the Daily / Weekly / Monthly mode (D-072, D-173).
+ */
 export type TabColorId = (typeof TAB_COLOR_IDS)[number];
 
 export const MODE_IDS = ['daysSeasons', 'classic', 'broad'] as const;
