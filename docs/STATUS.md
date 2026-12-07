@@ -21,6 +21,7 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [ ] **Less of each card showing in the card box (2026-12-06):** show less of the top of each card behind a tab. With six or seven cards behind one tab, that tab takes up a large share of the box.
 - [ ] **Cards/Zones fits the phone's width (2026-12-07):** the Cards/Zones screen is wider than the phone, so it scrolls sideways. Everything should fit within the screen's width.
 - [ ] **Select a card's whole text and checklist (2026-12-07):** selecting text in a card's notes or checklist stops at one line. It should be possible to select the whole list at once, for example to copy it.
+- [ ] **Routine titles left-aligned (2026-12-07):** routine titles are centered now. Align them left, so a long title that is cut off shows the start of its first word rather than the middle words.
 
 ## Open questions for the user
 None for 10.2c: the shade, the wording, drag back and metrics were settled in D-174.
