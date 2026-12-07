@@ -558,6 +558,7 @@ export default function TodayPage() {
             <div className={styles.dragOverlay}>
               <MiniCard
                 categoryId={moving.card.categoryId}
+                tabId={moving.card.tabId}
                 color={moving.card.color}
                 title={moving.card.title}
                 width={120}

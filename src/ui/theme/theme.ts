@@ -11,8 +11,9 @@ import {
   rgbToHex,
   rgbToHsl,
 } from '@ui/tokens/color';
-import { FONT_SCALE_MAX, FONT_SCALE_MIN } from '@domain/model';
+import { FONT_SCALE_MAX, FONT_SCALE_MIN, type ModeId } from '@domain/model';
 import {
+  broadCardColors,
   BUILT_IN_CATEGORY_IDS,
   defaultCategoryColors,
   defaultSkipColors,
@@ -59,10 +60,15 @@ export interface ThemeSettings {
   handwriting?: boolean;
   /** Card text size multiplier, 0.75–2 (WL 8.2; part 7.3a). */
   fontScale?: number;
+  /** The card-box layout: Daily / Weekly / Monthly has its own default colors (D-174). */
+  mode?: ModeId;
 }
 
 export interface Theme {
+  mode: ModeId;
   categories: Record<BuiltInCategoryId, Swatch> & Record<string, Swatch>;
+  /** Repeating cards behind the Weekly and Monthly tabs (Daily / Weekly / Monthly, D-174). */
+  frequencies: Record<'weekly' | 'monthly', Swatch>;
   tabs: Record<TabColorId, Swatch>;
   handwriting: boolean;
   fontScale: number;
@@ -126,9 +132,15 @@ function pickColor(candidate: string | undefined, fallback: string): string {
 
 export function createTheme(settings: ThemeSettings = {}): Theme {
   const categoryColors = settings.categoryColors ?? {};
+  const mode = settings.mode ?? 'daysSeasons';
+  // Daily cards are yellow and ideas lavender in Daily / Weekly / Monthly (D-174).
+  const defaults: Record<BuiltInCategoryId, string> =
+    mode === 'broad'
+      ? { ...defaultCategoryColors, daily: broadCardColors.daily, idea: broadCardColors.idea }
+      : defaultCategoryColors;
   const categories: Record<string, Swatch> = {};
   for (const id of BUILT_IN_CATEGORY_IDS) {
-    const base = pickColor(categoryColors[id], defaultCategoryColors[id]);
+    const base = pickColor(categoryColors[id], defaults[id]);
     const tuned =
       base.toLowerCase() === defaultCategoryColors[id] ? defaultSkipColors[id] : undefined;
     categories[id] = swatchFromBase(base, tuned);
@@ -143,7 +155,12 @@ export function createTheme(settings: ThemeSettings = {}): Theme {
     tabs[id] = swatchFromBase(pickColor(settings.tabColors?.[id], defaultTabColors[id]));
   }
   return {
+    mode,
     categories: categories as Theme['categories'],
+    frequencies: {
+      weekly: swatchFromBase(broadCardColors.weekly, defaultSkipColors.recurring),
+      monthly: swatchFromBase(broadCardColors.monthly),
+    },
     tabs,
     handwriting: settings.handwriting ?? false,
     fontScale: clampFontScale(settings.fontScale),
@@ -163,15 +180,29 @@ export function categorySwatch(theme: Theme, categoryId: string): Swatch {
 const cardSwatches = new Map<string, Swatch>();
 
 /**
+ * The swatch for a card's type. In Daily / Weekly / Monthly, a repeating card takes its
+ * tab's card color: Weekly blue, Monthly white (D-174).
+ */
+export function typeSwatch(
+  theme: Theme,
+  card: { categoryId: string; tabId?: string | null },
+): Swatch {
+  if (theme.mode === 'broad' && card.categoryId === 'recurring') {
+    if (card.tabId === 'weekly' || card.tabId === 'monthly') return theme.frequencies[card.tabId];
+  }
+  return categorySwatch(theme, card.categoryId);
+}
+
+/**
  * The swatch a card is drawn in (part 7.2d, D-141): its own color when it has one, else
- * its type's.
+ * its type's (`typeSwatch`).
  */
 export function cardSwatch(
   theme: Theme,
-  card: { categoryId: string; color?: string | null },
+  card: { categoryId: string; color?: string | null; tabId?: string | null },
 ): Swatch {
   const color = card.color;
-  if (color == null || !isHexColor(color)) return categorySwatch(theme, card.categoryId);
+  if (color == null || !isHexColor(color)) return typeSwatch(theme, card);
   let swatch = cardSwatches.get(color);
   if (!swatch) {
     swatch = swatchFromBase(color);

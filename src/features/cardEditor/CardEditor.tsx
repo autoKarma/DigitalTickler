@@ -288,6 +288,7 @@ export function CardEditor({
           >
             <IndexCard
               categoryId={card.categoryId}
+              tabId={card.tabId}
               color={card.color}
               categoryLabel={category?.name ?? ''}
               zone={zone}
@@ -442,6 +443,7 @@ export function CardEditor({
               routines={routines}
               current={mode === 'edit' ? card.routineId : null}
               categoryId={card.categoryId}
+              tabId={card.tabId}
               naming={naming}
               disabled={filing}
               onStartNew={startNewRoutine}
@@ -502,6 +504,7 @@ export function CardEditor({
             ) : (
               <MiniCard
                 categoryId={card.categoryId}
+                tabId={card.tabId}
                 color={card.color}
                 title={card.title.trim() || 'New card'}
                 width={120}

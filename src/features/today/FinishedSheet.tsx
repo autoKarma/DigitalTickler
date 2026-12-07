@@ -105,6 +105,7 @@ function SheetBody({
             <li key={card.id} className={styles.sheetItem}>
               <MiniCard
                 categoryId={card.categoryId}
+                tabId={card.tabId}
                 color={card.color}
                 title={card.title}
                 width={96}

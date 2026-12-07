@@ -1,7 +1,7 @@
 /**
  * The Daily / Weekly / Monthly mode (WL 4.3; D-173).
  *
- * Front to back: Daily (pink), Weekly (warm white), Monthly, Someday (blue), Archive
+ * Front to back: Daily (yellow), Weekly (blue), Monthly (white), Someday (blue), Archive
  * (purple). The tabs sort cards by how often they happen, not by date: a Weekly or Monthly
  * card lives behind its tab, and comes to Today only when the user pulls it there, or on its
  * day when it has a schedule (placement, D-173). Daily is the Today table.
@@ -27,9 +27,9 @@ export function isFrequencyTab(tabId: TabId | null): tabId is FrequencyTabId {
 }
 
 const TABS: Tab[] = [
-  { id: 'daily', label: 'Daily', abbreviation: 'Day', colorId: 'day', order: 0 },
+  { id: 'daily', label: 'Daily', abbreviation: 'Day', colorId: 'daily', order: 0 },
   { id: 'weekly', label: 'Weekly', abbreviation: 'Wk', colorId: 'weekly', order: 1 },
-  { id: 'monthly', label: 'Monthly', abbreviation: 'Mo', colorId: 'future', order: 2 },
+  { id: 'monthly', label: 'Monthly', abbreviation: 'Mo', colorId: 'monthly', order: 2 },
   { id: 'someday', label: 'Someday', abbreviation: 'Smdy', colorId: 'future', order: 3 },
   { id: 'archive', label: 'Archive', abbreviation: 'Arch', colorId: 'archive', order: 4 },
 ];

@@ -381,6 +381,7 @@ export default function FolderPage() {
             <div className={todayStyles.dragOverlay}>
               <MiniCard
                 categoryId={moving.card.categoryId}
+                tabId={moving.card.tabId}
                 color={moving.card.color}
                 title={moving.card.title}
                 width={120}

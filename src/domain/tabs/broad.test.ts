@@ -9,9 +9,9 @@ const BROAD: TabSettings = { mode: 'broad', weekStartsOn: 0, showMonthTabs: true
 describe('Daily / Weekly / Monthly tabs (WL 4.3, D-173)', () => {
   it('lists Daily, Weekly, Monthly, Someday and Archive front to back', () => {
     expect(tabsForMode(BROAD).map((t) => [t.id, t.label, t.colorId, t.order])).toEqual([
-      ['daily', 'Daily', 'day', 0],
+      ['daily', 'Daily', 'daily', 0],
       ['weekly', 'Weekly', 'weekly', 1],
-      ['monthly', 'Monthly', 'future', 2],
+      ['monthly', 'Monthly', 'monthly', 2],
       ['someday', 'Someday', 'future', 3],
       ['archive', 'Archive', 'archive', 4],
     ]);

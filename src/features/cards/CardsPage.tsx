@@ -637,6 +637,7 @@ function CardGrid({
             <div className={boxStyles.slotCard}>
               <IndexCard
                 categoryId={row.card.categoryId}
+                tabId={row.card.tabId}
                 color={row.card.color}
                 categoryLabel={categoryName(row)}
                 zone={row.card.zoneId === null ? undefined : zoneNames.get(row.card.zoneId)}

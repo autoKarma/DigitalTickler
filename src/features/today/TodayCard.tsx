@@ -121,6 +121,7 @@ export function TodayCard({
   return (
     <IndexCard
       categoryId={card.categoryId}
+      tabId={card.tabId}
       color={card.color}
       categoryLabel={categoryLabel}
       zone={zone}

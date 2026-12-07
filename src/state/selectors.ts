@@ -37,14 +37,17 @@ export function boxSections(
   today: LocalDate,
 ): CardBoxSection[] {
   const layout = tabLayout(today, settings);
-  const byTab = new Map<string, { categoryId: string; color: string | null }[]>();
+  const byTab = new Map<
+    string,
+    { categoryId: string; color: string | null; tabId: string | null }[]
+  >();
   for (const card of cards) {
     const kind = kindOf(card.categoryId, categories);
     if (kind === undefined) continue;
     const tabId = placeCard(card, kind, today, layout);
     if (tabId === null) continue;
     const list = byTab.get(tabId) ?? [];
-    list.push({ categoryId: card.categoryId, color: card.color });
+    list.push({ categoryId: card.categoryId, color: card.color, tabId: card.tabId });
     byTab.set(tabId, list);
   }
   return [...layout.tabs]
@@ -69,6 +72,7 @@ export function themeSettings(settings: Settings, categories: readonly Category[
     tabColors: settings.tabColors,
     handwriting: settings.handwriting,
     fontScale: settings.fontScale,
+    mode: settings.mode,
   };
 }
 

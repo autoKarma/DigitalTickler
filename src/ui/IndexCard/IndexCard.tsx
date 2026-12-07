@@ -9,6 +9,8 @@ export interface IndexCardProps {
   categoryId: string;
   /** The card's own color (part 7.2d, D-141), over its type's. */
   color?: string | null | undefined;
+  /** The card's tab: Weekly and Monthly cards have their own colors (D-174). */
+  tabId?: string | null | undefined;
   /** Category name shown in the top-left corner. */
   categoryLabel: string;
   /** Optional zone or other grouping, shown under the category. */
@@ -51,6 +53,7 @@ export interface IndexCardProps {
 export function IndexCard({
   categoryId,
   color = null,
+  tabId = null,
   categoryLabel,
   zone,
   badge,
@@ -74,7 +77,7 @@ export function IndexCard({
   return (
     <article
       className={classes}
-      style={swatchVars(cardSwatch(theme, { categoryId, color }))}
+      style={swatchVars(cardSwatch(theme, { categoryId, color, tabId }))}
       aria-labelledby={titleField === undefined ? titleId : undefined}
       aria-label={titleField === undefined ? undefined : title.trim() || 'New card'}
       data-category={categoryId}

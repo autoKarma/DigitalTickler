@@ -208,6 +208,7 @@ function Review({
         >
           <MiniCard
             categoryId={card.categoryId}
+            tabId={card.tabId}
             color={card.color}
             title={card.title}
             width={MINI_WIDTH}
@@ -359,6 +360,7 @@ function Review({
             <div className={todayStyles.dragOverlay}>
               <MiniCard
                 categoryId={moving.card.categoryId}
+                tabId={moving.card.tabId}
                 color={moving.card.color}
                 title={moving.card.title}
                 width={MINI_WIDTH}
@@ -404,6 +406,7 @@ function Summary({ summary }: { summary: ReviewSummary }) {
               <li key={card.id} className={styles.tile}>
                 <MiniCard
                   categoryId={card.categoryId}
+                  tabId={card.tabId}
                   color={card.color}
                   title={card.title}
                   width={MINI_WIDTH}

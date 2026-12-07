@@ -192,7 +192,7 @@ describe('Tab colors in Settings (part 7.3b)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('offers the Weekly tab color in the Daily / Weekly / Monthly mode only (D-173)', async () => {
+  it('lists the Daily / Weekly / Monthly tabs in that mode (D-174)', async () => {
     await open(undefined, { mode: 'broad' });
     const section = screen.getByRole('region', { name: 'Tab colors' });
     expect(
@@ -200,9 +200,10 @@ describe('Tab colors in Settings (part 7.3b)', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent),
     ).toEqual([
-      'Days of the weekDefault',
+      'DailyDefault',
       'WeeklyDefault',
-      'Future datesDefault',
+      'MonthlyDefault',
+      'SomedayDefault',
       'ArchiveDefault',
     ]);
   });
