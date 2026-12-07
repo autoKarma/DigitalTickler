@@ -869,3 +869,10 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - The Weekly and Monthly **card** colors can't be changed in Settings yet (only their tabs can). A custom color the user gave a type still applies in every mode.
 - A one-time card in this mode keeps the "Pick a day…" calendar button, since it can still have a date.
 - First run offers the mode, with sample tabs in its own colors.
+
+**D-175 · 2026-12-07 · 10.2c · user + Claude** — **Daily / Weekly / Monthly: the folders.** *The user's choices (asked in 10.2b, D-174):* a card done this week or month shows a **medium** shade darker plus a **"✓ Done this week / month"** tag until the period ends; the folder's choice to bring a card to Today is **"Do it today"**; a pulled card dragged back gets **no skip**; metrics count **weeks or months done**.
+
+*Claude's choices:*
+- **Shade:** `doneSwatch` in the theme: the paper 9 points darker and 14 points less saturated (the sample the user picked), lighter instead on a dark paper. `IndexCard.done` (`data-done`), `TodayCard.done` (the tag, in the corner where "From Sat" goes). The list view shades the row and shows "✓ Done this week" in place of the type.
+- **The folder menu** for a Weekly or Monthly card in this mode offers **Daily** (do it today) and the **other** frequency tab (move it there, keeping any set day), with a **Do it today** button and no date to pick. Hint: "Do it today, or tap a folder to move it there." / "Drop it on Daily to do it today, or on another folder." Toasts: "Doing “X” today" and "Moved “X” → Monthly", each with Undo. A card done this week can still be done again.
+- **Metrics** for a Weekly or Monthly card with **no set day**: one square per week (by "Week starts on") or month from when it was filed, dated by the period's first day. Done that week beats a skip; the current period is "today" until done; a week or month paused all through is left out. The auto reset interval for these cards is **yearly**, as for weekly and monthly schedules (D-089). A card **with** a set day keeps counting its days.

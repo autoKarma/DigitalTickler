@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 10 — Additional modes
 - **Branch:** `phase-10-modes` (from `main` after the Phase 9 PR #11 merged)
-- **State:** 10.1, 10.2a and 10.2b done.
+- **State:** 10.1 and 10.2 (a, b, c) done.
 
 ## Next up
-**Phase 10, Part 10.2c — Daily / Weekly / Monthly folders** on `phase-10-modes`: the done shade and check, "Do it today", metrics by weeks or months (all agreed in D-174).
+**Phase 10, Part 10.3 — Switching modes** on `phase-10-modes`: change the layout in Settings, remap cards across layouts with a preview before applying. It's the phase's last part, so it ends with the PR.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -24,7 +24,7 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [ ] **Routine titles left-aligned (2026-12-07):** routine titles are centered now. Align them left, so a long title that is cut off shows the start of its first word rather than the middle words.
 
 ## Open questions for the user
-None for 10.2c: the shade, the wording, drag back and metrics were settled in D-174.
+For 10.3: how cards map between layouts (e.g. Weekly/Monthly cards when leaving Daily / Weekly / Monthly, dated cards into Classic's day tabs), and what the preview looks like. To ask at the start of 10.3.
 
 
 ## Part checklist
@@ -102,7 +102,7 @@ None for 10.2c: the shade, the wording, drag back and metrics were settled in D-
 - [x] 10.1 Classic tickler mode — 2026-12-06 (D-172)
 - [x] 10.2a Daily / Weekly / Monthly: the rules — 2026-12-07 (split from 10.2, D-173)
 - [x] 10.2b Daily / Weekly / Monthly: colors, the editor and first run — 2026-12-07 (D-174)
-- [ ] 10.2c Daily / Weekly / Monthly: the folders (split from 10.2b)
+- [x] 10.2c Daily / Weekly / Monthly: the folders — 2026-12-07 (D-175)
 - [ ] 10.3 Switching modes
 
 ### Phase 11 — Polish and hardening
@@ -113,6 +113,11 @@ None for 10.2c: the shade, the wording, drag back and metrics were settled in D-
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-07 — Part 10.2c
+- Built (D-175): theme `doneSwatch`; `IndexCard.done`, `TodayCard.done` (tag "✓ Done this week / month"); the folder screen shades done cards (cards and list), and for Weekly/Monthly cards offers Daily and the other frequency tab plus `FolderMenu.doToday` ("Do it today"); toasts "Doing “X” today" / "Moved “X” → Monthly". Metrics: `cardMetrics` takes `weekStartsOn` and gives a card with no set day one square per week or month (`periodGrid`); `autoResetInterval`/`resolveResetInterval` take the card's home tab (yearly); `metricsWindow` follows; `useCardMetrics` passes the week start.
+- Tests: domain (`cardMetrics.test.ts` weeks/months, week start, new year, paused week, a set day; `window.test.ts`), RTL (`FolderPage.test.tsx`: shade and tag, last week's reset, list view, Do it today with Undo, Daily and Monthly in the menu), E2E `broad.spec.ts` second test (tap Do it today, drag onto Daily, complete on Today, done at the bottom; screenshots `folder-broad-do-it-today`, `folder-broad-done-this-week`). 1785 unit tests; all 223 E2E pass.
+- For 10.3: the mode lives in `settings.mode`; Weekly/Monthly cards are `recurring` with `tabId` `weekly`/`monthly` and maybe `recurrence: null`, which other modes can't show, so switching away needs a mapping (e.g. give them a schedule, or ask). Theme colors depend on mode via `themeSettings`.
 
 ### 2026-12-07 — Part 10.2b (split: 10.2c is the folders)
 - The user chose (D-174): Daily yellow, Weekly blue, Monthly white, ideas lavender, in this mode only, with matching tabs; the type row Daily · Weekly · Monthly · One-time, then the rest; an optional day for Weekly/Monthly cards; no Repeats button (quick fix ticked). They also settled 10.2c: a medium shade plus "✓ done this week / month", no skip when a pulled card is dragged back, metrics by weeks or months, and "Do it today".
