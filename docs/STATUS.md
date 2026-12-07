@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 10 — Additional modes
 - **Branch:** `phase-10-modes` (from `main` after the Phase 9 PR #11 merged)
-- **State:** 10.1 and 10.2 (a, b, c) done.
+- **State:** Phase 10 done (10.1, 10.2a–c, 10.3); PR open to `main`, waiting for review.
 
 ## Next up
-**Phase 10, Part 10.3 — Switching modes** on `phase-10-modes`: change the layout in Settings, remap cards across layouts with a preview before applying. It's the phase's last part, so it ends with the PR.
+**Phase 11 — Polish and hardening**, part 11.1 (Animation pass), on a new branch `phase-11-polish` once the Phase 10 PR is merged. The quick fixes below can be picked up then too.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -24,7 +24,7 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [ ] **Routine titles left-aligned (2026-12-07):** routine titles are centered now. Align them left, so a long title that is cut off shows the start of its first word rather than the middle words.
 
 ## Open questions for the user
-For 10.3: how cards map between layouts (e.g. Weekly/Monthly cards when leaving Daily / Weekly / Monthly, dated cards into Classic's day tabs), and what the preview looks like. To ask at the start of 10.3.
+None.
 
 
 ## Part checklist
@@ -103,7 +103,7 @@ For 10.3: how cards map between layouts (e.g. Weekly/Monthly cards when leaving 
 - [x] 10.2a Daily / Weekly / Monthly: the rules — 2026-12-07 (split from 10.2, D-173)
 - [x] 10.2b Daily / Weekly / Monthly: colors, the editor and first run — 2026-12-07 (D-174)
 - [x] 10.2c Daily / Weekly / Monthly: the folders — 2026-12-07 (D-175)
-- [ ] 10.3 Switching modes
+- [x] 10.3 Switching modes — 2026-12-07 (D-176)
 
 ### Phase 11 — Polish and hardening
 - [ ] 11.1 Animation pass
@@ -113,6 +113,12 @@ For 10.3: how cards map between layouts (e.g. Weekly/Monthly cards when leaving 
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-07 — Part 10.3 (Phase 10 done)
+- The user chose (D-176): a Card box layout section at the top of Settings; undated cards keep their timing; Weekly/Monthly cards with no set day repeat on the last day of the week or month; the preview lists the moves grouped by where they go; Undo afterwards.
+- Built: `@domain/advance/modeSwitch.ts` (`modeSwitchTarget`, `modeSwitch`); store `planModeSwitch`, `switchMode`, `undoModeSwitch`; `features/settings/LayoutSettingsSection.tsx` (the radio list and the preview sheet).
+- Tests: domain (`modeSwitch.test.ts`, 12), store (`src/state/modeSwitch.test.ts`), RTL (`SettingsPage.layout.test.tsx`), E2E `e2e/modeSwitch.spec.ts` (screenshots `settings-layout`, `settings-layout-preview`, `settings-layout-preview-classic`); `settings.spec.ts` lists the new section. 1803 unit tests; all E2E pass.
+- Not done: the Card types list in Settings still shows "Recurring" in Daily / Weekly / Monthly (types are shared across layouts).
 
 ### 2026-12-07 — Part 10.2c
 - Built (D-175): theme `doneSwatch`; `IndexCard.done`, `TodayCard.done` (tag "✓ Done this week / month"); the folder screen shades done cards (cards and list), and for Weekly/Monthly cards offers Daily and the other frequency tab plus `FolderMenu.doToday` ("Do it today"); toasts "Doing “X” today" / "Moved “X” → Monthly". Metrics: `cardMetrics` takes `weekStartsOn` and gives a card with no set day one square per week or month (`periodGrid`); `autoResetInterval`/`resolveResetInterval` take the card's home tab (yearly); `metricsWindow` follows; `useCardMetrics` passes the week start.
