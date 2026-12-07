@@ -40,6 +40,8 @@ import { ChecklistIcon, GripIcon, SelectTextIcon, TrashIcon } from '@ui/icons/ic
 import { SelectTextSheet } from './SelectTextSheet';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
+import { CarriedCard } from '@ui/motion/CarriedCard';
+import { useFileDrop } from '@ui/motion/useFileDrop';
 import { autosize } from '@ui/keyboard/autosize';
 import { useKeyboardInset } from '@ui/keyboard/useKeyboardInset';
 import { useToastLift } from '@ui/Toast/useToastLift';
@@ -198,8 +200,18 @@ export function CardEditor({
       : undefined;
   const category = categories.find((c) => c.id === card.categoryId);
   /** What the slide-out folders are about: open while the card or a line is carried to a tab. */
-  const folderCard =
-    dragging === null || (!draggedLine && (!filable || dragging !== CARD_DRAG_ID)) ? null : card;
+  const carried =
+    dragging === null || (!draggedLine && (!filable || dragging !== CARD_DRAG_ID))
+      ? null
+      : {
+          line: draggedLine !== undefined,
+          title: draggedLine
+            ? `Schedule “${draggedLine.text.trim()}”`
+            : `File “${card.title.trim() || 'New card'}” in…`,
+        };
+  /** A dropped card or line slides into its folder, with the menu still open (11.1, D-179). */
+  const drop = useFileDrop<NonNullable<typeof carried>>();
+  const menu = carried ?? drop.settling;
 
   const update = (changes: Partial<Card>) => {
     setProblems([]);
@@ -306,6 +318,7 @@ export function CardEditor({
 
   const dragEnd = ({ active, over }: DragEndEvent) => {
     setDragging(null);
+    if (carried) drop.dropped(over?.id ?? null, carried);
     if (!over) return;
     const id = String(active.id);
     if (id.startsWith(LINE_DRAG)) {
@@ -544,38 +557,36 @@ export function CardEditor({
       )}
       {/* Carrying the card or a subtask line slides the folders out (7.4, D-134, D-158). */}
       <FolderMenu
-        card={folderCard}
-        kind={draggedLine ? 'oneTime' : kind}
+        card={menu ? card : null}
+        kind={menu?.line ? 'oneTime' : kind}
         tabs={tabs}
         mode="drag"
         today={today}
         offersToday
-        title={
-          draggedLine
-            ? `Schedule “${draggedLine.text.trim()}”`
-            : `File “${card.title.trim() || 'New card'}” in…`
-        }
+        title={menu?.title}
         onFile={() => undefined}
         onClose={() => undefined}
       />
-      <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
+      <DragOverlay dropAnimation={drop.dropAnimation} modifiers={[centreUnderPointer]}>
         {dragging !== null && (
           <div className={styles.overlay}>
-            {draggedLine ? (
-              <MiniCard
-                categoryId={SUBTASK_CATEGORY}
-                title={subtaskTitle(card.title, draggedLine.text)}
-                width={120}
-              />
-            ) : (
-              <MiniCard
-                categoryId={card.categoryId}
-                tabId={card.tabId}
-                color={card.color}
-                title={card.title.trim() || 'New card'}
-                width={120}
-              />
-            )}
+            <CarriedCard>
+              {draggedLine ? (
+                <MiniCard
+                  categoryId={SUBTASK_CATEGORY}
+                  title={subtaskTitle(card.title, draggedLine.text)}
+                  width={120}
+                />
+              ) : (
+                <MiniCard
+                  categoryId={card.categoryId}
+                  tabId={card.tabId}
+                  color={card.color}
+                  title={card.title.trim() || 'New card'}
+                  width={120}
+                />
+              )}
+            </CarriedCard>
           </div>
         )}
       </DragOverlay>

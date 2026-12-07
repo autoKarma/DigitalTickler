@@ -35,6 +35,8 @@ import { pendingCatchUp, useAppStore, type CatchUpChange } from '@state/index';
 import { Button } from '@ui/Button/Button';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
+import { CarriedCard } from '@ui/motion/CarriedCard';
+import { useFileDrop } from '@ui/motion/useFileDrop';
 import { MotionCard } from '@ui/motion/MotionCard';
 import { Page } from '@ui/Page/Page';
 import { useTableTone } from '@ui/theme/useTableTone';
@@ -114,6 +116,9 @@ export default function CatchUpPage() {
     pendingCatchUp({ cards, categories, pastRecords, today, catchUpFrom }),
   );
   const [moving, setMoving] = useState<Moving | null>(null);
+  /** A dropped card slides into its folder, with the menu still open (11.1, D-179). */
+  const filing = useFileDrop<Moving>();
+  const menu = moving ?? filing.settling;
   const busy = useRef(new Set<string>());
   const { justDragged, dragEnded } = useDragClickGuard();
   const sensors = useCardSensors();
@@ -131,8 +136,8 @@ export default function CatchUpPage() {
     pastRecords.find((r) => r.cardId === item.cardId && r.date === item.date)?.outcome ?? null;
   const unanswered = items.filter((item) => answerOf(item) === null).length;
   const folders = useMemo(
-    () => (moving ? menuTabs(moving.kind, today, settings) : []),
-    [moving, today, settings],
+    () => (menu ? menuTabs(menu.kind, today, settings) : []),
+    [menu, today, settings],
   );
 
   // Everything marked: back to Today (the last Undo toast stays up there).
@@ -263,6 +268,7 @@ export default function CatchUpPage() {
   };
   const dragEnd = ({ over }: DragEndEvent) => {
     dragEnded();
+    if (moving) filing.dropped(over?.id ?? null, moving);
     if (moving && over) move(moving, { tabId: String(over.id) });
     else setMoving(null);
   };
@@ -453,27 +459,29 @@ export default function CatchUpPage() {
         </div>
         <HardToStartDialog card={asking} afterSkips={afterSkips} onClose={closeAsking} />
         <FolderMenu
-          card={moving?.card ?? null}
-          kind={moving?.kind ?? 'oneTime'}
+          card={menu?.card ?? null}
+          kind={menu?.kind ?? 'oneTime'}
           tabs={folders}
-          mode={moving?.mode ?? 'drag'}
+          mode={menu?.mode ?? 'drag'}
           today={today}
           onFile={(target) => {
             if (moving) move(moving, target);
           }}
           onClose={closeMenu}
-          pastDay={moving ? formatShortDate(moving.item.date) : undefined}
+          pastDay={menu ? formatShortDate(menu.item.date) : undefined}
         />
-        <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
+        <DragOverlay dropAnimation={filing.dropAnimation} modifiers={[centreUnderPointer]}>
           {moving?.mode === 'drag' && (
             <div className={styles.dragOverlay}>
-              <MiniCard
-                categoryId={moving.card.categoryId}
-                tabId={moving.card.tabId}
-                color={moving.card.color}
-                title={moving.card.title}
-                width={120}
-              />
+              <CarriedCard>
+                <MiniCard
+                  categoryId={moving.card.categoryId}
+                  tabId={moving.card.tabId}
+                  color={moving.card.color}
+                  title={moving.card.title}
+                  width={120}
+                />
+              </CarriedCard>
             </div>
           )}
         </DragOverlay>

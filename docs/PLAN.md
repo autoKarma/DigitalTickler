@@ -354,7 +354,7 @@ Split in two (D-173): the mode organizes how often things are done, not dates.
 ## Phase 11 — Polish and hardening · `phase-11-polish`
 
 ### 11.1 Animation pass
-- Lift, slide-to-file, flip, miniaturize, condense; tuned for 60 fps on mid-range phones.
+- Lift, slide-to-file, miniaturize, condense; tuned for 60 fps on mid-range phones. Quick and light (about 0.2 s, soft settle, no bounce); a card dropped on a folder shrinks and slips behind its tab. No flip (the user's choice, D-179).
 
 ### 11.2 Performance
 - Budget: Lighthouse performance ≥ 90 on mobile; time-to-interactive targets; 1,000-card data set stays smooth. Lighthouse CI job.

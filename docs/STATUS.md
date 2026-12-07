@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 11 — Polish and hardening
 - **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 not started.
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179).
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.1 (Animation pass), on `phase-11-polish` (restarted from `main` after PR #13 merged). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 — Polish and hardening**, part 11.2 (Performance), on `phase-11-polish`. The weekly review quick fix is still open (see below). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -109,13 +109,19 @@ None.
 - [x] 10.3 Switching modes — 2026-12-07 (D-176)
 
 ### Phase 11 — Polish and hardening
-- [ ] 11.1 Animation pass
+- [x] 11.1 Animation pass — 2026-12-07 (D-179)
 - [ ] 11.2 Performance
 - [ ] 11.3 Accessibility
 - [ ] 11.4 Starter templates
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-07 — Part 11.1
+- The user chose (D-179): no flip; quick and light (about 0.2 s, no bounce); a card dropped on a folder shrinks and slips behind its tab.
+- Built: `@ui/motion/CarriedCard.tsx` (the lift), `@ui/motion/fileDrop.ts` (the drop animation, Web Animations API), `@ui/motion/useFileDrop.ts` (keeps the menu open while the card goes in). Used on Today, Catch-up, the weekly review and the card editor. `settle()` replaces `dropSpring`.
+- Tests: `fileDrop.test.ts`, `CarriedCard.test.tsx` (also `useFileDrop`), `motion.test.tsx`; E2E `e2e/motion.spec.ts` (screenshots `motion-carry`, `motion-file-into-folder`; reduced motion; a frame-time check at 4× CPU).
+- Not done: the weekly review quick fix (logged above, not part of 11.1).
 
 ### 2026-12-07 — Part 10.3 (Phase 10 done)
 - The user chose (D-176): a Card box layout section at the top of Settings; undated cards keep their timing; Weekly/Monthly cards with no set day repeat on the last day of the week or month; the preview lists the moves grouped by where they go; Undo afterwards.
