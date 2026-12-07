@@ -4,11 +4,11 @@
 
 ## Current position
 - **Phase:** 10 — Additional modes
-- **Branch:** `phase-10-modes` (from `main` after the Phase 9 PR #11 merged)
-- **State:** Phase 10 done (10.1, 10.2a–c, 10.3); PR open to `main`, waiting for review.
+- **Branch:** `phase-11-polish` (from `main` after the Phase 10 PR #12 merged)
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). 11.1 not started.
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.1 (Animation pass), on a new branch `phase-11-polish` once the Phase 10 PR is merged. The quick fixes below can be picked up then too.
+**Phase 11 — Polish and hardening**, part 11.1 (Animation pass), on `phase-11-polish` (the quick fixes are already on it). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -21,7 +21,7 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [x] **No Recurring button in the editor's bottom tray for recurring cards (2026-12-06):** done 2026-12-07 in 10.2b (D-174). it repeats what the card already is, and it covers the recurrence picker.
 - [x] **Less of each card showing in the card box (2026-12-06):** done 2026-12-07 (D-178): each card is a thin line. show less of the top of each card behind a tab. With six or seven cards behind one tab, that tab takes up a large share of the box.
 - [x] **Cards/Zones fits the phone's width (2026-12-07):** done 2026-12-07 (D-178): long card titles stretched the Cards list. the Cards/Zones screen is wider than the phone, so it scrolls sideways. Everything should fit within the screen's width.
-- [ ] **Select a card's whole text and checklist (2026-12-07):** selecting text in a card's notes or checklist stops at one line. It should be possible to select the whole list at once, for example to copy it.
+- [x] **Select a card's whole text and checklist (2026-12-07):** done 2026-12-07 (D-178): Select text in the editor's tray. selecting text in a card's notes or checklist stops at one line. It should be possible to select the whole list at once, for example to copy it.
 - [x] **Routine titles left-aligned (2026-12-07):** done 2026-12-07 (D-178). routine titles are centered now. Align them left, so a long title that is cut off shows the start of its first word rather than the middle words.
 - [x] **Hold to drag works the first time while typing (2026-12-07):** done 2026-12-07 (D-178): the keyboard closing resized the window, which cancelled the drag. in the card editor (and maybe elsewhere), when the cursor is in the card's text and the user holds the drag area, the folder menu slides out and straight back in, and the user has to let go and hold again to drag. A hold should start the drag at once, so the card can be dropped on a folder without letting go.
 
