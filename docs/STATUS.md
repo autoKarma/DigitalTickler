@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 10 — Additional modes
-- **Branch:** `phase-11-polish` (from `main` after the Phase 10 PR #12 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 open to `main` with just these fixes, waiting for review. 11.1 not started.
+- **Phase:** 11 — Polish and hardening
+- **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 not started.
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.1 (Animation pass), on a fresh `phase-11-polish` from `main` once PR #13 (the quick fixes) is merged. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 — Polish and hardening**, part 11.1 (Animation pass), on `phase-11-polish` (restarted from `main` after PR #13 merged). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -24,6 +24,7 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [x] **Select a card's whole text and checklist (2026-12-07):** done 2026-12-07 (D-178): Select text in the editor's tray. selecting text in a card's notes or checklist stops at one line. It should be possible to select the whole list at once, for example to copy it.
 - [x] **Routine titles left-aligned (2026-12-07):** done 2026-12-07 (D-178). routine titles are centered now. Align them left, so a long title that is cut off shows the start of its first word rather than the middle words.
 - [x] **Hold to drag works the first time while typing (2026-12-07):** done 2026-12-07 (D-178): the keyboard closing resized the window, which cancelled the drag. in the card editor (and maybe elsewhere), when the cursor is in the card's text and the user holds the drag area, the folder menu slides out and straight back in, and the user has to let go and hold again to drag. A hold should start the drag at once, so the card can be dropped on a folder without letting go.
+- [ ] **Weekly review only on review day, and once (2026-12-07):** the review banner came back on Monday after the user had finished the review on Sunday night, again after re-importing their cards, and again after filing a new card behind Next week. It should come up only on the review day, and once finished, not again until the next review day. Two causes found: (1) `reviewDoneOn` is not in backups, and an import clears it (the meta table is emptied), so a re-import forgets the finished review; keep it across an import, as `lastExported` is, or put it in backups. (2) D-167 offers the review from its review day until the next one whenever a card is waiting, so a missed or unfinished review stays on offer all week. The user now wants it on the review day only (this changes D-167). Ask: if the review day is missed entirely, should it be offered the next day, or skipped until next week?
 
 ## Open questions for the user
 None.
