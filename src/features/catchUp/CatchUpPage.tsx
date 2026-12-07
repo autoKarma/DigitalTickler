@@ -6,6 +6,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
+import { typeName } from '@domain/cards/typeOptions';
 import { LayoutGroup } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { goBack, hrefForCard, hrefForRoutine, navigate } from '@app/router';
@@ -125,7 +126,7 @@ export default function CatchUpPage() {
 
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
-  const categoryName = (card: Card) => categories.find((c) => c.id === card.categoryId)?.name ?? '';
+  const categoryName = (card: Card) => typeName(card, categories, settings.mode);
   const answerOf = (item: CatchUpItem) =>
     pastRecords.find((r) => r.cardId === item.cardId && r.date === item.date)?.outcome ?? null;
   const unanswered = items.filter((item) => answerOf(item) === null).length;

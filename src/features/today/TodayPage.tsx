@@ -6,6 +6,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
+import { typeName } from '@domain/cards/typeOptions';
 import { LayoutGroup } from 'framer-motion';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { hrefForCard, hrefForRoutine } from '@app/router';
@@ -142,7 +143,7 @@ export default function TodayPage() {
     return { lines, span: routineSpan(lines.length, projectCapacity) };
   };
   const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
-  const categoryName = (card: Card) => categories.find((c) => c.id === card.categoryId)?.name ?? '';
+  const categoryName = (card: Card) => typeName(card, categories, settings.mode);
   const folders = useMemo(
     () =>
       moving

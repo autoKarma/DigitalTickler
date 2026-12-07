@@ -234,17 +234,121 @@ describe('CardEditorPage', () => {
       expect(screen.getByLabelText('Date')).toHaveFocus();
     });
 
-    it('recurring cards get a Repeats button instead, which goes to the schedule', async () => {
+    it('recurring cards get no chips and no Repeats button: the schedule is in view (quick fix, D-174)', async () => {
       await open('recurring');
       expect(chips()).not.toBeInTheDocument();
-      await userEvent.click(screen.getByRole('button', { name: 'Repeats' }));
-      expect(screen.getByRole('combobox', { name: 'Repeats' })).toHaveFocus();
+      expect(screen.queryByRole('button', { name: 'Repeats' })).not.toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Repeats' })).toBeVisible();
     });
 
     it('daily cards get neither', async () => {
       await open('daily');
       expect(chips()).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Repeats' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('in Daily / Weekly / Monthly (D-174)', () => {
+    async function open(card?: Parameters<typeof createCard>[0]) {
+      const { store, repos } = await testStore({ firstRunDone: true, mode: 'broad' });
+      if (card) await repos.cards.save(createCard({ status: 'draft', ...card }, testCtx()));
+      await store.getState().load();
+      render(
+        <StoreProvider store={store}>
+          <CardEditorPage />
+          <StoreToast />
+        </StoreProvider>,
+      );
+      return { store, repos };
+    }
+    const typeNames = () =>
+      within(screen.getByRole('radiogroup', { name: 'Card type' }))
+        .getAllByRole('radio')
+        .map((b) => b.getAttribute('aria-label') ?? b.textContent);
+
+    it('offers Daily, Weekly, Monthly and One-time first, then the other types', async () => {
+      await open();
+      expect(typeNames().slice(0, 4)).toEqual(['Daily', 'Weekly', 'Monthly', 'One-time']);
+      expect(typeNames()).toContain('Idea');
+    });
+
+    it('gives every type the chips Today, Daily, Weekly and Monthly, with no date picker', async () => {
+      await open({ categoryId: 'recurring', tabId: 'weekly' });
+      const group = screen.getByRole('group', { name: 'Quick file' });
+      expect(
+        within(group)
+          .getAllByRole('button')
+          .map((b) => b.textContent),
+      ).toEqual(['Today', 'Daily', 'Weekly', 'Monthly']);
+      expect(screen.getByRole('button', { name: 'Weekly' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+
+    it('the Monthly chip files the card as a Monthly card with no schedule', async () => {
+      const { repos } = await open();
+      await userEvent.type(screen.getByRole('textbox', { name: 'Title' }), 'Clean the fridge');
+      await userEvent.click(
+        within(screen.getByRole('group', { name: 'Quick file' })).getByRole('button', {
+          name: 'Monthly',
+        }),
+      );
+      expect(await screen.findByText('Filed “Clean the fridge”')).toBeInTheDocument();
+      expect(await repos.cards.list()).toMatchObject([
+        {
+          title: 'Clean the fridge',
+          status: 'active',
+          categoryId: 'recurring',
+          tabId: 'monthly',
+          dueDate: null,
+          recurrence: null,
+        },
+      ]);
+    });
+
+    it('a Weekly card may be given days of the week, and later none', async () => {
+      const { repos } = await open({ categoryId: 'recurring', tabId: 'weekly', title: 'Bins' });
+      expect(screen.queryByRole('combobox', { name: 'Repeats' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Set a day (optional)' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Monday' }));
+      expect(screen.getByRole('button', { name: 'Monday' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+      expect((await repos.cards.list())[0]?.recurrence).toMatchObject({
+        freq: 'weekly',
+        byWeekday: [1],
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'No set day' }));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+      expect((await repos.cards.list())[0]?.recurrence).toBeNull();
+    });
+
+    it('a Monthly card may be given the first Friday', async () => {
+      const { repos } = await open({ categoryId: 'recurring', tabId: 'monthly', title: 'Bills' });
+      expect(screen.getByRole('article', { name: 'Bills' })).toHaveTextContent(/^Monthly/);
+      await userEvent.click(screen.getByRole('button', { name: 'Set a day (optional)' }));
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'On' }), 'nthWeekday');
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Day' }), 'Friday');
+      expect(screen.getByText(/It comes to Today by itself on its day/)).toBeInTheDocument();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+      expect((await repos.cards.list())[0]?.recurrence).toMatchObject({
+        freq: 'monthly',
+        monthly: { by: 'nthWeekday', nth: 1, weekday: 5 },
+      });
+    });
+
+    it('picking Weekly on a Monthly card moves it, and drops a schedule that does not suit', async () => {
+      const { repos } = await open({ categoryId: 'recurring', tabId: 'monthly', title: 'Bills' });
+      await userEvent.click(screen.getByRole('button', { name: 'Set a day (optional)' }));
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'On' }), 'dayOfMonth');
+      await userEvent.click(screen.getByRole('radio', { name: 'Weekly' }));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+      expect(await repos.cards.list()).toMatchObject([
+        { categoryId: 'recurring', tabId: 'weekly', recurrence: null },
+      ]);
     });
   });
 

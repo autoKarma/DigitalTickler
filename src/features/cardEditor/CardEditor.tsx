@@ -14,16 +14,17 @@ import {
   SUBTASK_CATEGORY,
   subtaskMenuTabs,
   subtaskTitle,
+  type QuickFileChip,
   type RoutineChoice,
   type RoutineFileProblemCode,
 } from '@domain/advance';
+import { isFrequencyTab } from '@domain/tabs';
 import {
   editableDetails,
   kindOf,
   toggleChecklist,
   type Card,
   type Category,
-  type CategoryId,
   type DetailBlock,
   type DetailsEdit,
   type IdGenerator,
@@ -34,7 +35,7 @@ import {
   type TabId,
 } from '@domain/model';
 import { Button } from '@ui/Button/Button';
-import { ChecklistIcon, GripIcon, RepeatIcon, TrashIcon } from '@ui/icons/icons';
+import { ChecklistIcon, GripIcon, TrashIcon } from '@ui/icons/icons';
 import { IndexCard } from '@ui/IndexCard/IndexCard';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { autosize } from '@ui/keyboard/autosize';
@@ -45,8 +46,10 @@ import { DatePicker } from './DatePicker';
 import { CARD_DRAG_ID, centreUnderPointer, useCardSensors } from './dragToTab';
 import { FILE_PROBLEM_TEXT } from './messages';
 import { QuickDates } from './QuickDates';
+import { FrequencySchedule } from './FrequencySchedule';
 import { RecurrencePicker } from './RecurrencePicker';
 import { typeChange } from '@domain/cards/categories';
+import { frequencyChange, typeKeyOf, typeName, typeOptions } from '@domain/cards/typeOptions';
 import { RoutineRail } from './RoutineRail';
 import { LINE_DRAG } from './SubtaskLineEnd';
 import { routineDropTarget } from './routineDrop';
@@ -70,8 +73,11 @@ export interface CardEditorProps {
   onChange: (card: Card) => void;
   /** Presses File (or Save); resolves to what is still missing, or null when it was filed. */
   onFile: () => Promise<Missing>;
-  /** Drops the card on a slide-out folder, or taps a quick date: files it there at once. */
-  onFileIn: (tabId: TabId) => Promise<Missing>;
+  /**
+   * Drops the card on a slide-out folder, or taps a quick date: files it there at once,
+   * with any changes the chip makes first (a type, in Daily / Weekly / Monthly, D-174).
+   */
+  onFileIn: (tabId: TabId, changes?: Partial<Card>) => Promise<Missing>;
   /** The routines, for a daily card (part 5.1). */
   routines?: readonly Routine[];
   /**
@@ -165,6 +171,8 @@ export function CardEditor({
   }, [mode]);
 
   const kind = kindOf(card.categoryId, categories) ?? 'oneTime';
+  /** The type row: in Daily / Weekly / Monthly, Weekly and Monthly stand for Recurring (D-174). */
+  const types = useMemo(() => typeOptions(categories, settings.mode), [categories, settings.mode]);
   const filable = kind === 'oneTime' || kind === 'idea' || kind === 'project';
   const routinable = kind === 'daily' && onFileInRoutine !== undefined;
   /** The folders that slide out while the card or a line is carried (7.4, D-158). */
@@ -192,6 +200,22 @@ export function CardEditor({
     setProblems([]);
     onChange({ ...card, ...changes });
   };
+  /** The changes picking a type makes: Weekly and Monthly also pick the tab (D-174). */
+  const typeChanges = (key: string): Partial<Card> => {
+    const option = types.find((o) => o.key === key);
+    if (!option) return {};
+    if (option.tabId !== null) return frequencyChange(card, option);
+    const picked = categories.find((c) => c.id === option.categoryId);
+    if (!picked) return { categoryId: option.categoryId };
+    // A type with a default frequency fills in the repeat (D-153).
+    return {
+      ...frequencyChange(card, option),
+      ...typeChange(card, picked, today, settings.weekStartsOn),
+    };
+  };
+  const pickType = (key: string) => {
+    update(typeChanges(key));
+  };
   const edit = ({ blocks: details, focus: caret }: DetailsEdit) => {
     update({ details });
     setFocus({ ...caret, seq: ++seq.current });
@@ -218,7 +242,30 @@ export function CardEditor({
       setFiling(false);
     }
   };
-  const file = (into?: TabId) => settle(into === undefined ? onFile() : onFileIn(into));
+  const file = (into?: TabId, changes?: Partial<Card>) =>
+    settle(into === undefined ? onFile() : changes ? onFileIn(into, changes) : onFileIn(into));
+  /** A quick chip: files the card there; in Daily / Weekly / Monthly it also sets the type. */
+  const fileWithChip = (chip: QuickFileChip) => {
+    if (chip.kind === undefined) {
+      void file(chip.tabId);
+      return;
+    }
+    const key = chip.kind === 'recurring' ? `recurring:${chip.tabId}` : chip.kind;
+    void file(chip.tabId, typeChanges(key));
+  };
+  /** The chip for where the card would go now: in Daily / Weekly / Monthly, by type too. */
+  const chipPressed = (chip: QuickFileChip) => {
+    if (chip.kind === undefined) return chip.tabId === previewId;
+    if (chip.kind !== kind) return false;
+    return chip.kind === 'daily' || chip.tabId === previewId;
+  };
+  /** A Weekly or Monthly card: its schedule is optional, and only names days (D-174). */
+  const frequencyTab =
+    settings.mode === 'broad' && kind === 'recurring' && isFrequencyTab(card.tabId)
+      ? card.tabId
+      : null;
+  /** Daily / Weekly / Monthly: the chips set the type, so every type gets them (D-174). */
+  const chipsShown = filable || settings.mode === 'broad';
   const fileInRoutine = (choice: RoutineChoice) => {
     if (onFileInRoutine) void settle(onFileInRoutine(choice));
   };
@@ -290,7 +337,7 @@ export function CardEditor({
               categoryId={card.categoryId}
               tabId={card.tabId}
               color={card.color}
-              categoryLabel={category?.name ?? ''}
+              categoryLabel={typeName(card, categories, settings.mode) || (category?.name ?? '')}
               zone={zone}
               title={card.title}
               headingLevel={2}
@@ -369,33 +416,20 @@ export function CardEditor({
             onClick={onDelete}
             disabled={filing}
           />
-          {filable && (
+          {chipsShown && (
             <QuickDates
               chips={chips}
-              current={previewId}
+              pressed={chipPressed}
               disabled={filing}
-              onFile={(tabId) => void file(tabId)}
-              onMore={() => {
-                goToFiling('[data-picker="date"] input[type="date"]');
-              }}
+              onFile={fileWithChip}
+              onMore={
+                filable
+                  ? () => {
+                      goToFiling('[data-picker="date"] input[type="date"]');
+                    }
+                  : undefined
+              }
             />
-          )}
-          {kind === 'recurring' && (
-            <div className={styles.chips}>
-              <button
-                type="button"
-                className={styles.chip}
-                onPointerDown={(event) => {
-                  event.preventDefault();
-                }}
-                onClick={() => {
-                  goToFiling('[data-picker="repeats"] select');
-                }}
-              >
-                <RepeatIcon size={18} />
-                Repeats
-              </button>
-            </div>
           )}
           <Button
             className={styles.checklist}
@@ -425,7 +459,18 @@ export function CardEditor({
               }}
             />
           )}
-          {kind === 'recurring' && (
+          {frequencyTab !== null && (
+            <FrequencySchedule
+              frequency={frequencyTab}
+              rule={card.recurrence}
+              today={today}
+              weekStart={settings.weekStartsOn}
+              onChange={(recurrence) => {
+                update({ recurrence });
+              }}
+            />
+          )}
+          {kind === 'recurring' && frequencyTab === null && (
             <RecurrencePicker
               rule={card.recurrence}
               today={today}
@@ -443,7 +488,6 @@ export function CardEditor({
               routines={routines}
               current={mode === 'edit' ? card.routineId : null}
               categoryId={card.categoryId}
-              tabId={card.tabId}
               naming={naming}
               disabled={filing}
               onStartNew={startNewRoutine}
@@ -458,14 +502,11 @@ export function CardEditor({
         <div className={styles.typeArea}>
           <TypePicker
             categories={categories}
-            value={card.categoryId}
-            onChange={(categoryId: CategoryId) => {
+            options={types}
+            value={typeKeyOf(card, settings.mode)}
+            onChange={(key) => {
               setNaming(false);
-              const picked = categories.find((c) => c.id === categoryId);
-              // A type with a default frequency fills in the repeat (D-153).
-              update(
-                picked ? typeChange(card, picked, today, settings.weekStartsOn) : { categoryId },
-              );
+              pickType(key);
             }}
           />
           <ColorRow

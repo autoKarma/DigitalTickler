@@ -5,6 +5,8 @@ import {
   customRule,
   matchingPreset,
   monthlyChoices,
+  monthlySchedule,
+  weeklySchedule,
   recurrencePresets,
   restartFrom,
   withFrequency,
@@ -152,5 +154,43 @@ describe('custom rule editing', () => {
     expect(restartFrom({ ...tuesdays, byWeekday: [] }, d('2026-12-20')).start).toBe(today);
     // No fitting day before the end: keep today rather than failing.
     expect(restartFrom(never, today).start).toBe(today);
+  });
+});
+
+describe('schedules for Weekly and Monthly cards (D-174)', () => {
+  // Monday 7 December 2026.
+  const today = localDate('2026-12-07');
+
+  it('every week on the chosen days, from the first of them on or after today', () => {
+    expect(weeklySchedule([5, 1, 5], today)).toEqual({
+      freq: 'weekly',
+      interval: 1,
+      byWeekday: [1, 5],
+      start: '2026-12-07',
+      end: { type: 'never' },
+    });
+    expect(weeklySchedule([3], today)?.start).toBe('2026-12-09');
+  });
+
+  it('no days: no schedule', () => {
+    expect(weeklySchedule([], today)).toBeNull();
+  });
+
+  it('every month on a date', () => {
+    const rule = monthlySchedule({ by: 'dayOfMonth', day: 3 }, today);
+    expect(rule).toMatchObject({ freq: 'monthly', interval: 1, start: '2027-01-03' });
+    expect(recurrenceSummary(rule)).toMatch(/3/);
+  });
+
+  it('every month on the first Friday', () => {
+    const rule = monthlySchedule({ by: 'nthWeekday', nth: 1, weekday: 5 }, today);
+    // The first Friday of January 2027 is the 1st.
+    expect(rule.start).toBe('2027-01-01');
+    expect(occursOn(rule, localDate('2027-02-05'))).toBe(true);
+  });
+
+  it('the last day of a short month', () => {
+    const rule = monthlySchedule({ by: 'dayOfMonth', day: 31 }, localDate('2027-02-01'));
+    expect(recurrenceProblems(rule)).toEqual([]);
   });
 });

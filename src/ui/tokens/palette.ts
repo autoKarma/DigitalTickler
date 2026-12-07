@@ -45,7 +45,7 @@ export const defaultTabColors: Record<TabColorId, string> = {
   day: '#f6c4d2', // pink: days of the week
   daily: '#f5e39a', // yellow: the Daily tab of Daily / Weekly / Monthly (D-174)
   weekly: '#bfd7f1', // blue: its Weekly tab
-  monthly: '#f1e8d4', // white: its Monthly tab, a shade deeper than card stock to show
+  monthly: '#faf6ec', // white: its Monthly tab, a shade deeper than card stock to show
   future: '#bfd7f1', // blue: future dates
   archive: '#ddd0f1', // purple: archive
 };

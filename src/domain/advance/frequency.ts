@@ -25,7 +25,7 @@ import { pullCard } from './pull';
  * The tab a repeating card lives behind: the Weekly or Monthly tab it was filed in, else
  * the one its schedule suits (D-173). Null for a card with neither.
  */
-export function homeTab(card: Card): FrequencyTabId | null {
+export function homeTab(card: Pick<Card, 'tabId' | 'recurrence'>): FrequencyTabId | null {
   if (isFrequencyTab(card.tabId)) return card.tabId;
   const rule = card.recurrence;
   if (!rule) return null;

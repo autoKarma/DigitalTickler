@@ -6,6 +6,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
+import { typeName } from '@domain/cards/typeOptions';
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import { folderIdFromHash, hrefForCard, useHash } from '@app/router';
 import {
@@ -109,7 +110,7 @@ export default function FolderPage() {
   const { justDragged, dragEnded } = useDragClickGuard();
   const projectCapacity = useProjectCapacity(fit?.cardWidth);
   const kindFor = (card: Card): CardKind => kindOf(card.categoryId, categories) ?? 'oneTime';
-  const categoryName = (card: Card) => categories.find((c) => c.id === card.categoryId)?.name ?? '';
+  const categoryName = (card: Card) => typeName(card, categories, settings.mode);
   const view = settings.folderView;
   const isPaused = (card: Card) => activePause(card, today) !== null;
   /**
