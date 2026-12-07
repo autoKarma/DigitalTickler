@@ -811,3 +811,80 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - `Settings.hardToStart: { ask, afterSkips }`. It's added by the v11 migration, which isn't on `main` yet, so there's no v12. Turned off, no card is asked about and `nudgedAt` isn't touched, so skips made while it was off count when it's turned back on. The number is kept while the nudge is off. A stored value only needs to be a whole number ≥ 1 (the 2–10 range is the stepper's).
 - Route `#/settings/<section>`: Settings scrolls the section's heading into view and focuses it. Only `nudges` is linked for now.
 
+
+**D-172 · 2026-12-06 · 10.1 · user + Claude** — **Classic tickler mode** (WL 4.2). *The user's choices (all the recommended options):*
+- **Tabs:** 1–31 (pink), January–December (blue), **Someday and Archive**, as in Days + Seasons.
+- **Rolling month:** today's tab and the tabs after it are this month; tabs for earlier days hold next month's dates. A tab whose day doesn't exist that month (31 in a 30-day month, 29–31 in February) has no date. The rest of next month goes behind its month tab, then the months after it.
+- **No Next week tab, so "next week" means 7–13 days out:** the weekly review shows the day tabs for 7–13 days after the review day, plus next month's tab when that month starts in the coming week. The **Next week** quick chip files on the day a week from today. **Break into steps** files the steps a week from today.
+
+*Built (Claude):*
+- `@domain/tabs/classic.ts` (`classicMode`), plugged into the tab engine. Tab ids `d1`–`d31` and the existing `jan`–`dec`. The day tabs run from today to the day before today's day-of-month next month, or to the end of next month when it lacks that day (from Jan 31: Jan 31 and all of February). **Month tabs reach 12 months ahead**, so this month's own tab is next year's month, with Someday after that. That's one month more than Days + Seasons (D-055), so that each of the twelve month tabs has a month. `showMonthTabs` is ignored: the months are always there, and Settings hides that switch in Classic. The every-date property check runs on Classic too.
+- **Filing behind a day tab** gives the card the next date with that day of the month (`nextDateWithDay`). A tab with no date this time round gives the next month that has the day.
+- **Month tabs at month start:** an undated card behind a month tab waits there until its month starts. Then it comes to today's tab (`needsReschedule`, still behind its month tab) to be given a day, as cards are sorted out of a paper month tab. `advanceBucket` and `rollover` take the mode for this.
+- **Folders when dragging off Today:** the coming days in date order, then the months, then Someday. Day tabs with no date this time round are left out.
+- **Wording:** in Classic the steps page says "Each becomes a card a week from today", and the toast says "Made N cards a week from today". The week-start hint is "Sets the day a week begins."
+- **First run:** Classic can be chosen. Daily / Weekly / Monthly is still "Coming soon" (10.2). Changing mode later is 10.3.
+
+**D-173 · 2026-12-07 · 10.2a · user + Claude** — **Daily / Weekly / Monthly mode** (WL 4.3). *The user explained* that this layout organizes **how often** things are done, not when: tasks done every day, once a week or once a month, with no hard dates. *The user's choices:*
+- **Tabs:** Daily (pink), Weekly (a new **warm white** tab color, which can be changed like the others, D-072), Monthly (blue), Someday and Archive.
+- **Nothing comes to Today on its own**, except daily cards, which live there. The user pulls a Weekly or Monthly card to Today when they choose.
+- **Optional schedules:** by default a Weekly or Monthly card has no schedule. A card *can* have one ("Mondays", "the first Friday"); it then **comes to Today on its day** by itself.
+- **A pulled card:** done, it goes back behind its tab and counts as done. If the day ends first, it goes back quietly, with no skip unless the user taps Skip.
+- **Quick-file chips:** Today · Daily · Weekly · Monthly (no Next week / Next month). Today makes a one-time card for today; Daily a daily card; Weekly and Monthly a repeating card behind that tab, with no schedule. The chip sets the card's type.
+- **Done this week or month (added by the user):** a card done from Weekly shows a shade darker until the week ends; one from Monthly until the month ends; then the colors reset. **Done cards move to the bottom of their tab**, so the ones still to do stay at the top.
+- **Weekly review:** shows Weekly every week, and Monthly at the month's last review. Cards left where they are get no skip.
+
+*Built (Claude), the rules (10.2a):*
+- `@domain/tabs/broad.ts` (`broadMode`). Tab ids `daily`, `weekly`, `monthly`, `someday`, `archive`; new tab color id `weekly` (default `#f3ead6`, a shade deeper than the One-time card's warm white so the divider shows). Since the engine needs every date to have a tab, the tabs also stand for dates: Daily today, Weekly the next 7 days, Monthly to the same date next month, then Someday. They only matter for dated one-time cards. The week start and the month-tab switch don't change the tabs.
+- **Data:** a Weekly or Monthly card is a recurring card behind `tabId: 'weekly' | 'monthly'` (its home). With no schedule it has `recurrence: null`, which `finishProblems` now allows behind those two tabs only. With a schedule it keeps its home tab and is dated with its next day (`fileNewCard`). Moving it between Weekly and Monthly keeps its day. No schema change.
+- `@domain/advance/frequency.ts`:
+  - `homeTab`: the card's tab, or for a card with only a schedule, the one that suits it: up to weekly → Weekly, otherwise Monthly.
+  - `pullToToday` dates a card with no schedule today, still behind its home. A scheduled card is pulled with `pullCard` (D-102).
+  - `backHome`, and `moveRepeatingInBox` for moves from an opened folder.
+  - `doneThisPeriod`: a completion since the start of the week (by "Week starts on") or of the month.
+  - `periodRecordsFrom`: the earlier of the two starts.
+  - `bucketOrder`: still-to-do first, done at the bottom, each keeping table order.
+- **Placement:** a scheduled card waits behind its home until its day, however far off, then shows on Daily. **Nothing moves on its own** (`advanceBucket`). **Rollover** sends an undone pulled card home with no record, and a scheduled card moves on to its next day as usual (D-063).
+- **Completing or skipping** a card with no schedule records it on today and sends it home. Daily as a target means today.
+- **Dragging off Today onto Weekly or Monthly** *(Claude's choice, to confirm in 10.2b)*:
+  - A card the user pulled goes back **with no skip**: pulling it was a choice, and so is putting it back.
+  - A card that came on its scheduled day is skipped, as any card due today.
+  - Folders offered: Weekly, Monthly and Someday. Repeating cards get only Weekly and Monthly.
+- **Break into steps** puts the steps behind Weekly (Claude's choice; the user wasn't asked).
+- **Store:** `periodRecords`, the records from `periodRecordsFrom` to yesterday. Loaded with the day, kept up to date by every change, and reloaded when the week start changes. `folderCards` takes records and sorts done cards to the bottom; the folder screen passes them.
+- **Settings:** the Weekly tab color row shows only in this mode. The darker shade, the editor, pulling from a folder by tap, and first run come in 10.2b.
+
+**D-174 · 2026-12-07 · 10.2b · user + Claude** — **Daily / Weekly / Monthly: colors, the editor and first run.** *The user's choices:*
+- **Card colors, in this mode only:** Daily **yellow**, Weekly **blue**, Monthly **white**; ideas a soft **lavender** here (so they don't clash with Daily yellow). **The tabs match the cards.** The other modes keep their colors. This replaces D-173's warm-white Weekly tab.
+- **The type row:** Daily · Weekly · Monthly · One-time, then Idea, Project and custom types. Weekly and Monthly *are* the card's type, not a separate frequency choice.
+- **An optional day:** a Weekly card can be given days of the week ("Mondays"), a Monthly card a date ("the 3rd") or a day ("the first Friday"). With a day, it comes to Today by itself on that day. With none, it waits until the user pulls it.
+- **The Repeats button is removed** from the editor's bottom tray in every mode (the quick fix of 2026-12-06): the schedule is already in view.
+- **Chips:** Today · Daily · Weekly · Monthly. Today files for today only; the others file behind that tab and set the type.
+- **For 10.2c (agreed now):** done cards a **medium** shade darker, plus "✓ done this week / month"; dragging a pulled card back onto Weekly or Monthly gives **no skip** (confirms D-173); metrics count **weeks or months done**; the folder's choice to pull a card is worded **"Do it today"**.
+
+*Claude's choices:*
+- `@domain/cards/typeOptions.ts`: `typeOptions(categories, mode)` splits Recurring into `recurring:weekly` / `recurring:monthly` in this mode. `typeKeyOf` gives the picked one. `frequencyChange` sets the tab, clears the date, and keeps a schedule only if it suits the tab (a weekly rule for Weekly, a monthly one for Monthly). Picking another type takes the card out of a Weekly/Monthly tab. `typeName` gives the corner label ("Weekly" / "Monthly"), and is used on Today, the folders, Cards, Catch up and the editor.
+- `weeklySchedule(days, today)` and `monthlySchedule(pattern, today)` in `@domain/recurrence/editing.ts`; `FrequencySchedule` in the editor in place of the full recurrence picker for Weekly/Monthly cards in this mode.
+- Theme: tab color ids `daily`, `weekly`, `monthly` (`#f5e39a`, `#bfd7f1`, `#faf6ec`); `Theme.mode` and `Theme.frequencies`; `typeSwatch` and `cardSwatch` take the card's tab. Tab colors in Settings list Daily, Weekly, Monthly, Someday and Archive in this mode.
+- The Weekly and Monthly **card** colors can't be changed in Settings yet (only their tabs can). A custom color the user gave a type still applies in every mode.
+- A one-time card in this mode keeps the "Pick a day…" calendar button, since it can still have a date.
+- First run offers the mode, with sample tabs in its own colors.
+
+**D-175 · 2026-12-07 · 10.2c · user + Claude** — **Daily / Weekly / Monthly: the folders.** *The user's choices (asked in 10.2b, D-174):* a card done this week or month shows a **medium** shade darker plus a **"✓ Done this week / month"** tag until the period ends; the folder's choice to bring a card to Today is **"Do it today"**; a pulled card dragged back gets **no skip**; metrics count **weeks or months done**.
+
+*Claude's choices:*
+- **Shade:** `doneSwatch` in the theme: the paper 9 points darker and 14 points less saturated (the sample the user picked), lighter instead on a dark paper. `IndexCard.done` (`data-done`), `TodayCard.done` (the tag, in the corner where "From Sat" goes). The list view shades the row and shows "✓ Done this week" in place of the type.
+- **The folder menu** for a Weekly or Monthly card in this mode offers **Daily** (do it today) and the **other** frequency tab (move it there, keeping any set day), with a **Do it today** button and no date to pick. Hint: "Do it today, or tap a folder to move it there." / "Drop it on Daily to do it today, or on another folder." Toasts: "Doing “X” today" and "Moved “X” → Monthly", each with Undo. A card done this week can still be done again.
+- **Metrics** for a Weekly or Monthly card with **no set day**: one square per week (by "Week starts on") or month from when it was filed, dated by the period's first day. Done that week beats a skip; the current period is "today" until done; a week or month paused all through is left out. The auto reset interval for these cards is **yearly**, as for weekly and monthly schedules (D-089). A card **with** a set day keeps counting its days.
+
+**D-176 · 2026-12-07 · 10.3 · user + Claude** — **Switching the card box layout** (WL 4 "crossover later"). *The user's choices:*
+- **Where:** a **Card box layout** section at the top of Settings, with the three layouts named and described as on first run. Picking another opens a preview; nothing changes until **Switch to …**. A toast offers **Undo**.
+- **Undated cards keep their timing.** Days + Seasons → Classic: Next week = the day a week from today; This month = the last day of this month; Next month and seasons = that month's tab. → Daily / Weekly / Monthly: Next week = Weekly; This month and Next month = Monthly; a season or month tab = dated the 1st of it. From Daily / Weekly / Monthly: Weekly = Next week (Classic: a week from today); Monthly = This month (Classic: the month's last day). Someday and Archive stay.
+- **Weekly or Monthly cards with no set day**, leaving Daily / Weekly / Monthly: they repeat every week on the last day of the week (by "Week starts on"), or every month on its last day, as the zone review does (D-164).
+- **The preview:** "N cards stay where they are. M cards move:" then one line per move, e.g. "Next week → Weekly (3)", each opening to show the card titles.
+
+*Claude's choices:*
+- `@domain/advance/modeSwitch.ts`: `modeSwitchTarget(tabId, to, today, from)` and `modeSwitch({cards, from, to, today})` → `{moves, groups, stay}`. Only active cards move; done, archived and draft cards are left alone. Dated cards never change (every layout places by date). A season's month is the first of its months to start after today (winter in December → January); a month tab's date is that month's next 1st (December's own tab → next December). Classic and Days + Seasons share month tab ids, so those stay (a month tab shows behind its season when Jan–Dec is off, D-145).
+- A Weekly/Monthly card **with** a set day just leaves its tab and keeps its day and date. A Weekly card **pulled to Today** keeps today's date when it gets its new day.
+- Store: `planModeSwitch(mode)`, `switchMode(mode)` (saves the moved cards, then the setting), `undoModeSwitch(change)` (saves the cards as they were and the old layout). The radio stays on the current layout until Switch.
+- Preview labels: tabs by name in each layout; dates as "Thu, Dec 10"; a new schedule as its summary ("Weekly on Sat").

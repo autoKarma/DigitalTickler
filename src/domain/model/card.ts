@@ -188,7 +188,8 @@ export type FinishProblemCode =
 
 /**
  * What still stops a card from being finished (WL 7.3, 7.7). Every card needs a title.
- * Recurring cards need a valid recurrence; one-time cards need a tab or a date, except a
+ * Recurring cards need a valid recurrence, unless they live behind a Weekly or Monthly tab
+ * with no schedule (D-173); one-time cards need a tab or a date, except a
  * project's subtask cards, which travel with the project until scheduled (D-117). Daily,
  * idea and project cards need only the title (ideas default to Someday when filed, and
  * projects suggest their first subtask's tab).
@@ -197,8 +198,10 @@ export function finishProblems(card: Card, kind: CardKind): Problem<FinishProble
   const problems: Problem<FinishProblemCode>[] = [];
   if (!isFilled(card.title)) problems.push(problem('titleRequired', 'title'));
   if (kind === 'recurring') {
-    if (!card.recurrence) problems.push(problem('recurrenceRequired', 'recurrence'));
-    else if (recurrenceProblems(card.recurrence).length > 0) {
+    const frequencyOnly = card.tabId === 'weekly' || card.tabId === 'monthly';
+    if (!card.recurrence) {
+      if (!frequencyOnly) problems.push(problem('recurrenceRequired', 'recurrence'));
+    } else if (recurrenceProblems(card.recurrence).length > 0) {
       problems.push(problem('invalidRecurrence', 'recurrence'));
     }
   }

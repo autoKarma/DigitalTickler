@@ -108,3 +108,31 @@ export function restartFrom(rule: RecurrenceRule, today: LocalDate): RecurrenceR
   const fits = start !== null && (rule.end.type !== 'until' || start <= rule.end.date);
   return { ...rule, start: fits ? start : today };
 }
+
+/**
+ * An optional schedule for a Weekly card (Daily / Weekly / Monthly, D-174): every week on
+ * these days, from the first of them on or after today. No days: no schedule.
+ */
+export function weeklySchedule(days: readonly Weekday[], today: LocalDate): RecurrenceRule | null {
+  if (days.length === 0) return null;
+  const rule: RecurrenceRule = {
+    freq: 'weekly',
+    interval: 1,
+    byWeekday: [...new Set(days)].sort((a, b) => a - b),
+    start: today,
+    end: { type: 'never' },
+  };
+  return restartFrom(rule, today);
+}
+
+/** An optional schedule for a Monthly card: every month on a date or a weekday (D-174). */
+export function monthlySchedule(pattern: MonthlyPattern, today: LocalDate): RecurrenceRule {
+  const rule: RecurrenceRule = {
+    freq: 'monthly',
+    interval: 1,
+    monthly: pattern,
+    start: today,
+    end: { type: 'never' },
+  };
+  return restartFrom(rule, today);
+}

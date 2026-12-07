@@ -16,12 +16,16 @@ const MAX_MONTHLY_WEEKS = 4;
  * - more than once a week → monthly (daily cards, every 2–6 days, Mon/Wed/Fri);
  * - once a week up to once a month → yearly (weekly, every 2–4 weeks, monthly);
  * - rarer → manual (every 2+ months, yearly).
+ * - A Weekly or Monthly card with no set day (`home`, Daily / Weekly / Monthly) → yearly.
  */
 export function autoResetInterval(
   kind: CardKind | undefined,
   rule: RecurrenceRule | null,
+  home: 'weekly' | 'monthly' | null = null,
 ): ResolvedResetInterval {
   if (kind === 'daily') return 'month';
+  // A Weekly or Monthly card with no set day counts weeks or months (D-175): yearly.
+  if (kind === 'recurring' && !rule && home !== null) return 'year';
   if (kind !== 'recurring' || !rule) return 'manual';
   switch (rule.freq) {
     case 'daily':
@@ -43,8 +47,9 @@ export function resolveResetInterval(
   setting: ResetInterval,
   kind: CardKind | undefined,
   rule: RecurrenceRule | null,
+  home: 'weekly' | 'monthly' | null = null,
 ): ResolvedResetInterval {
-  return setting === 'auto' ? autoResetInterval(kind, rule) : setting;
+  return setting === 'auto' ? autoResetInterval(kind, rule, home) : setting;
 }
 
 /** The window the counts cover. Null bounds are open (a manual interval never reset). */

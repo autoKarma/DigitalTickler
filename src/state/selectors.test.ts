@@ -120,6 +120,7 @@ describe('themeSettings', () => {
       tabColors: { day: '#ffccdd' },
       handwriting: true,
       fontScale: 1.5,
+      mode: 'daysSeasons',
     });
   });
 });

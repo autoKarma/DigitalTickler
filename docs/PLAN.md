@@ -339,7 +339,10 @@ Every part has the same implicit requirements: tests in the same part, a green l
 - **WL:** 4.2.
 
 ### 10.2 Daily / Weekly / Monthly mode
-- ⏸ Tabs are Daily pink, Weekly warm white, Monthly blue (D-072): add a configurable warm white tab color; confirm with the user.
+Split in two (D-173): the mode organizes how often things are done, not dates.
+- **10.2a The rules:** the tab layout (Daily, Weekly warm white, Monthly, Someday, Archive); Weekly/Monthly cards with no schedule, or an optional one that brings them to Today on their day; pulling to Today and back; done this week/month and its order; rollover, chips, review, folders; the store's records for the period.
+- **10.2b Colors, the editor and first run:** the mode's card and tab colors (D-174); the type row Daily · Weekly · Monthly · One-time; the optional day for Weekly/Monthly cards; the Today · Daily · Weekly · Monthly chips; no Repeats button; first run offers the mode; E2E and screenshots.
+- **10.2c The folders:** cards done this week/month a medium shade darker with "✓ done this week / month"; "Do it today" from a folder by tap and by dragging onto Daily; metrics counted in weeks or months done; E2E and screenshots.
 - **WL:** 4.3.
 
 ### 10.3 Switching modes

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { typeName } from '@domain/cards/typeOptions';
 import { hrefFor, hrefForCard } from '@app/router';
 import { pauseDate, subtaskMenuTabs, type FileTarget } from '@domain/advance';
 import { wouldPause } from '@domain/cards/bulk';
@@ -433,7 +434,7 @@ export default function CardsPage() {
       ) : (
         <CardGrid
           rows={rows}
-          categoryName={(row) => categories.find((c) => c.id === row.card.categoryId)?.name ?? ''}
+          categoryName={(row) => typeName(row.card, categories, settings.mode)}
           selection={selecting ? { selected, toggle } : null}
           today={today}
         />
@@ -637,6 +638,7 @@ function CardGrid({
             <div className={boxStyles.slotCard}>
               <IndexCard
                 categoryId={row.card.categoryId}
+                tabId={row.card.tabId}
                 color={row.card.color}
                 categoryLabel={categoryName(row)}
                 zone={row.card.zoneId === null ? undefined : zoneNames.get(row.card.zoneId)}

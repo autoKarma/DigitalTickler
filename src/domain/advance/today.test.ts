@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCompletion } from '../model/completion';
 import type { Card } from '../model/card';
 import { createCustomCategory } from '../model/category';
-import { CATEGORIES, MONTHS_ON, SETTINGS, active, d, testCtx } from './testkit';
+import { CATEGORIES, CLASSIC, MONTHS_ON, SETTINGS, active, d, testCtx } from './testkit';
 import {
   condenseTable,
   menuTabs,
@@ -456,6 +456,18 @@ describe('menuTabs (the slide-out folders, D-083)', () => {
       'fall',
       'someday',
     ]);
+  });
+
+  it('in Classic, lists the coming days, then the months and Someday, without empty days (D-172)', () => {
+    const ids = menuTabs('oneTime', d('2026-04-14'), CLASSIC).map((t) => t.id);
+    expect(ids.slice(0, 3)).toEqual(['d15', 'd16', 'd17']);
+    expect(ids.slice(15, 18)).toEqual(['d30', 'd1', 'd2']);
+    expect(ids.slice(28, 31)).toEqual(['d13', 'may', 'jun']);
+    expect(ids.at(-2)).toBe('apr');
+    expect(ids.at(-1)).toBe('someday');
+    expect(ids).not.toContain('d14');
+    expect(ids).not.toContain('d31');
+    expect(ids).not.toContain('archive');
   });
 
   it('lists month tabs in date order when they are on', () => {

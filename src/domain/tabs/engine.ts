@@ -1,17 +1,21 @@
 /** The tab engine: mode-independent lookups over a mode's tab layout (D-005). */
 import type { LocalDate } from '../model/localDate';
 import type { ModeId, Tab, TabId } from '../model/tab';
+import { broadMode } from './broad';
+import { classicMode } from './classic';
 import { daysSeasonsMode } from './daysSeasons';
 import type { DateRange, ModeDefinition, TabSettings } from './modeTypes';
 
 export type { DateRange, ModeDefinition, TabSettings } from './modeTypes';
 
-const MODES: Partial<Record<ModeId, ModeDefinition>> = { daysSeasons: daysSeasonsMode };
+const MODES: Record<ModeId, ModeDefinition> = {
+  daysSeasons: daysSeasonsMode,
+  classic: classicMode,
+  broad: broadMode,
+};
 
 function modeFor(settings: TabSettings): ModeDefinition {
-  const mode = MODES[settings.mode];
-  if (!mode) throw new Error(`Mode "${settings.mode}" is not available yet (Phase 10).`);
-  return mode;
+  return MODES[settings.mode];
 }
 
 export function tabsForMode(settings: TabSettings): Tab[] {
@@ -23,6 +27,8 @@ export function findTab(tabId: TabId, settings: TabSettings): Tab | undefined {
 }
 
 export interface TabLayout {
+  /** The mode the layout is for. */
+  mode: ModeId;
   tabs: Tab[];
   /** Dates per tab for this day; null = filed by hand only. */
   ranges: Map<TabId, DateRange | null>;
@@ -42,6 +48,7 @@ export function tabLayout(today: LocalDate, settings: TabSettings): TabLayout {
   };
   const todayTab = owner(today);
   return {
+    mode: settings.mode,
     tabs: mode.tabs(settings),
     ranges,
     tabFor: (date) => (date < today ? todayTab : owner(date)),

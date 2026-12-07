@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio, hexToRgb, relativeLuminance, rgbToHsl } from '@ui/tokens/color';
 import {
+  broadCardColors,
   cardColorPresets,
   defaultCategoryColors,
   defaultTabColors,
@@ -15,6 +16,7 @@ import {
   swatchFromBase,
   swatchVars,
   themeCssVars,
+  typeSwatch,
 } from './theme';
 
 describe('swatchFromBase', () => {
@@ -189,5 +191,55 @@ describe('CSS variables', () => {
       '--swatch-paper': '#d4e5f7',
       '--swatch-ink': neutrals.ink,
     });
+  });
+});
+
+describe('Daily / Weekly / Monthly colors (D-174)', () => {
+  const broad = createTheme({ mode: 'broad' });
+
+  it('daily cards are yellow and ideas lavender in that mode only', () => {
+    expect(broad.categories.daily.paper).toBe(broadCardColors.daily);
+    expect(broad.categories.idea.paper).toBe(broadCardColors.idea);
+    expect(broad.categories.recurring.paper).toBe(defaultCategoryColors.recurring);
+    const other = createTheme({ mode: 'classic' });
+    expect(other.categories.daily.paper).toBe(defaultCategoryColors.daily);
+    expect(other.categories.idea.paper).toBe(defaultCategoryColors.idea);
+    expect(createTheme().mode).toBe('daysSeasons');
+  });
+
+  it('a color the user chose for a type still wins', () => {
+    const theme = createTheme({ mode: 'broad', categoryColors: { daily: '#ffccdd' } });
+    expect(theme.categories.daily.paper).toBe('#ffccdd');
+  });
+
+  it('Weekly cards are blue and Monthly cards white', () => {
+    expect(typeSwatch(broad, { categoryId: 'recurring', tabId: 'weekly' }).paper).toBe(
+      broadCardColors.weekly,
+    );
+    expect(typeSwatch(broad, { categoryId: 'recurring', tabId: 'monthly' }).paper).toBe(
+      broadCardColors.monthly,
+    );
+    expect(typeSwatch(broad, { categoryId: 'recurring', tabId: null }).paper).toBe(
+      defaultCategoryColors.recurring,
+    );
+    expect(typeSwatch(broad, { categoryId: 'oneTime', tabId: 'weekly' }).paper).toBe(
+      defaultCategoryColors.oneTime,
+    );
+  });
+
+  it('only in that mode, and a card’s own color wins', () => {
+    const other = createTheme();
+    expect(cardSwatch(other, { categoryId: 'recurring', tabId: 'monthly' }).paper).toBe(
+      defaultCategoryColors.recurring,
+    );
+    expect(
+      cardSwatch(broad, { categoryId: 'recurring', tabId: 'monthly', color: '#aabbcc' }).paper,
+    ).toBe('#aabbcc');
+  });
+
+  it('has a yellow Daily tab, a blue Weekly tab and a white Monthly tab', () => {
+    expect(broad.tabs.daily.paper).toBe(defaultTabColors.daily);
+    expect(broad.tabs.weekly.paper).toBe(defaultTabColors.weekly);
+    expect(broad.tabs.monthly.paper).toBe(defaultTabColors.monthly);
   });
 });

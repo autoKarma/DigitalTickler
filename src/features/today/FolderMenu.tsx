@@ -54,6 +54,11 @@ export interface FolderMenuProps {
   back?: { label: string; onBack: () => void } | undefined;
   /** Opened by a tap on the weekly review (part 9.2): an "Edit card" button. */
   onEdit?: (() => void) | undefined;
+  /**
+   * A Weekly or Monthly card in an opened folder (Daily / Weekly / Monthly, D-175): a "Do
+   * it today" button, and no date to pick. Dropping it on Daily does the same.
+   */
+  doToday?: (() => void) | undefined;
 }
 
 export interface SubtaskSchedule {
@@ -102,6 +107,7 @@ export function FolderMenu({
   offersToday = false,
   back,
   onEdit,
+  doToday,
 }: FolderMenuProps) {
   const reduced = useReducedMotion() ?? false;
   return (
@@ -144,6 +150,7 @@ export function FolderMenu({
               offersToday={offersToday}
               back={back}
               onEdit={onEdit}
+              doToday={doToday}
             />
           </motion.div>
         </>
@@ -168,6 +175,7 @@ function MenuBody({
   offersToday: alsoToday = false,
   back,
   onEdit,
+  doToday,
 }: FolderMenuProps & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -229,17 +237,21 @@ function MenuBody({
           (pull ? `Pull “${card.title}” to…` : menuHeading(card, kind, pastDay, schedule, fromBox))}
       </h2>
       <p className={styles.menuHint}>
-        {pull
+        {doToday
           ? mode === 'drag'
-            ? 'Drop it on an earlier day.'
-            : 'Tap an earlier day.'
-          : kind === 'daily' && !schedule && !fromBox
-            ? pastDay === undefined
-              ? 'Drop it on any folder. It’s back tomorrow.'
-              : 'Drop it on any folder. It carries on as usual.'
-            : mode === 'drag'
-              ? 'Drop it on a folder.'
-              : 'Tap a folder.'}
+            ? 'Drop it on Daily to do it today, or on another folder.'
+            : 'Do it today, or tap a folder to move it there.'
+          : pull
+            ? mode === 'drag'
+              ? 'Drop it on an earlier day.'
+              : 'Tap an earlier day.'
+            : kind === 'daily' && !schedule && !fromBox
+              ? pastDay === undefined
+                ? 'Drop it on any folder. It’s back tomorrow.'
+                : 'Drop it on any folder. It carries on as usual.'
+              : mode === 'drag'
+                ? 'Drop it on a folder.'
+                : 'Tap a folder.'}
       </p>
       <div ref={list} className={styles.menuList}>
         <TabRail
@@ -265,7 +277,12 @@ function MenuBody({
       )}
       {mode === 'tap' && (
         <div className={styles.menuFooter}>
-          {pull ? null : picking ? (
+          {doToday && (
+            <Button variant="primary" onClick={doToday}>
+              Do it today
+            </Button>
+          )}
+          {pull || doToday ? null : picking ? (
             <form className={styles.dateRow} onSubmit={submit}>
               <label className={styles.dateField}>
                 <span>Date</span>

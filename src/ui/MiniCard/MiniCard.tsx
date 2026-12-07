@@ -10,6 +10,8 @@ export interface MiniCardProps {
   categoryId: string;
   /** The card's own color (part 7.2d, D-141); none: its type's. */
   color?: string | null | undefined;
+  /** The card's tab: Weekly and Monthly cards have their own colors (D-174). */
+  tabId?: string | null | undefined;
   title: string;
   /** Width in px (height follows the 3×5 ratio). */
   width?: number;
@@ -25,6 +27,7 @@ const MAX_VISIBLE_UNDER = 3;
 export function MiniCard({
   categoryId,
   color = null,
+  tabId = null,
   title,
   width = 72,
   underneath = [],
@@ -55,7 +58,10 @@ export function MiniCard({
           />
         ))
         .reverse()}
-      <span className={styles.face} style={swatchVars(cardSwatch(theme, { categoryId, color }))}>
+      <span
+        className={styles.face}
+        style={swatchVars(cardSwatch(theme, { categoryId, color, tabId }))}
+      >
         <span aria-hidden="true">{title}</span>
       </span>
     </>

@@ -229,3 +229,33 @@
   margin-top: var(--space-2);
   font-weight: var(--weight-medium);
 }
+
+/* Card box layout (part 10.3): the cards a switch would move, by where they go. */
+.moves {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 50vh;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.moves summary {
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+
+.moves ul {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-6);
+  color: var(--color-ink-muted);
+}
+
+.choiceRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}

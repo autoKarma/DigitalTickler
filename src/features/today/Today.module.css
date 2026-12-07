@@ -555,6 +555,18 @@ button.projectLineText:hover {
 }
 
 /* A recurring card pulled to an earlier day (D-102): "From Sat", by its type. */
+.doneTag {
+  align-self: flex-start;
+  margin: 0.3em 0 0;
+  padding: 0.1em 0.6em;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--swatch-ink) 10%, transparent);
+  font-family: var(--font-sans);
+  font-size: max(10px, 3.2cqw);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .pulledTag {
   align-self: flex-start;
   margin: 0.3em 0 0;

@@ -70,6 +70,7 @@ describe('SettingsPage', () => {
   it('shows the sections in order on one page (D-146, D-171)', async () => {
     await openPage();
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Card box layout',
       'Today',
       'Cards',
       'Card types',
@@ -216,6 +217,12 @@ describe('SettingsPage', () => {
       await waitFor(async () => {
         expect((await saved()).showMonthTabs).toBe(true);
       });
+    });
+
+    it('in Classic, has no month tab switch, since the months are always there (D-172)', async () => {
+      await openPage({ firstRunDone: true, mode: 'classic' });
+      expect(screen.queryByRole('checkbox', { name: /A tab for each month/ })).toBeNull();
+      expect(screen.getByText('Sets the day a week begins.')).toBeVisible();
     });
   });
 

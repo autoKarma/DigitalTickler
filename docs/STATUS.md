@@ -3,20 +3,29 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 9 — Weekly review and nudges
-- **Branch:** `phase-09-weekly-review` (from `main` after the Phase 8 PR #9 merged)
-- **State:** Phase 9 complete (9.1–9.4); the Phase 9 PR (#11) is open for review.
+- **Phase:** 10 — Additional modes
+- **Branch:** `phase-10-modes` (from `main` after the Phase 9 PR #11 merged)
+- **State:** Phase 10 done (10.1, 10.2a–c, 10.3); PR open to `main`, waiting for review.
 
 ## Next up
-**Phase 10, Part 10.1 — Classic tickler mode**, once the Phase 9 PR is merged (new branch `phase-10-modes`). 10.2 has an open question (below).
+**Phase 11 — Polish and hardening**, part 11.1 (Animation pass), on a new branch `phase-11-polish` once the Phase 10 PR is merged. The quick fixes below can be picked up then too.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
 - ✅ **This-week icon:** dropped (D-069). The top-left mini card box shows the user's own dividers instead.
 
+## Quick fixes to make later
+Small changes the user asked for, not tied to a part. Pick them up when the user says so, or in a part that touches the same screen. Tick and date each one when it's done.
+- [ ] **Routines across the bottom (2026-12-06):** when dragging a daily card to a routine, the routines along the bottom of the screen should fit three across on small screens. Only two fit now.
+- [x] **No Recurring button in the editor's bottom tray for recurring cards (2026-12-06):** done 2026-12-07 in 10.2b (D-174). it repeats what the card already is, and it covers the recurrence picker.
+- [ ] **Less of each card showing in the card box (2026-12-06):** show less of the top of each card behind a tab. With six or seven cards behind one tab, that tab takes up a large share of the box.
+- [ ] **Cards/Zones fits the phone's width (2026-12-07):** the Cards/Zones screen is wider than the phone, so it scrolls sideways. Everything should fit within the screen's width.
+- [ ] **Select a card's whole text and checklist (2026-12-07):** selecting text in a card's notes or checklist stops at one line. It should be possible to select the whole list at once, for example to copy it.
+- [ ] **Routine titles left-aligned (2026-12-07):** routine titles are centered now. Align them left, so a long title that is cut off shows the start of its first word rather than the middle words.
+- [ ] **Hold to drag works the first time while typing (2026-12-07):** in the card editor (and maybe elsewhere), when the cursor is in the card's text and the user holds the drag area, the folder menu slides out and straight back in, and the user has to let go and hold again to drag. A hold should start the drag at once, so the card can be dropped on a folder without letting go.
+
 ## Open questions for the user
-Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they're marked ⏸ in PLAN.md:
-- **10.2:** tabs are Daily pink, Weekly warm white, Monthly blue (D-072), which needs a warm white tab color.
+None.
 
 
 ## Part checklist
@@ -91,9 +100,11 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [x] 9.4 Setting for the "hard to start" nudge — 2026-12-06 (D-171; added to the open Phase 9 PR)
 
 ### Phase 10 — Additional modes
-- [ ] 10.1 Classic tickler mode
-- [ ] 10.2 Daily / Weekly / Monthly mode
-- [ ] 10.3 Switching modes
+- [x] 10.1 Classic tickler mode — 2026-12-06 (D-172)
+- [x] 10.2a Daily / Weekly / Monthly: the rules — 2026-12-07 (split from 10.2, D-173)
+- [x] 10.2b Daily / Weekly / Monthly: colors, the editor and first run — 2026-12-07 (D-174)
+- [x] 10.2c Daily / Weekly / Monthly: the folders — 2026-12-07 (D-175)
+- [x] 10.3 Switching modes — 2026-12-07 (D-176)
 
 ### Phase 11 — Polish and hardening
 - [ ] 11.1 Animation pass
@@ -103,6 +114,36 @@ Knock-on effects of D-052 (no "This week" tab). Ask when the part comes up; they
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-07 — Part 10.3 (Phase 10 done)
+- The user chose (D-176): a Card box layout section at the top of Settings; undated cards keep their timing; Weekly/Monthly cards with no set day repeat on the last day of the week or month; the preview lists the moves grouped by where they go; Undo afterwards.
+- Built: `@domain/advance/modeSwitch.ts` (`modeSwitchTarget`, `modeSwitch`); store `planModeSwitch`, `switchMode`, `undoModeSwitch`; `features/settings/LayoutSettingsSection.tsx` (the radio list and the preview sheet).
+- Tests: domain (`modeSwitch.test.ts`, 12), store (`src/state/modeSwitch.test.ts`), RTL (`SettingsPage.layout.test.tsx`), E2E `e2e/modeSwitch.spec.ts` (screenshots `settings-layout`, `settings-layout-preview`, `settings-layout-preview-classic`); `settings.spec.ts` lists the new section. 1803 unit tests; all E2E pass.
+- Not done: the Card types list in Settings still shows "Recurring" in Daily / Weekly / Monthly (types are shared across layouts).
+
+### 2026-12-07 — Part 10.2c
+- Built (D-175): theme `doneSwatch`; `IndexCard.done`, `TodayCard.done` (tag "✓ Done this week / month"); the folder screen shades done cards (cards and list), and for Weekly/Monthly cards offers Daily and the other frequency tab plus `FolderMenu.doToday` ("Do it today"); toasts "Doing “X” today" / "Moved “X” → Monthly". Metrics: `cardMetrics` takes `weekStartsOn` and gives a card with no set day one square per week or month (`periodGrid`); `autoResetInterval`/`resolveResetInterval` take the card's home tab (yearly); `metricsWindow` follows; `useCardMetrics` passes the week start.
+- Tests: domain (`cardMetrics.test.ts` weeks/months, week start, new year, paused week, a set day; `window.test.ts`), RTL (`FolderPage.test.tsx`: shade and tag, last week's reset, list view, Do it today with Undo, Daily and Monthly in the menu), E2E `broad.spec.ts` second test (tap Do it today, drag onto Daily, complete on Today, done at the bottom; screenshots `folder-broad-do-it-today`, `folder-broad-done-this-week`). 1785 unit tests; all 223 E2E pass.
+- For 10.3: the mode lives in `settings.mode`; Weekly/Monthly cards are `recurring` with `tabId` `weekly`/`monthly` and maybe `recurrence: null`, which other modes can't show, so switching away needs a mapping (e.g. give them a schedule, or ask). Theme colors depend on mode via `themeSettings`.
+
+### 2026-12-07 — Part 10.2b (split: 10.2c is the folders)
+- The user chose (D-174): Daily yellow, Weekly blue, Monthly white, ideas lavender, in this mode only, with matching tabs; the type row Daily · Weekly · Monthly · One-time, then the rest; an optional day for Weekly/Monthly cards; no Repeats button (quick fix ticked). They also settled 10.2c: a medium shade plus "✓ done this week / month", no skip when a pulled card is dragged back, metrics by weeks or months, and "Do it today".
+- Built: `@domain/cards/typeOptions.ts` (`typeOptions`, `typeKeyOf`, `frequencyChange`, `typeName`); `weeklySchedule` / `monthlySchedule`; `FrequencySchedule`; the editor's type row, chips (with `kind`) and `onFileIn(tabId, changes?)`; `QuickDates` without the calendar for undated cards; theme `typeSwatch`, tab colors `daily`/`weekly`/`monthly`; the corner label uses `typeName` on every screen; first run offers the mode.
+- Tests: domain (`typeOptions.test.ts`, `editing.test.ts`, theme), RTL (the editor in this mode: type row, chips, Monthly chip, weekly and monthly days, switching Monthly → Weekly; first run), E2E `e2e/broad.spec.ts` (screenshots `first-run-broad`, `editor-broad-monthly`, `card-box-broad`, `folder-broad-weekly`); `quickDates.spec.ts` now checks there's no Repeats button. 1774+ unit tests and all E2E pass.
+- For 10.2c: `doneThisPeriod` with `[...periodRecords, ...todayRecords]` gives the shade; `bucketOrder` already sorts done cards to the bottom. The folder menu needs a "Do it today" choice that calls `moveInBox` with `{ tabId: 'daily' }` (it already pulls in this mode). Metrics: the grid for a card with no schedule should count weeks or months.
+
+### 2026-12-07 — Part 10.2a (split from 10.2)
+- The user reshaped the mode (D-173): it sorts by how often, not by date. Nothing comes to Today on its own except daily cards and cards with an optional schedule on their day; pulled cards go back behind their tab when done or when the day ends (no skip); done cards show darker and sit at the bottom of their tab until the week or month ends; chips Today · Daily · Weekly · Monthly; the review shows Weekly, and Monthly at month's end, with no skips.
+- Built (D-173): `@domain/tabs/broad.ts`; tab color `weekly`; `@domain/advance/frequency.ts` (`homeTab`, `isUnscheduled`, `pullToToday`, `backHome`, `moveRepeatingInBox`, `doneThisPeriod`, `periodStart`, `periodRecordsFrom`, `bucketOrder`); changes in `finishProblems`, `fileNewCard`, `fileCard`, `actOnRecurring`, `placeCard`, `advanceBucket`, `rollover`, `moveFromToday`, `menuTabs`, `quickFileChips` (chips can carry a `kind`), `reviewSections`, `nextWeekTarget`, `folderCards`; `TabLayout.mode`; store `periodRecords` and `moveInBox` for this mode; the folder screen passes the records; Settings shows the Weekly tab color in this mode only.
+- Tests: domain (`broad.test.ts`, `frequency.test.ts`, the engine property check now covering all three modes, `card.test.ts`, `tab.test.ts`), store (`src/state/frequency.test.ts`), RTL (the Weekly color row).
+- For 10.2b: the mode is still "Coming soon" on first run. The editor doesn't yet know about Weekly/Monthly with no schedule: it will need a frequency choice, and `forKind`/`fileNewCard` already keep a frequency tab. `QuickFileChip.kind` is set for this mode's chips, and the editor must switch the card's type before filing. The darker shade can use `doneThisPeriod` with `[...periodRecords, ...todayRecords]`.
+
+### 2026-12-06 — Part 10.1
+- The user chose (D-172): tabs 1–31, Jan–Dec, Someday and Archive; day tabs roll over a month like a paper tickler; with no Next week tab, the review, the Next week chip and "break into steps" use the dates 7–13 days out.
+- Built (D-172): `@domain/tabs/classic.ts` (`classicMode`, `dayOfMonthOf`, `nextDateWithDay`, `dayTabsEnd`); `fileCard` dates Classic day tabs; `advanceBucket(card, today, mode)` and `RolloverInput.mode`; `nextWeekTarget`; Classic sections in `reviewSections`; Classic chips in `quickFileChips`; `menuTabs` leaves out empty day tabs; first run offers Classic; Settings hides the month switch in Classic; the steps page wording.
+- Tests: domain (`classic.test.ts`, the engine property check, actions, placement, rollover, review, quickFile, hardToStart, today), RTL (first run, Settings, Steps page), E2E `e2e/classic.spec.ts`. Screenshots `first-run-classic`, `card-box-classic`, `folder-classic-month`, `today-classic`.
+- For 10.2: modes are added in `engine.ts` `MODES`. Places that name Days + Seasons tabs check `settings.mode === 'classic'` (review, chips, `nextWeekTarget`, `advanceBucket`, `menuTabs`, Steps page, Calendar settings), so a third mode needs a branch in each. Also: the Calendar hint "The weekly review itself comes in a later update." is out of date since Phase 9. I left it alone for now.
+- Worth knowing: the Steps page toast tests now wait for the toast's fade-in, since a plain `findByText` and then `toBeVisible` could catch it at opacity 0.
 
 ### 2026-12-06 — Part 9.4 (added to the open Phase 9 PR #11)
 - The user asked, after 9.3, for the number of skips to be a setting, reachable from the question itself (WISHLIST "Added later" 4). They chose (D-171): a new **Nudges** section with an on/off switch and "Ask after N skips"; and a "Asked after N skips · Change" line under the question's buttons.

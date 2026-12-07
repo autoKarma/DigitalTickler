@@ -11,7 +11,7 @@ import {
   type ReviewSection,
 } from './review';
 import { rollover } from './rollover';
-import { active, CATEGORIES, d, SETTINGS, testCtx } from './testkit';
+import { active, CATEGORIES, CLASSIC, d, SETTINGS, testCtx } from './testkit';
 
 const sectionsFor = (cards: Card[], date: LocalDate) =>
   reviewSections(cards, CATEGORIES, date, SETTINGS);
@@ -74,6 +74,45 @@ describe('reviewSections (WL 8.9)', () => {
     expect(
       sectionsFor([active({ categoryId: 'mystery', tabId: 'nextWeek' })], d('2026-12-06')),
     ).toEqual([]);
+  });
+});
+
+describe('reviewSections in Classic (D-172)', () => {
+  const sections = (cards: Card[], date: string, placedOn = date) =>
+    summary(reviewSections(cards, CATEGORIES, d(date), CLASSIC, d(placedOn)));
+
+  it('shows the day tabs 7–13 days after the review day', () => {
+    // Sunday Dec 6 2026: Dec 13 … Dec 19.
+    const cards = [
+      active({ categoryId: 'oneTime', dueDate: d('2026-12-12') }),
+      active({ categoryId: 'oneTime', dueDate: d('2026-12-13') }),
+      active({ categoryId: 'recurring', dueDate: d('2026-12-19') }),
+      active({ categoryId: 'oneTime', dueDate: d('2026-12-20') }),
+      active({ categoryId: 'oneTime', tabId: 'jan', filedOn: d('2026-12-01') }),
+    ];
+    expect(sections(cards, '2026-12-06')).toEqual([
+      { tab: 'd13', n: 1, skip: true },
+      { tab: 'd19', n: 1, skip: true },
+    ]);
+  });
+
+  it("adds next month's tab when it starts within the coming week", () => {
+    const cards = [
+      active({ categoryId: 'oneTime', dueDate: d('2027-01-05') }),
+      active({ categoryId: 'idea', tabId: 'jan', filedOn: d('2026-12-01') }),
+      active({ categoryId: 'oneTime', tabId: 'feb', filedOn: d('2026-12-01') }),
+    ];
+    expect(sections(cards, '2026-12-27')).toEqual([
+      { tab: 'd5', n: 1, skip: true },
+      { tab: 'jan', n: 1, skip: false },
+    ]);
+  });
+
+  it('opened later in the week, keeps the same days', () => {
+    const card = active({ categoryId: 'oneTime', dueDate: d('2026-12-19') });
+    expect(sections([card], '2026-12-06', '2026-12-09')).toEqual([
+      { tab: 'd19', n: 1, skip: true },
+    ]);
   });
 });
 

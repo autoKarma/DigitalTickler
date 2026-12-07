@@ -28,9 +28,24 @@ export const defaultSkipColors: Partial<Record<BuiltInCategoryId, string>> = {
   recurring: '#c6ccd2', // a cool gray, dark enough to show on the blue
 };
 
+/**
+ * Card colors that differ in the Daily / Weekly / Monthly mode (D-174): daily cards are
+ * yellow and ideas lavender there, and repeating cards take the color of their tab, Weekly
+ * blue and Monthly white.
+ */
+export const broadCardColors = {
+  daily: '#fbf0b9', // yellow
+  idea: '#ebe2f7', // soft lavender, a lighter cousin of the Archive tab
+  weekly: '#d4e5f7', // blue
+  monthly: '#fffdf8', // white (a touch warm, like card stock)
+} as const;
+
 /** Tab divider colors. */
 export const defaultTabColors: Record<TabColorId, string> = {
   day: '#f6c4d2', // pink: days of the week
+  daily: '#f5e39a', // yellow: the Daily tab of Daily / Weekly / Monthly (D-174)
+  weekly: '#bfd7f1', // blue: its Weekly tab
+  monthly: '#faf6ec', // white: its Monthly tab, a shade deeper than card stock to show
   future: '#bfd7f1', // blue: future dates
   archive: '#ddd0f1', // purple: archive
 };

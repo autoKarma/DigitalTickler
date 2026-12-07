@@ -32,11 +32,12 @@ const openToday = async (page: Page) => {
 const todayCard = (page: Page, title: string) =>
   page.getByRole('list', { name: 'Today’s cards' }).getByRole('article', { name: title });
 
-test('Settings is one page with a section per area (parts 7.3a, 7.3b, 9.4)', async ({
+test('Settings is one page with a section per area (parts 7.3a, 7.3b, 9.4, 10.3)', async ({
   page,
 }, testInfo) => {
   await openSettings(page);
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    'Card box layout',
     'Today',
     'Cards',
     'Card types',

@@ -31,6 +31,9 @@ export const NAME_PROBLEMS: Record<CategoryEditProblem, string> = {
 /** The tab dividers whose color can change (WL 5.1, 5.3, 5.8). */
 export const TAB_COLOR_LABELS: Record<TabColorId, string> = {
   day: 'Days of the week',
+  daily: 'Daily',
+  weekly: 'Weekly',
+  monthly: 'Monthly',
   future: 'Future dates',
   archive: 'Archive',
 };

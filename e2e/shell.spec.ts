@@ -14,8 +14,8 @@ test('first run: choose a layout, then land on Today, and stay there after a rel
 }, testInfo) => {
   await page.goto('/');
   await expect(page.getByRole('radio', { name: /Days \+ Seasons/ })).toBeChecked();
-  await expect(page.getByRole('radio', { name: /Classic tickler/ })).toBeDisabled();
-  await expect(page.getByRole('radio', { name: /Daily \/ Weekly \/ Monthly/ })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: /Classic tickler/ })).toBeEnabled();
+  await expect(page.getByRole('radio', { name: /Daily \/ Weekly \/ Monthly/ })).toBeEnabled();
   await noSidewaysScroll(page);
   await captureScreen(page, testInfo, 'first-run');
 

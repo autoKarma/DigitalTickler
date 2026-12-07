@@ -19,11 +19,11 @@ function divider(id: string, label: string, colorId: TabColorId | CategoryId): C
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
-/** Daily pink (day tab), Weekly warm white (the One-time card color), Monthly blue (future tab); D-072. */
+/** Daily yellow, Weekly blue and Monthly white: the mode's own tab colors (D-174). */
 const BROAD_TABS = [
-  divider('daily', 'Daily', 'day'),
-  divider('weekly', 'Weekly', 'oneTime'),
-  divider('monthly', 'Monthly', 'future'),
+  divider('daily', 'Daily', 'daily'),
+  divider('weekly', 'Weekly', 'weekly'),
+  divider('monthly', 'Monthly', 'monthly'),
 ];
 
 /** The real Days + Seasons tabs with the default settings, without Archive. */
@@ -43,7 +43,6 @@ const CLASSIC_TABS = [
 
 /**
  * The three card-box layouts (WL 4), from the most general to the most granular (D-071).
- * Only Days + Seasons exists until Phase 10.
  */
 export const MODE_OPTIONS: readonly ModeOption[] = [
   {
@@ -51,7 +50,7 @@ export const MODE_OPTIONS: readonly ModeOption[] = [
     name: 'Daily / Weekly / Monthly',
     detail: 'simplest',
     description: 'Three broad tabs for a simpler box.',
-    available: false,
+    available: true,
     sampleTabs: BROAD_TABS,
   },
   {
@@ -68,7 +67,7 @@ export const MODE_OPTIONS: readonly ModeOption[] = [
     name: 'Classic tickler',
     detail: 'most detailed',
     description: 'Tabs 1 to 31 for the days of the month, plus the twelve months.',
-    available: false,
+    available: true,
     sampleTabs: CLASSIC_TABS,
   },
 ];

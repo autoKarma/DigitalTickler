@@ -228,7 +228,9 @@ export default function EditCardPage() {
         settings={settings}
         onChange={setCard}
         onFile={async () => saved(await saveEdits(card))}
-        onFileIn={async (tabId: TabId) => saved(await saveEdits({ ...card, tabId, dueDate: null }))}
+        onFileIn={async (tabId: TabId, changes?: Partial<Card>) =>
+          saved(await saveEdits({ ...card, ...changes, tabId, dueDate: null }))
+        }
         routines={routines}
         onFileInRoutine={saveInRoutine}
         onDelete={() => void remove()}

@@ -1,14 +1,18 @@
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Category, CategoryId } from '@domain/model';
 import { typeAbbreviations } from '@domain/cards/typeLabels';
-import { categorySwatch, swatchVars } from '@ui/theme/theme';
+import { typeOptions, type TypeOption } from '@domain/cards/typeOptions';
+import { swatchVars, typeSwatch } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import styles from './CardEditor.module.css';
 
 export interface TypePickerProps {
   categories: readonly Category[];
+  /** The picked choice: a category id, or an option's key when `options` is given. */
   value: CategoryId;
-  onChange: (categoryId: CategoryId) => void;
+  onChange: (key: CategoryId) => void;
+  /** The choices, when they aren't simply the types (Weekly and Monthly, D-174). */
+  options?: readonly TypeOption[] | undefined;
 }
 
 /** Whether any type's full name is wider than its button. */
@@ -53,13 +57,13 @@ function useShortLabels(group: RefObject<HTMLElement | null>): boolean {
  * types add a second (D-138, D-161). Names that don't fit shrink to a letter or two; the
  * full name is still read out and shown on hover.
  */
-export function TypePicker({ categories, value, onChange }: TypePickerProps) {
+export function TypePicker({ categories, value, onChange, options }: TypePickerProps) {
   const theme = useTheme();
   const group = useRef<HTMLDivElement>(null);
   const short = useShortLabels(group);
   const ordered = useMemo(
-    () => [...categories].sort((a, b) => Number(b.builtIn) - Number(a.builtIn)),
-    [categories],
+    () => options ?? typeOptions(categories, 'daysSeasons'),
+    [options, categories],
   );
   const labels = useMemo(() => typeAbbreviations(ordered.map((c) => c.name)), [ordered]);
   return (
@@ -70,22 +74,22 @@ export function TypePicker({ categories, value, onChange }: TypePickerProps) {
       aria-label="Card type"
       data-short={short || undefined}
     >
-      {ordered.map((category, i) => (
+      {ordered.map((option, i) => (
         <button
-          key={category.id}
+          key={option.key}
           type="button"
           role="radio"
-          aria-checked={category.id === value}
-          aria-label={category.name}
-          title={category.name}
+          aria-checked={option.key === value}
+          aria-label={option.name}
+          title={option.name}
           className={styles.type}
-          style={swatchVars(categorySwatch(theme, category.id))}
+          style={swatchVars(typeSwatch(theme, option))}
           onClick={() => {
-            onChange(category.id);
+            onChange(option.key);
           }}
         >
           <span className={styles.typeFull} data-full aria-hidden="true">
-            {category.name}
+            {option.name}
           </span>
           <span className={styles.typeShort} aria-hidden="true">
             {labels[i]}

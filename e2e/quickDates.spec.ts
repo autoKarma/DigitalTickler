@@ -42,7 +42,7 @@ test('file a card with a quick date chip, straight from typing the title (D-103)
   await expect(page.getByRole('list', { name: 'Today’s cards' })).toHaveCount(0);
 });
 
-test('Pick a day… goes to the date picker; Repeats goes to the schedule', async ({
+test('Pick a day… goes to the date picker; a recurring card shows its schedule with no Repeats button (D-174)', async ({
   page,
 }, testInfo) => {
   await page.getByRole('textbox', { name: 'Title' }).fill('Dentist');
@@ -53,11 +53,8 @@ test('Pick a day… goes to the date picker; Repeats goes to the schedule', asyn
 
   await page.getByRole('radio', { name: 'Recurring' }).click();
   await expect(chips(page)).toHaveCount(0);
-  await page.getByRole('textbox', { name: 'Title' }).click();
-  await page.getByRole('button', { name: 'Repeats' }).click();
-  const repeats = page.getByRole('combobox', { name: 'Repeats' });
-  await expect(repeats).toBeFocused();
-  await expect(repeats).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Repeats' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Repeats' })).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await captureScreen(page, testInfo, 'card-editor-repeats-button');
+  await captureScreen(page, testInfo, 'card-editor-recurring-schedule');
 });

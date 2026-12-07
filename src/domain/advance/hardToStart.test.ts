@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCompletion, type CompletionRecord } from '../model/completion';
 import type { CompletionOutcome } from '../model/completion';
 import { askedHardToStart, breakIntoSteps, looksHardToStart, projectDraft } from './hardToStart';
-import { active, d, SETTINGS, testCtx } from './testkit';
+import { active, CLASSIC, d, SETTINGS, testCtx } from './testkit';
 
 /** A record made at `at` (an ISO time) for `card`. */
 function record(cardId: string, outcome: CompletionOutcome, at: string): CompletionRecord {
@@ -109,6 +109,12 @@ describe('looksHardToStart (WL 8.10, D-170, D-171)', () => {
 describe('breakIntoSteps (WL 8.10.3, D-170)', () => {
   const ctx = () => testCtx('2026-12-06T20:00:00Z');
   const today = d('2026-12-06');
+
+  it('in Classic, files the steps a week from today (D-172)', () => {
+    const card = active({ categoryId: 'oneTime', title: 'Do taxes' });
+    const result = breakIntoSteps(card, 'oneTime', ['Find forms'], today, CLASSIC, ctx());
+    expect(result.steps.map((s) => [s.tabId, s.dueDate])).toEqual([[null, '2026-12-13']]);
+  });
 
   it('makes a one-time card per step, all behind Next week, and finishes the original', () => {
     const card = active({

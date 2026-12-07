@@ -12,8 +12,9 @@ async function open(
     categories?: Category[];
     cards?: Card[];
   } = () => ({}),
+  settings: Parameters<typeof testStore>[0] = {},
 ) {
-  const { store, repos, ctx } = await testStore({ firstRunDone: true });
+  const { store, repos, ctx } = await testStore({ firstRunDone: true, ...settings });
   const { categories = [], cards = [] } = build(ctx);
   for (const category of categories) await repos.categories.save(category);
   await repos.cards.saveMany(cards);
@@ -189,5 +190,21 @@ describe('Tab colors in Settings (part 7.3b)', () => {
     });
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('lists the Daily / Weekly / Monthly tabs in that mode (D-174)', async () => {
+    await open(undefined, { mode: 'broad' });
+    const section = screen.getByRole('region', { name: 'Tab colors' });
+    expect(
+      within(section)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([
+      'DailyDefault',
+      'WeeklyDefault',
+      'MonthlyDefault',
+      'SomedayDefault',
+      'ArchiveDefault',
+    ]);
   });
 });

@@ -34,6 +34,7 @@ export function useCardMetrics(card: Card): CardMetricsState {
   const categories = useAppStore((s) => s.categories);
   const global = useAppStore((s) => s.settings.metrics);
   const today = useAppStore((s) => s.today);
+  const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
   const loaded = useAppStore((s) => s.metricsRecords[card.id]);
   const loadMetrics = useAppStore((s) => s.loadMetrics);
   const kind = kindOf(card.categoryId, categories);
@@ -47,8 +48,17 @@ export function useCardMetrics(card: Card): CardMetricsState {
   }, [window, ready, loadMetrics, card.id]);
   const metrics = useMemo(
     () =>
-      ready ? cardMetrics({ card, kind, records: loaded.records, settings: global, today }) : null,
-    [ready, card, kind, loaded, global, today],
+      ready
+        ? cardMetrics({
+            card,
+            kind,
+            records: loaded.records,
+            settings: global,
+            today,
+            weekStartsOn,
+          })
+        : null,
+    [ready, card, kind, loaded, global, today, weekStartsOn],
   );
   const settings = useMemo(
     () => resolveMetricsSettings(global, card.metrics),

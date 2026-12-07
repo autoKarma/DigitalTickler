@@ -10,9 +10,11 @@ import { kindOf, type Category } from '../model/category';
 import { createCompletion, type CompletionRecord } from '../model/completion';
 import { timestamp, type ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
+import type { ModeId } from '../model/tab';
 import { nextOccurrence } from '../recurrence/occurrences';
 import { addDays } from '../tabs/dates';
 import { catchUpItems, type CatchUpItem } from './catchUp';
+import { backHome, isUnscheduled } from './frequency';
 import { advanceBucket } from './placement';
 import { activePause } from './pause';
 import { unpull } from './pull';
@@ -27,6 +29,8 @@ export interface RolloverInput {
   today: LocalDate;
   /** The first day catch-up may still offer (the day it was last finished; D-084). */
   catchUpFrom?: LocalDate | undefined;
+  /** The card-box layout, for the bucket rules (D-172). Days + Seasons by default. */
+  mode?: ModeId | undefined;
 }
 
 export interface RolloverResult {
@@ -61,6 +65,12 @@ export function rollover(input: RolloverInput, ctx: ModelContext): RolloverResul
       card = { ...card, dueDate: null, tabId: null, updatedAt: timestamp(ctx.clock) };
     }
 
+    // A Weekly or Monthly card pulled to a day that ended undone: back behind its tab,
+    // quietly (D-173).
+    if (kind === 'recurring' && isUnscheduled(card) && card.dueDate !== null) {
+      if (card.dueDate < today) card = backHome(card, ctx);
+    }
+
     if (kind === 'recurring' && card.recurrence && card.dueDate !== null && card.dueDate < today) {
       const next = nextOccurrence(card.recurrence, today, { inclusive: true });
       const now = timestamp(ctx.clock);
@@ -84,7 +94,7 @@ export function rollover(input: RolloverInput, ctx: ModelContext): RolloverResul
           records.push(skip(card, span.end, ctx));
         }
       }
-      const advanced = advanceBucket(card, today);
+      const advanced = advanceBucket(card, today, input.mode);
       if (advanced !== card) card = { ...advanced, updatedAt: timestamp(ctx.clock) };
     }
 

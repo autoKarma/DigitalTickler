@@ -167,6 +167,7 @@ function Review({
         >
           <MiniCard
             categoryId={draft.card.categoryId}
+            tabId={draft.card.tabId}
             color={draft.card.color}
             title={draft.card.title}
             width={TILE_WIDTH}
@@ -310,6 +311,7 @@ function Review({
             <div className={todayStyles.dragOverlay}>
               <MiniCard
                 categoryId={moving.draft.card.categoryId}
+                tabId={moving.draft.card.tabId}
                 color={moving.draft.card.color}
                 title={moving.draft.card.title}
                 width={120}

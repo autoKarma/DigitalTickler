@@ -25,6 +25,14 @@ const rule = (freq: RecurrenceRule['freq'], interval = 1): RecurrenceRule => ({
 });
 
 describe('metricsWindow', () => {
+  it('starts a Weekly or Monthly card with no set day at the first of the year (D-175)', () => {
+    for (const tabId of ['weekly', 'monthly']) {
+      expect(
+        window(active({ categoryId: 'recurring', tabId, recurrence: null }), '2026-12-04'),
+      ).toEqual({ from: d('2026-01-01') });
+    }
+  });
+
   it('starts a daily card at the first of the month', () => {
     expect(window(active({ categoryId: 'daily' }), '2026-12-04')).toEqual({
       from: d('2026-12-01'),

@@ -91,9 +91,9 @@ export default function CardEditorPage() {
     return filed(await fileDraft(card));
   };
 
-  const fileIn = async (tabId: TabId) => {
+  const fileIn = async (tabId: TabId, changes?: Partial<Card>) => {
     cancelSave();
-    return filed(await fileDraftIn(card, tabId));
+    return filed(await fileDraftIn({ ...card, ...changes }, tabId));
   };
 
   const fileInRoutine = async (choice: RoutineChoice) => {
