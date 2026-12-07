@@ -6,6 +6,7 @@ import type { Card } from '../model/card';
 import type { CardKind } from '../model/category';
 import type { LocalDate } from '../model/localDate';
 import { resolveMetricsSettings, type MetricsSettings } from '../model/metrics';
+import { isFrequencyTab } from '../tabs/broad';
 import { metricsPeriod, resolveResetInterval } from './interval';
 
 /** Records dated `from` onwards are needed; null = every record (a manual period). */
@@ -33,7 +34,8 @@ export function metricsWindow({
   if (!resolved.enabled) return null;
   if (kind === 'oneTime') return { from: card.metricsResetOn };
   if (kind !== 'daily' && kind !== 'recurring') return null;
-  const interval = resolveResetInterval(resolved.resetInterval, kind, card.recurrence);
+  const home = isFrequencyTab(card.tabId) ? card.tabId : null;
+  const interval = resolveResetInterval(resolved.resetInterval, kind, card.recurrence, home);
   return { from: metricsPeriod(interval, today, card.metricsResetOn).start };
 }
 

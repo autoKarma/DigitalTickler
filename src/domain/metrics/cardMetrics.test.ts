@@ -30,6 +30,7 @@ function metrics(
   today: string,
   records: ReturnType<typeof rec>[] = [],
   settings: MetricsSettings = GLOBAL,
+  weekStartsOn: Weekday = 0,
 ): CardMetrics | null {
   return cardMetrics({
     card,
@@ -37,6 +38,7 @@ function metrics(
     records,
     settings,
     today: d(today),
+    weekStartsOn,
   });
 }
 
@@ -314,5 +316,59 @@ describe('kindHasMetrics', () => {
     expect(kindHasMetrics('oneTime')).toBe(true);
     expect(kindHasMetrics('idea')).toBe(false);
     expect(kindHasMetrics('project')).toBe(false);
+  });
+});
+
+describe('Weekly and Monthly cards with no set day (D-175)', () => {
+  const weeklyCard = (filedOn: string) =>
+    active({ categoryId: 'recurring', tabId: 'weekly', recurrence: null, filedOn: d(filedOn) });
+  const monthlyCard = (filedOn: string) =>
+    active({ categoryId: 'recurring', tabId: 'monthly', recurrence: null, filedOn: d(filedOn) });
+
+  it('counts weeks done: one square a week, done beating a skip, this week open', () => {
+    // Thursday Dec 17; weeks start on Sunday: Nov 29, Dec 6, Dec 13.
+    const card = weeklyCard('2026-12-01');
+    const m = grid(card, '2026-12-17', [
+      rec(card, '2026-12-02', 'skipped'),
+      rec(card, '2026-12-04', 'completed'),
+      rec(card, '2026-12-08', 'skipped'),
+    ]);
+    expect(states(m)).toEqual(['11-29 completed', '12-06 skipped', '12-13 today']);
+    expect(m).toMatchObject({ completed: 1, skipped: 1, tracked: 2, percent: 50 });
+    expect(m.period).toMatchObject({ interval: 'year', start: '2026-01-01' });
+  });
+
+  it('starts the week on the day set in Settings', () => {
+    const card = weeklyCard('2026-12-01');
+    const m = grid(card, '2026-12-17', [rec(card, '2026-12-14', 'completed')], GLOBAL, 1);
+    expect(states(m)).toEqual(['11-30 blank', '12-07 blank', '12-14 completed']);
+  });
+
+  it('counts months done, across the new year', () => {
+    const card = monthlyCard('2026-11-15');
+    const m = grid(card, '2026-12-31', [rec(card, '2026-11-30', 'completed')]);
+    expect(states(m)).toEqual(['11-01 completed', '12-01 today']);
+    expect(grid(card, '2027-02-03', [rec(card, '2027-01-20', 'completed')]).cells).toEqual([
+      { date: '2027-01-01', state: 'completed' },
+      { date: '2027-02-01', state: 'today' },
+    ]);
+  });
+
+  it('leaves out a week paused all through', () => {
+    const card = {
+      ...weeklyCard('2026-12-01'),
+      pauses: [{ from: d('2026-12-06'), until: d('2026-12-13') }],
+    };
+    expect(states(grid(card, '2026-12-17'))).toEqual(['11-29 blank', '12-13 today']);
+  });
+
+  it('a card with a set day keeps counting its days', () => {
+    const card = active({
+      categoryId: 'recurring',
+      tabId: 'weekly',
+      recurrence: weekly([1]),
+      filedOn: d('2026-12-01'),
+    });
+    expect(states(grid(card, '2026-12-15'))).toEqual(['12-07 blank', '12-14 blank']);
   });
 });

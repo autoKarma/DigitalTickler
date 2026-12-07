@@ -211,6 +211,22 @@ export function cardSwatch(
   return swatch;
 }
 
+const doneSwatches = new Map<string, Swatch>();
+
+/**
+ * A card done this week or month, behind its Weekly or Monthly tab (D-175): its paper a
+ * medium shade darker and a little grayer (lighter on a dark paper), until the period ends.
+ */
+export function doneSwatch(swatch: Swatch): Swatch {
+  let done = doneSwatches.get(swatch.paper);
+  if (!done) {
+    const dark = swatch.ink === '#ffffff';
+    done = swatchFromBase(adjust(swatch.paper, dark ? 9 : -9, -14));
+    doneSwatches.set(swatch.paper, done);
+  }
+  return done;
+}
+
 function kebab(value: string): string {
   return value.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 }

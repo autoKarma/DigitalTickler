@@ -11,7 +11,9 @@ import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import { folderIdFromHash, hrefForCard, useHash } from '@app/router';
 import {
   activePause,
+  doneThisPeriod,
   folderCards,
+  homeTab,
   projectLines,
   pullTabs,
   routineSpan,
@@ -21,7 +23,7 @@ import {
   type SubtaskTarget,
 } from '@domain/advance';
 import { kindOf, type Card, type CardKind, type FolderView } from '@domain/model';
-import { tabLayout } from '@domain/tabs';
+import { isFrequencyTab, tabLayout } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
@@ -40,7 +42,7 @@ import { useAppStore } from '@state/index';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { Page } from '@ui/Page/Page';
-import { cardSwatch, swatchVars } from '@ui/theme/theme';
+import { cardSwatch, doneSwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import todayStyles from '@features/today/Today.module.css';
 import styles from './CardBox.module.css';
@@ -91,15 +93,10 @@ export default function FolderPage() {
   // Daily / Weekly / Monthly: cards done this week or month go to the bottom (D-173).
   const periodRecords = useAppStore((s) => s.periodRecords);
   const todayRecords = useAppStore((s) => s.todayRecords);
+  const records = useMemo(() => [...periodRecords, ...todayRecords], [periodRecords, todayRecords]);
   const inFolder = useMemo(
-    () =>
-      tab
-        ? folderCards(
-            { cards, categories, today, settings, records: [...periodRecords, ...todayRecords] },
-            tab.id,
-          )
-        : [],
-    [tab, cards, categories, today, settings, periodRecords, todayRecords],
+    () => (tab ? folderCards({ cards, categories, today, settings, records }, tab.id) : []),
+    [tab, cards, categories, today, settings, records],
   );
   const [moving, setMoving] = useState<Moving | null>(null);
   const busy = useRef(new Set<string>());
@@ -118,7 +115,25 @@ export default function FolderPage() {
    * one moves anywhere (D-139).
    */
   const canMove = (card: Card) =>
-    kindFor(card) !== 'recurring' || isPaused(card) || pullTabs(card, today, settings).length > 0;
+    kindFor(card) !== 'recurring' ||
+    isPaused(card) ||
+    repeatsHere(card) ||
+    pullTabs(card, today, settings).length > 0;
+  /**
+   * Daily / Weekly / Monthly: a Weekly or Monthly card, which can be done today ("Do it
+   * today", or dropped on Daily) or moved to the other tab (D-175).
+   */
+  const repeatsHere = (card: Card) =>
+    settings.mode === 'broad' &&
+    kindFor(card) === 'recurring' &&
+    homeTab(card) !== null &&
+    !isPaused(card);
+  /** "Done this week" / "Done this month": shown a shade darker until it ends (D-175). */
+  const doneLabel = (card: Card) => {
+    if (settings.mode !== 'broad') return undefined;
+    if (!doneThisPeriod(card, records, today, settings.weekStartsOn)) return undefined;
+    return homeTab(card) === 'weekly' ? 'Done this week' : 'Done this month';
+  };
 
   const once = async (id: string, action: () => Promise<void>) => {
     if (busy.current.has(id)) return;
@@ -153,9 +168,13 @@ export default function FolderPage() {
       showToast({
         message: isPaused(card)
           ? pausedMoveMessage(card.title, change.after, today, where(target))
-          : kindFor(card) === 'recurring'
-            ? `Pulled “${card.title}” → ${where(target)}`
-            : `Moved “${card.title}” → ${where(target)}`,
+          : repeatsHere(card)
+            ? 'tabId' in target && target.tabId === 'daily'
+              ? `Doing “${card.title}” today`
+              : `Moved “${card.title}” → ${where(target)}`
+            : kindFor(card) === 'recurring'
+              ? `Pulled “${card.title}” → ${where(target)}`
+              : `Moved “${card.title}” → ${where(target)}`,
         actionLabel: 'Undo',
         onAction: () => void undoMoveInBox(change),
       });
@@ -175,8 +194,13 @@ export default function FolderPage() {
     });
   };
 
+  const repeating = moving !== null && !moving.subtask && repeatsHere(moving.card);
   const pulling =
-    moving !== null && !moving.subtask && moving.kind === 'recurring' && !isPaused(moving.card);
+    moving !== null &&
+    !moving.subtask &&
+    moving.kind === 'recurring' &&
+    !isPaused(moving.card) &&
+    !repeating;
 
   const closeMenu = useCallback(() => {
     setMoving(null);
@@ -270,6 +294,7 @@ export default function FolderPage() {
             <FolderList
               cards={inFolder}
               categoryName={categoryName}
+              doneLabel={doneLabel}
               canDrag={canMove}
               justDragged={justDragged}
             />
@@ -310,6 +335,7 @@ export default function FolderPage() {
                           }}
                           inBox
                           noMove={!canMove(card)}
+                          done={doneLabel(card)}
                           pulled={pulledLabel(card, today)}
                           paused={pausedLabel(card, today)}
                           project={projectTag(card, cards)}
@@ -355,11 +381,23 @@ export default function FolderPage() {
           tabs={
             !moving
               ? []
-              : pulling
-                ? pullTabs(moving.card, today, settings)
-                : subtaskMenuTabs(today, settings).filter((t) => t.id !== tab.id)
+              : repeating
+                ? tabLayout(today, settings).tabs.filter(
+                    (t) =>
+                      t.id === 'daily' || (isFrequencyTab(t.id) && t.id !== homeTab(moving.card)),
+                  )
+                : pulling
+                  ? pullTabs(moving.card, today, settings)
+                  : subtaskMenuTabs(today, settings).filter((t) => t.id !== tab.id)
           }
           pull={pulling}
+          doToday={
+            repeating
+              ? () => {
+                  file({ tabId: 'daily' });
+                }
+              : undefined
+          }
           mode={moving?.mode ?? 'tap'}
           today={today}
           fromBox={!moving?.subtask}
@@ -399,11 +437,14 @@ export default function FolderPage() {
 function FolderList({
   cards,
   categoryName,
+  doneLabel,
   canDrag,
   justDragged,
 }: {
   cards: readonly Card[];
   categoryName: (card: Card) => string;
+  /** "Done this week" / "Done this month" (D-175). */
+  doneLabel: (card: Card) => string | undefined;
   /** A repeating card is pulled to an earlier day, if there is one (D-102). */
   canDrag: (card: Card) => boolean;
   /** Set for a moment after a drag ends, so letting go doesn't also open the card. */
@@ -412,26 +453,32 @@ function FolderList({
   const theme = useTheme();
   return (
     <ul className={styles.list} aria-label="Cards">
-      {cards.map((card) => (
-        <li key={card.id}>
-          {/* Hold a row to drag it onto a folder in the slide-out menu (D-127). */}
-          <Draggable id={card.id} disabled={!canDrag(card)}>
-            <a
-              className={styles.row}
-              href={hrefForCard(card.id)}
-              style={swatchVars(cardSwatch(theme, card))}
-              data-drag-handle
-              draggable={false}
-              onClick={(event) => {
-                if (justDragged.current) event.preventDefault();
-              }}
-            >
-              <span className={styles.rowTitle}>{card.title}</span>
-              <span className={styles.rowKind}>{categoryName(card)}</span>
-            </a>
-          </Draggable>
-        </li>
-      ))}
+      {cards.map((card) => {
+        const done = doneLabel(card);
+        const swatch = cardSwatch(theme, card);
+        return (
+          <li key={card.id}>
+            {/* Hold a row to drag it onto a folder in the slide-out menu (D-127). */}
+            <Draggable id={card.id} disabled={!canDrag(card)}>
+              <a
+                className={styles.row}
+                href={hrefForCard(card.id)}
+                style={swatchVars(done === undefined ? swatch : doneSwatch(swatch))}
+                data-drag-handle
+                draggable={false}
+                onClick={(event) => {
+                  if (justDragged.current) event.preventDefault();
+                }}
+              >
+                <span className={styles.rowTitle}>{card.title}</span>
+                <span className={styles.rowKind}>
+                  {done === undefined ? categoryName(card) : `✓ ${done}`}
+                </span>
+              </a>
+            </Draggable>
+          </li>
+        );
+      })}
     </ul>
   );
 }

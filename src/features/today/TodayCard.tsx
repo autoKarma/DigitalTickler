@@ -57,6 +57,11 @@ export interface TodayCardProps {
   pulled?: PulledLabel | undefined;
   /** A paused daily or recurring card in a folder (D-139): a tag with a pause icon. */
   paused?: PausedLabel | undefined;
+  /**
+   * Done this week or this month, behind its Weekly or Monthly tab (D-175): the card shows
+   * a shade darker, with this tag, e.g. "Done this week".
+   */
+  done?: string | undefined;
 }
 
 /** Two taps on the Skip half within this long count as a double tap. */
@@ -90,6 +95,7 @@ export function TodayCard({
   noMove = false,
   pulled,
   paused,
+  done,
 }: TodayCardProps) {
   const zone = useZoneName(card.zoneId);
   const theme = useTheme();
@@ -123,12 +129,18 @@ export function TodayCard({
       categoryId={card.categoryId}
       tabId={card.tabId}
       color={card.color}
+      done={done !== undefined}
       categoryLabel={categoryLabel}
       zone={zone}
       title={card.title}
       onEdit={onEdit}
       badge={
-        paused && !project ? (
+        done !== undefined && !project ? (
+          <span className={styles.doneTag}>
+            <span aria-hidden="true">✓ </span>
+            {done}
+          </span>
+        ) : paused && !project ? (
           <PausedTag label={paused} />
         ) : pulled && !project ? (
           <span className={styles.pulledTag}>

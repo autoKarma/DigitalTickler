@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { carryTo } from './drag';
 import { captureScreen } from './screenshot';
 
 // Thursday 3 December 2026, so the tabs and dates are the same on every run.
@@ -89,4 +90,51 @@ test('Daily / Weekly / Monthly: choose it, write each type, see them behind thei
   await openFolder(page, 'Monthly');
   await expect(folderCards(page)).toHaveCount(1);
   await expect(folderCards(page).first()).toContainText('Pay the bills');
+});
+
+test('Daily / Weekly / Monthly: do a Weekly card today, then see it done this week (part 10.2c)', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  await page.getByText('Daily / Weekly / Monthly').click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'New card' }).click();
+  const title = page.getByRole('textbox', { name: 'Title' });
+  const chips = page.getByRole('group', { name: 'Quick file' });
+  for (const name of ['Water the plants', 'Dust the shelves', 'Wash the car']) {
+    await title.fill(name);
+    await chips.getByRole('button', { name: 'Weekly' }).click();
+    await expect(page.getByText(`Filed “${name}”`)).toBeVisible();
+  }
+
+  // Tap: Do it today.
+  await openFolder(page, 'Weekly');
+  await page.getByRole('button', { name: 'Move: Water the plants' }).click();
+  const menu = page.getByRole('dialog', { name: 'Move “Water the plants” to…' });
+  await expect(menu.getByRole('button', { name: 'Do it today' })).toBeVisible();
+  await captureScreen(page, testInfo, 'folder-broad-do-it-today', false);
+  await menu.getByRole('button', { name: 'Do it today' }).click();
+  await expect(page.getByText('Doing “Water the plants” today')).toBeVisible();
+  await expect(folderCards(page)).toHaveCount(2);
+
+  // Drag: onto Daily.
+  const { drop } = await carryTo(page, 'Dust the shelves', 'Daily');
+  await drop();
+  await expect(page.getByText('Doing “Dust the shelves” today')).toBeVisible();
+  await expect(folderCards(page)).toHaveCount(1);
+
+  // Done on Today: back behind Weekly, a shade darker, at the bottom.
+  await page.getByRole('link', { name: 'Today', exact: true }).click();
+  await page.getByRole('button', { name: 'Done: Water the plants' }).click();
+  await expect(page.getByText('Done: “Water the plants”')).toBeVisible();
+  await openFolder(page, 'Weekly');
+  await expect(folderCards(page)).toHaveCount(2);
+  await expect(folderCards(page).first()).toContainText('Wash the car');
+  const done = folderCards(page).last();
+  await expect(done).toContainText('Water the plants');
+  await expect(done).toContainText('Done this week');
+  await expect(done).toHaveAttribute('data-done', 'true');
+  await captureScreen(page, testInfo, 'folder-broad-done-this-week');
 });

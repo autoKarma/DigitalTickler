@@ -6,6 +6,7 @@ import { StoreToast } from '@app/shell/StoreToast';
 import {
   checklistItem,
   createCard,
+  createCompletion,
   localDate as d,
   type CardInput,
   type RecurrenceRule,
@@ -33,6 +34,7 @@ async function setup(
   folder: string,
   cards: Partial<CardInput>[],
   settings: Partial<Settings> = {},
+  before?: (repos: Awaited<ReturnType<typeof testStore>>['repos']) => Promise<void>,
 ) {
   const { store, repos } = await testStore({ firstRunDone: true, ...settings });
   const saved = cards.map((input, i) => ({
@@ -50,6 +52,7 @@ async function setup(
     createdAt: `2026-12-01T0${String(i)}:00:00.000Z`,
   }));
   await repos.cards.saveMany(saved);
+  await before?.(repos);
   await store.getState().load();
   window.location.hash = hrefForFolder(folder);
   render(
@@ -271,5 +274,91 @@ describe('paused cards in a folder (part 7.2c, D-139)', () => {
       tabId: null,
       pauses: [{ from: '2026-12-01', until: '2026-12-03' }],
     });
+  });
+});
+
+describe('FolderPage in Daily / Weekly / Monthly (D-175)', () => {
+  const broad = { mode: 'broad' } as const;
+  const weeklyCard = (title: string) =>
+    ({ title, categoryId: 'recurring', tabId: 'weekly', recurrence: null, dueDate: null }) as const;
+  const doneOn =
+    (cardId: string, date: string) =>
+    async (repos: Parameters<NonNullable<Parameters<typeof setup>[3]>>[0]) => {
+      await repos.completions.save(
+        createCompletion({ cardId, date: d(date), outcome: 'completed' }, testCtx()),
+      );
+    };
+
+  it('shows a card done this week a shade darker, tagged, at the bottom', async () => {
+    // Done on Monday Nov 30, in the week that started Sunday Nov 29.
+    await setup(
+      'weekly',
+      [weeklyCard('Water plants'), weeklyCard('Dust shelves')],
+      broad,
+      doneOn('c0', '2026-11-30'),
+    );
+    expect(titles('Weekly')).toEqual(['Dust shelves', 'Water plants']);
+    const done = screen.getByRole('article', { name: 'Water plants' });
+    expect(within(done).getByText('Done this week')).toBeVisible();
+    expect(done).toHaveAttribute('data-done', 'true');
+    const todo = screen.getByRole('article', { name: 'Dust shelves' });
+    expect(within(todo).queryByText('Done this week')).not.toBeInTheDocument();
+    expect(todo).not.toHaveAttribute('data-done');
+  });
+
+  it('a card done last week is back to normal', async () => {
+    await setup('weekly', [weeklyCard('Water plants')], broad, doneOn('c0', '2026-11-27'));
+    expect(screen.getByRole('article', { name: 'Water plants' })).not.toHaveAttribute('data-done');
+  });
+
+  it('says "Done this month" behind Monthly, and in the list too', async () => {
+    await setup(
+      'monthly',
+      [{ ...weeklyCard('Clean the fridge'), tabId: 'monthly' }],
+      { ...broad, folderView: 'list' },
+      doneOn('c0', '2026-12-01'),
+    );
+    expect(screen.getByRole('link', { name: /Clean the fridge/ })).toHaveTextContent(
+      '✓ Done this month',
+    );
+  });
+
+  it('Do it today brings the card to Today, with Undo', async () => {
+    const { repos } = await setup('weekly', [weeklyCard('Water plants')], broad);
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Water plants' }));
+    const menu = await screen.findByRole('dialog', { name: 'Move “Water plants” to…' });
+    expect(within(menu).getByText('Do it today, or tap a folder to move it there.')).toBeVisible();
+    expect(
+      within(menu)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Daily', 'Monthly', 'Do it today', 'Cancel']);
+    await userEvent.click(within(menu).getByRole('button', { name: 'Do it today' }));
+    expect(await screen.findByText('Doing “Water plants” today')).toBeInTheDocument();
+    expect(await repos.cards.get('c0')).toMatchObject({ dueDate: '2026-12-03', tabId: 'weekly' });
+    expect(await repos.completions.forCard('c0')).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => {
+      expect((await repos.cards.get('c0'))?.dueDate).toBeNull();
+    });
+  });
+
+  it('the Daily folder in the menu does it today too; Monthly moves it there', async () => {
+    const { repos } = await setup(
+      'weekly',
+      [weeklyCard('Water plants'), weeklyCard('Dust shelves')],
+      broad,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Water plants' }));
+    let menu = await screen.findByRole('dialog', { name: 'Move “Water plants” to…' });
+    await userEvent.click(within(menu).getByRole('button', { name: /Daily/ }));
+    expect(await screen.findByText('Doing “Water plants” today')).toBeInTheDocument();
+    expect((await repos.cards.get('c0'))?.dueDate).toBe('2026-12-03');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Move: Dust shelves' }));
+    menu = await screen.findByRole('dialog', { name: 'Move “Dust shelves” to…' });
+    await userEvent.click(within(menu).getByRole('button', { name: /Monthly/ }));
+    expect(await screen.findByText('Moved “Dust shelves” → Monthly')).toBeInTheDocument();
+    expect(await repos.cards.get('c1')).toMatchObject({ tabId: 'monthly', dueDate: null });
   });
 });
