@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react';
 import { FirstRunPage } from '@features/firstRun/FirstRunPage';
+import { formatDay, importErrorText } from '@features/settings/backupWording';
 import TodayPage from '@features/today/TodayPage';
 import { StoreProvider, themeSettings, useAppStore, type AppStore } from '@state/index';
 import { ThemeProvider } from '@ui/theme/ThemeProvider';
@@ -70,6 +71,19 @@ function Screens() {
   const error = useAppStore((s) => s.error);
   const firstRunDone = useAppStore((s) => s.settings.firstRunDone);
   const finishFirstRun = useAppStore((s) => s.finishFirstRun);
+  const importData = useAppStore((s) => s.importData);
+  const showToast = useAppStore((s) => s.showToast);
+
+  /** Restores a backup from the welcome screen (D-177): the reason it couldn't, or null. */
+  const restore = async (text: string) => {
+    const outcome = await importData(text);
+    if (!outcome.ok) return importErrorText(outcome.error);
+    const from = outcome.exportedAt ? ` from the ${formatDay(outcome.exportedAt)} backup` : '';
+    showToast({
+      message: `Restored ${String(outcome.cards)} ${outcome.cards === 1 ? 'card' : 'cards'}${from}.`,
+    });
+    return null;
+  };
 
   if (route === 'styleguide') {
     return (
@@ -95,7 +109,7 @@ function Screens() {
       </main>
     );
   }
-  if (!firstRunDone) return <FirstRunPage onChoose={finishFirstRun} />;
+  if (!firstRunDone) return <FirstRunPage onChoose={finishFirstRun} onRestore={restore} />;
 
   const Current = PAGES[route];
   const screenKey =

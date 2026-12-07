@@ -83,4 +83,29 @@ describe('FirstRunPage', () => {
     expect(onChoose).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+
+  it('offers to restore a backup, and says why one could not be (D-177)', async () => {
+    const onRestore = vi.fn((text: string) =>
+      Promise.resolve(text === 'good' ? null : 'This file isn’t a Digital Tickler backup.'),
+    );
+    render(<FirstRunPage onChoose={vi.fn()} onRestore={onRestore} />);
+    expect(screen.getByText('Have a backup from before?')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Restore from a backup…' })).toBeEnabled();
+
+    const input = screen.getByLabelText('Backup file');
+    await userEvent.upload(input, new File(['bad'], 'bad.json', { type: 'application/json' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This file isn’t a Digital Tickler backup.',
+    );
+    await userEvent.upload(input, new File(['good'], 'b.json', { type: 'application/json' }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+    expect(onRestore).toHaveBeenLastCalledWith('good');
+  });
+
+  it('offers no restore without a way to restore', () => {
+    render(<FirstRunPage onChoose={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /Restore/ })).not.toBeInTheDocument();
+  });
 });

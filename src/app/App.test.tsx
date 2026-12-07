@@ -41,6 +41,44 @@ describe('App first run', () => {
     expect(screen.queryByText('Welcome to Digital Tickler')).not.toBeInTheDocument();
   });
 
+  it('restores a backup from the welcome screen, straight to Today (D-177)', async () => {
+    // A backup made on another (or an earlier) box.
+    const before = await testStore({ firstRunDone: true });
+    await before.repos.cards.save(
+      createCard(
+        {
+          categoryId: 'oneTime',
+          title: 'Pay rent',
+          status: 'active',
+          dueDate: localDate('2026-12-03'),
+        },
+        before.ctx,
+      ),
+    );
+    await before.store.getState().load();
+    const { json } = await before.store.getState().exportData();
+
+    const { repos } = await openApp();
+    await screen.findByRole('heading', { level: 1, name: 'Welcome to Digital Tickler' });
+    await userEvent.upload(
+      screen.getByLabelText('Backup file'),
+      new File(['{"hello":1}'], 'bad.json', { type: 'application/json' }),
+    );
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Welcome to Digital Tickler' }),
+    ).toBeVisible();
+
+    await userEvent.upload(
+      screen.getByLabelText('Backup file'),
+      new File([json], 'backup.json', { type: 'application/json' }),
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+    expect(screen.getByText('Restored 1 card from the Dec 3, 2026 backup.')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Pay rent' })).toBeVisible();
+    expect((await repos.cards.list()).map((c) => c.title)).toEqual(['Pay rent']);
+  });
+
   it('says so when the cards cannot be opened', async () => {
     const store = createAppStore({
       clock: fixedClock('2026-12-03T12:00:00'),

@@ -1,6 +1,6 @@
 import { systemClock } from '@domain/clock';
 import { randomIds } from '@domain/model';
-import { createRepositories, openDatabase } from '@data/index';
+import { browserStorage, createRepositories, openDatabase } from '@data/index';
 import { createAppStore, type AppStore } from '@state/appStore';
 
 /** The real app store: the browser's IndexedDB and the system clock. */
@@ -10,5 +10,6 @@ export function createDefaultStore(): AppStore {
     clock: systemClock,
     newId: ctx.newId,
     connect: async () => createRepositories(await openDatabase(ctx)),
+    storage: browserStorage(),
   });
 }

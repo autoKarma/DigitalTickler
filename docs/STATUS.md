@@ -16,6 +16,7 @@
 
 ## Quick fixes to make later
 Small changes the user asked for, not tied to a part. Pick them up when the user says so, or in a part that touches the same screen. Tick and date each one when it's done.
+- [x] **Cards lost: keep the data for good (2026-12-07):** the user's cards vanished twice on Android (the welcome screen came back). The browser evicted the database, which was never marked persistent. Done 2026-12-07 (D-177): the app asks for persistent storage on every open, Settings → Backup shows whether the cards are kept, and the welcome screen offers "Restore from a backup…".
 - [ ] **Routines across the bottom (2026-12-06):** when dragging a daily card to a routine, the routines along the bottom of the screen should fit three across on small screens. Only two fit now.
 - [x] **No Recurring button in the editor's bottom tray for recurring cards (2026-12-06):** done 2026-12-07 in 10.2b (D-174). it repeats what the card already is, and it covers the recurrence picker.
 - [ ] **Less of each card showing in the card box (2026-12-06):** show less of the top of each card behind a tab. With six or seven cards behind one tab, that tab takes up a large share of the box.

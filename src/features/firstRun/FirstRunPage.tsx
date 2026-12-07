@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { ModeId } from '@domain/model';
 import { MODE_OPTIONS } from './modeOptions';
 import { Button } from '@ui/Button/Button';
@@ -7,14 +7,35 @@ import styles from './FirstRunPage.module.css';
 
 export interface FirstRunPageProps {
   onChoose: (mode: ModeId) => Promise<void>;
+  /**
+   * Restores a backup file's text in place of the empty box (D-177). Resolves to why it
+   * couldn't, or null once it has. Without it, no restore is offered.
+   */
+  onRestore?: (text: string) => Promise<string | null>;
 }
 
-/** Shown once, on the first start: choose how the card box is organized (WL 4). */
-export function FirstRunPage({ onChoose }: FirstRunPageProps) {
+/**
+ * Shown on the first start, or whenever the box is empty and new: choose how the card box
+ * is organized (WL 4), or restore a backup (D-177).
+ */
+export function FirstRunPage({ onChoose, onRestore }: FirstRunPageProps) {
   const [mode, setMode] = useState<ModeId>('daysSeasons');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const name = useId();
+
+  const restore = async (file: File | undefined) => {
+    if (!file || !onRestore) return;
+    setSaving(true);
+    setRestoreError(null);
+    const error = await onRestore(await file.text()).catch(
+      () => 'The backup couldn’t be restored. Please try again.',
+    );
+    setRestoreError(error);
+    setSaving(false);
+  };
 
   const start = async () => {
     setSaving(true);
@@ -81,6 +102,38 @@ export function FirstRunPage({ onChoose }: FirstRunPageProps) {
       <Button variant="primary" onClick={() => void start()} disabled={saving}>
         Start
       </Button>
+      {onRestore && (
+        <div className={styles.restore}>
+          <p className={styles.hint}>Have a backup from before?</p>
+          <Button
+            disabled={saving}
+            onClick={() => {
+              fileInput.current?.click();
+            }}
+          >
+            Restore from a backup…
+          </Button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".json,application/json"
+            className={styles.hiddenInput}
+            aria-label="Backup file"
+            tabIndex={-1}
+            onChange={(event) => {
+              const input = event.target;
+              void restore(input.files?.[0]).finally(() => {
+                input.value = '';
+              });
+            }}
+          />
+          {restoreError !== null && (
+            <p role="alert" className={styles.error}>
+              {restoreError}
+            </p>
+          )}
+        </div>
+      )}
     </main>
   );
 }

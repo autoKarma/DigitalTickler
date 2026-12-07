@@ -107,3 +107,19 @@
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
 }
+
+/* Restore a backup (D-177): below Start, for an empty box that once had cards. */
+.restore {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+}
+
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
