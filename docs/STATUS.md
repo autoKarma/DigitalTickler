@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 10 — Additional modes
 - **Branch:** `phase-11-polish` (from `main` after the Phase 10 PR #12 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). 11.1 not started.
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 open to `main` with just these fixes, waiting for review. 11.1 not started.
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.1 (Animation pass), on `phase-11-polish` (the quick fixes are already on it). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 — Polish and hardening**, part 11.1 (Animation pass), on a fresh `phase-11-polish` from `main` once PR #13 (the quick fixes) is merged. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
