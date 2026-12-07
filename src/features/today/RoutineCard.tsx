@@ -81,7 +81,7 @@ export function RoutineCard({
     >
       <div className={styles.head}>
         <h3 id={titleId} className={styles.title}>
-          {routine.name}
+          <span className={styles.titleText}>{routine.name}</span>
         </h3>
         <button
           type="button"

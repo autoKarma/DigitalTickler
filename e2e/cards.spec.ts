@@ -72,3 +72,23 @@ test('every card in one place: search, filter, sort, list and grid (part 7.2a)',
   await page.getByRole('link', { name: 'Open Learn pottery' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Edit card' })).toBeVisible();
 });
+
+test('a long title never makes the Cards screen wider than the phone (quick fix, D-178)', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  await finishFirstRun(page);
+  const long = 'Call the insurance company about the claim for the windshield replacement';
+  await fileCard(page, long, 'One-time', '2026-12-05');
+  await fileCard(page, 'Supercalifragilisticexpialidociouslylongwordwithoutspaces', 'Daily');
+  await openCards(page);
+  await expect(rows(page).filter({ hasText: long })).toBeVisible();
+  const sideways = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+  expect(await sideways()).toBe(0);
+  await captureScreen(page, testInfo, 'cards-long-titles');
+  await page.getByRole('button', { name: 'Grid' }).click();
+  expect(await sideways()).toBe(0);
+});

@@ -897,3 +897,8 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - Welcome screen: "Have a backup from before?" and **Restore from a backup…** under Start. It imports straight away (the box is empty, nothing to replace) and opens Today with the toast "Restored N cards from the <date> backup." A bad file shows the import error under the button.
 - `AppStoreDeps.storage` (optional) is the browser's storage manager; `testStore` takes a fake as its third argument.
 - No guarantee is possible against the user clearing the site's data or uninstalling the app; exporting stays the safety net.
+
+**D-178 · 2026-12-07 · quick fixes · Claude** — **Layout quick fixes** (the user's quick-fix list in STATUS; the user asked for them, Claude chose how).
+- **Routine titles left-aligned:** the name sits in its own span in the title band, left-aligned and cut off with "…" at the end. It used to be centered in a flex box, where "…" can't work, so a long name showed its middle and ran under the skip mark. With the pencil, the title now also stops short of the skip mark.
+- **Three routines across:** on a phone the editor's routines take a third of the row each (less the gaps and 6px for the stack of cards underneath), however narrow the screen, instead of a fixed 7.5rem. Names show two lines at most, with "…"; the button's label keeps the whole name.
+- **Cards/Zones fits the phone:** the Cards list (shared with folders) is a grid whose one column grew to the longest title's unbroken width, so the whole screen scrolled sideways. Its column, and every page's, is now `minmax(0, 1fr)`: a long title is cut off with "…" instead. The filter chips still scroll inside their own row, as before.
