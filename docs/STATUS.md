@@ -23,7 +23,7 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [x] **Cards/Zones fits the phone's width (2026-12-07):** done 2026-12-07 (D-178): long card titles stretched the Cards list. the Cards/Zones screen is wider than the phone, so it scrolls sideways. Everything should fit within the screen's width.
 - [ ] **Select a card's whole text and checklist (2026-12-07):** selecting text in a card's notes or checklist stops at one line. It should be possible to select the whole list at once, for example to copy it.
 - [x] **Routine titles left-aligned (2026-12-07):** done 2026-12-07 (D-178). routine titles are centered now. Align them left, so a long title that is cut off shows the start of its first word rather than the middle words.
-- [ ] **Hold to drag works the first time while typing (2026-12-07):** in the card editor (and maybe elsewhere), when the cursor is in the card's text and the user holds the drag area, the folder menu slides out and straight back in, and the user has to let go and hold again to drag. A hold should start the drag at once, so the card can be dropped on a folder without letting go.
+- [x] **Hold to drag works the first time while typing (2026-12-07):** done 2026-12-07 (D-178): the keyboard closing resized the window, which cancelled the drag. in the card editor (and maybe elsewhere), when the cursor is in the card's text and the user holds the drag area, the folder menu slides out and straight back in, and the user has to let go and hold again to drag. A hold should start the drag at once, so the card can be dropped on a folder without letting go.
 
 ## Open questions for the user
 None.

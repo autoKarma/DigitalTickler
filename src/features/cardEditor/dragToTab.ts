@@ -35,6 +35,25 @@ class CardTouchSensor extends TouchSensor {
   ];
 }
 
+/**
+ * dnd-kit cancels a drag, or a press waiting to become one, when the window resizes. On a
+ * phone, holding the card while typing closes the keyboard, which resizes the window: the
+ * folders slid out and straight back in, and the user had to hold again (quick fix, D-178).
+ * A resize now leaves the drag alone; Escape, leaving the app or the touch being cancelled
+ * still cancel it. `handleCancel` is private in dnd-kit's types, so it is wrapped on the
+ * prototype; dnd-kit binds it per sensor in its constructor, which picks this one up.
+ */
+function keepDraggingOnResize(sensor: typeof MouseSensor | typeof TouchSensor): void {
+  const proto = sensor.prototype as unknown as { handleCancel: (event?: Event) => void };
+  const cancel = proto.handleCancel;
+  proto.handleCancel = function handleCancel(this: unknown, event?: Event) {
+    if (event?.type === 'resize') return;
+    cancel.call(this, event);
+  };
+}
+keepDraggingOnResize(CardMouseSensor);
+keepDraggingOnResize(CardTouchSensor);
+
 export const CARD_DRAG_ID = 'card';
 
 /** Where the drag started, in viewport coordinates. */
