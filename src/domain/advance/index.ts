@@ -20,3 +20,4 @@ export * from './pull';
 export * from './pause';
 export * from './hardToStart';
 export * from './frequency';
+export * from './modeSwitch';

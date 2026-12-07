@@ -61,6 +61,8 @@ import {
   type RoutineFileResult,
   type RenameResult,
   type TodayTable,
+  modeSwitch,
+  type ModeSwitchPlan,
 } from '@domain/advance';
 import {
   createCard,
@@ -415,6 +417,11 @@ export interface AppState {
   condense: () => Promise<void>;
   /** Changes some settings and saves them. */
   updateSettings: (changes: Partial<Settings>) => Promise<void>;
+  /** What switching the card box layout to `mode` would move (part 10.3, D-176). */
+  planModeSwitch: (mode: ModeId) => ModeSwitchPlan;
+  /** Switches the layout and moves the cards as planned; one Undo (`undoModeSwitch`). */
+  switchMode: (mode: ModeId) => Promise<ModeSwitchChange | null>;
+  undoModeSwitch: (change: ModeSwitchChange) => Promise<void>;
   /** Adds a card type of the user's own (WL 5.9; part 7.3b). */
   addCategory: (input: NewCategoryInput) => Promise<CategoryResult>;
   /** Changes a type's name (own types only), color or default frequency (D-152, D-153). */
@@ -609,6 +616,15 @@ export interface AppStoreDeps {
   connect: () => Promise<Repositories>;
   clock: Clock;
   newId: IdGenerator;
+}
+
+/** A layout switch, for its Undo (D-176). */
+export interface ModeSwitchChange {
+  from: ModeId;
+  to: ModeId;
+  /** The moved cards as they were. */
+  before: Card[];
+  after: Card[];
 }
 
 export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStore {
@@ -1888,6 +1904,30 @@ export function createAppStore({ connect, clock, newId }: AppStoreDeps): AppStor
           );
           if (version === recordsVersion) set({ periodRecords });
         }
+      },
+
+      planModeSwitch(mode) {
+        const { cards, settings, today } = get();
+        return modeSwitch({ cards, from: settings, to: mode, today }, { clock });
+      },
+
+      async switchMode(mode) {
+        const { settings } = get();
+        if (mode === settings.mode) return null;
+        const plan = get().planModeSwitch(mode);
+        const after = plan.moves.map((m) => m.after);
+        const r = await repositories();
+        if (after.length > 0) await r.cards.saveMany(after);
+        set({ cards: withCards(after) });
+        await get().updateSettings({ mode });
+        return { from: settings.mode, to: mode, before: plan.moves.map((m) => m.before), after };
+      },
+
+      async undoModeSwitch({ from, before }) {
+        const r = await repositories();
+        if (before.length > 0) await r.cards.saveMany(before);
+        set({ cards: withCards(before) });
+        await get().updateSettings({ mode: from });
       },
 
       async addCategory(input) {

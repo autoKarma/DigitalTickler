@@ -5,6 +5,7 @@ import { BackupSection } from './BackupSection';
 import { CalendarSettingsSection } from './CalendarSettingsSection';
 import { CardsSettingsSection } from './CardsSettingsSection';
 import { CardTypesSection } from './CardTypesSection';
+import { LayoutSettingsSection } from './LayoutSettingsSection';
 import { MetricsSettingsSection } from './MetricsSettingsSection';
 import { NudgesSettingsSection } from './NudgesSettingsSection';
 import { TabColorsSection } from './TabColorsSection';
@@ -28,6 +29,7 @@ export default function SettingsPage() {
   }, [section]);
   return (
     <Page title="Settings">
+      <LayoutSettingsSection />
       <TodaySettingsSection />
       <CardsSettingsSection />
       <CardTypesSection />

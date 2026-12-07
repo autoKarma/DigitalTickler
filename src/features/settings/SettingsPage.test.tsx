@@ -70,6 +70,7 @@ describe('SettingsPage', () => {
   it('shows the sections in order on one page (D-146, D-171)', async () => {
     await openPage();
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Card box layout',
       'Today',
       'Cards',
       'Card types',
