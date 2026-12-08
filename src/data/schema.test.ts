@@ -205,6 +205,8 @@ describe('migrations', () => {
       pauses: [],
       color: null,
       nudgedAt: null,
+      dayPart: null,
+      dayPlace: null,
     });
   });
 
@@ -269,6 +271,8 @@ describe('migrations', () => {
       id: 'c',
       color: '#ffcc00',
       nudgedAt: null,
+      dayPart: null,
+      dayPlace: null,
     });
   });
 
@@ -300,7 +304,7 @@ describe('migrations', () => {
     await v10.cards.add(oldCard as never);
     v10.close();
 
-    const v11 = await freshDb({ dexie });
+    const v11 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 11) });
     expect(v11.verno).toBe(11);
     expect(await v11.cards.get(card.id)).toMatchObject({ title: 'Taxes', nudgedAt: null });
   });
@@ -313,6 +317,42 @@ describe('migrations', () => {
     });
     const kept = { ask: false, afterSkips: 5 };
     expect(up({ hardToStart: kept })).toMatchObject({ hardToStart: kept });
+  });
+
+  it('v12 puts existing cards and routines in the middle area, in their old order (D-182)', async () => {
+    const dexie = memoryIdb();
+    const v11 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 11) });
+    const card = createCard({ categoryId: 'daily', title: 'Stretch' }, testCtx());
+    const oldCard: Record<string, unknown> = { ...card };
+    delete oldCard.dayPart;
+    delete oldCard.dayPlace;
+    await v11.cards.add(oldCard as never);
+    await v11.routines.add({
+      id: 'r',
+      name: 'Morning',
+      cardIds: [],
+      ownerId: null,
+      createdAt: card.createdAt,
+      updatedAt: card.createdAt,
+    } as never);
+    v11.close();
+
+    const v12 = await freshDb({ dexie });
+    expect(v12.verno).toBe(12);
+    expect(await v12.cards.get(card.id)).toMatchObject({ dayPart: null, dayPlace: null });
+    expect(await v12.routines.get('r')).toMatchObject({ dayPart: null, dayPlace: null });
+    const kept = { id: 'c', dayPart: 'evening', dayPlace: 2 };
+    expect(upgradeFor('cards', 11, MIGRATIONS)(kept)).toEqual(kept);
+  });
+
+  it('v12 names the areas Morning, Afternoon and Evening, and keeps names already set (D-182)', () => {
+    const up = upgradeFor('settings', 11, MIGRATIONS);
+    expect(up({ cardsPerView: 8 })).toMatchObject({
+      dayPartNames: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
+      schemaVersion: 12,
+    });
+    const names = { morning: 'Early', afternoon: 'Work', evening: 'Home' };
+    expect(up({ dayPartNames: names })).toMatchObject({ dayPartNames: names });
   });
 
   it('v10 keeps a small or large routine text size the user picked (D-148)', () => {

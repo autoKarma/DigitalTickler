@@ -15,6 +15,7 @@ import { isFrequencyTab, type FrequencyTabId } from '../tabs/broad';
 import { tabLayout, type TabSettings } from '../tabs/engine';
 import { fileCard, pendingMove, skipCard, type ActionResult, type FileTarget } from './actions';
 import { placeCard } from './placement';
+import { compareSpots, remembersSpot, spotOnTable, type TableSpot } from './dayParts';
 
 /** Cards on the table go daily first, then recurring, one-time, project and idea cards. */
 const KIND_ORDER: Record<CardKind, number> = {
@@ -34,17 +35,25 @@ export interface TodayInput {
   settings: TabSettings;
 }
 
-/** Where something sits on the table: by kind, then oldest first, then by id. */
+/**
+ * Where something sits on the table: in its area and at its place (D-182), then by kind,
+ * then oldest first, then by id. Without a spot (in a folder), only the rest counts.
+ */
 export interface TableOrder {
+  spot?: TableSpot;
   kind: CardKind | undefined;
   createdAt: string;
   id: string;
 }
 
-/** Table order (kind, then age), for cards and for routines (as daily cards, part 5.2). */
+/**
+ * Table order: area and place (D-182), then kind, then age; for cards and for routines (as
+ * daily cards, part 5.2). Cards with no place yet lie at the end of their area by kind.
+ */
 export function compareTableOrder(a: TableOrder, b: TableOrder): number {
   const rank = (x: TableOrder) => KIND_ORDER[x.kind ?? 'idea'];
   return (
+    (a.spot && b.spot ? compareSpots(a.spot, b.spot) : 0) ||
     rank(a) - rank(b) ||
     (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0) ||
     (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
@@ -84,19 +93,40 @@ export interface TableSlot {
   gap: boolean;
 }
 
-/** The slots on the table: the cards to do, with each gap where its card used to be. */
+/** Where a card lies on the table and how it sorts there (D-182). */
+export function cardTableOrder(
+  card: Card,
+  categories: readonly Category[],
+  placedToday: Readonly<Record<string, TableSpot>> = {},
+): TableOrder {
+  const kind = kindOf(card.categoryId, categories);
+  return {
+    spot: spotOnTable(card, remembersSpot(kind), placedToday),
+    kind,
+    createdAt: card.createdAt,
+    id: card.id,
+  };
+}
+
+/**
+ * The slots on the table: the cards to do, with each gap where its card used to be, by
+ * area and place (D-182). `placedToday`: the table's moves for today (`TodayTable.placed`).
+ */
 export function tableSlots(
   onTable: readonly Card[],
   gapCards: readonly Card[],
   categories: readonly Category[],
+  placedToday: Readonly<Record<string, TableSpot>> = {},
 ): TableSlot[] {
   const showing = new Set(onTable.map((c) => c.id));
   const slots = [
     ...onTable.map((card) => ({ card, gap: false })),
     ...gapCards.filter((c) => !showing.has(c.id)).map((card) => ({ card, gap: true })),
   ];
-  const compare = compareOnTable(categories);
-  return slots.sort((a, b) => compare(a.card, b.card));
+  return slots
+    .map((slot) => ({ slot, order: cardTableOrder(slot.card, categories, placedToday) }))
+    .sort((a, b) => compareTableOrder(a.order, b.order))
+    .map(({ slot }) => slot);
 }
 
 /**
@@ -124,10 +154,15 @@ export interface TodayTable {
   skipped: string[];
   /** By card id: how to put each finished card back (D-100). */
   finished: Record<string, FinishedCard>;
+  /**
+   * By card or routine id: where the user moved it today (D-182). Cards that don't
+   * remember their spot (one-time, idea, project) keep a move here, for the day only.
+   */
+  placed: Record<string, TableSpot>;
 }
 
 export function emptyTable(date: LocalDate): TodayTable {
-  return { date, gaps: [], done: [], skipped: [], finished: {} };
+  return { date, gaps: [], done: [], skipped: [], finished: {}, placed: {} };
 }
 
 /**
@@ -142,9 +177,12 @@ export function emptyTable(date: LocalDate): TodayTable {
  */
 export function tableFor(stored: TodayTable | null, today: LocalDate): TodayTable {
   if (stored?.date !== today) return emptyTable(today);
+  // Saved before the areas on Today (D-182): nothing moved yet.
+  const placed = isRecord(stored.placed) ? stored.placed : {};
   if (!Array.isArray(stored.skipped) || typeof stored.finished !== 'object') {
-    return { ...stored, skipped: [], finished: {} };
+    return { ...stored, skipped: [], finished: {}, placed };
   }
+  if (placed !== stored.placed) return tableFor({ ...stored, placed }, today);
   let changed = false;
   const finished: Record<string, FinishedCard> = {};
   for (const [id, entry] of Object.entries(stored.finished)) {
@@ -157,6 +195,10 @@ export function tableFor(stored: TodayTable | null, today: LocalDate): TodayTabl
     finished[id] = before === entry.before ? entry : { ...entry, before };
   }
   return changed ? { ...stored, finished } : stored;
+}
+
+function isRecord(value: unknown): value is Record<string, TableSpot> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function readableCopy(entry: FinishedCard | null | undefined): Card | null {
@@ -184,7 +226,7 @@ export function tableAfterComplete(
   finished?: FinishedCard,
 ): TodayTable {
   return {
-    date: table.date,
+    ...table,
     gaps: leaveGap ? including(table.gaps, cardId) : [...table.gaps],
     done: including(table.done, cardId),
     skipped: table.skipped.filter((id) => id !== cardId),
@@ -199,7 +241,7 @@ export function tableAfterSkip(
   finished?: FinishedCard,
 ): TodayTable {
   return {
-    date: table.date,
+    ...table,
     gaps: table.gaps.filter((id) => id !== cardId),
     done: table.done.filter((id) => id !== cardId),
     skipped: including(table.skipped, cardId),
@@ -213,7 +255,7 @@ export function tableAfterUndo(table: TodayTable, cardId: string): TodayTable {
     Object.entries(table.finished).filter(([id]) => id !== cardId),
   );
   return {
-    date: table.date,
+    ...table,
     gaps: table.gaps.filter((id) => id !== cardId),
     done: table.done.filter((id) => id !== cardId),
     skipped: table.skipped.filter((id) => id !== cardId),

@@ -190,6 +190,7 @@ describe('the Today table in the store', () => {
       done: ['c0'],
       skipped: [],
       finished: {},
+      placed: {},
     });
     const again = await reopen(repos, '2026-12-03T08:00:00');
     expect(again.getState().table).toEqual({
@@ -198,6 +199,7 @@ describe('the Today table in the store', () => {
       done: [],
       skipped: [],
       finished: {},
+      placed: {},
     });
   });
 

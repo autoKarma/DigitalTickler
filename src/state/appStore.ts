@@ -5,6 +5,7 @@
  */
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Clock } from '@domain/clock';
+import { todayView } from './selectors';
 import {
   CATCH_UP_DAYS,
   catchUpOutcome,
@@ -52,6 +53,9 @@ import {
   tableAfterUndo,
   tableAfterUndoPutBack,
   tableFor,
+  arrange,
+  applyArrangement,
+  tableItems,
   type ActionResult,
   type CatchUpItem,
   type FileNewResult,
@@ -69,6 +73,7 @@ import {
   defaultSettings,
   timestamp,
   type RecurrenceRule,
+  type DayPart,
   kindOf,
   setChecked,
   toLocalDate,
@@ -416,6 +421,12 @@ export interface AppState {
   undoPutBack: (change: PutBack) => Promise<void>;
   /** Closes the gaps left by completed cards (WL 8.5). */
   condense: () => Promise<void>;
+  /**
+   * Moves a card, gap or routine on the Today table into an area (D-182), at `index` among
+   * what is already there (at the end when omitted). Daily and recurring cards and routines
+   * remember the spot; other cards keep it for today.
+   */
+  arrangeOnTable: (id: string, part: DayPart, index?: number) => Promise<void>;
   /** Changes some settings and saves them. */
   updateSettings: (changes: Partial<Settings>) => Promise<void>;
   /** What switching the card box layout to `mode` would move (part 10.3, D-176). */
@@ -1887,6 +1898,27 @@ export function createAppStore({ connect, clock, newId, storage }: AppStoreDeps)
         await r.meta.setTodayTable(table);
         set({ cards: upsert(get().cards, before), ...loadedRecords(deleted, restored), table });
         await followProject(before);
+      },
+
+      async arrangeOnTable(id, part, index) {
+        const { settings, categories, cards, todayRecords, table, today, routines } = get();
+        const view = todayView(settings, categories, cards, todayRecords, table, today, routines);
+        const items = tableItems(view.entries, categories, table.placed);
+        if (!items.some((item) => item.id === id)) return;
+        const result = applyArrangement(arrange(items, id, part, index), {
+          cards,
+          routines,
+          categories,
+          table,
+          clock,
+        });
+        // Shown at once, so the card lands where it was dropped.
+        set({
+          cards: withCards(result.cards),
+          routines: withRoutines(routines, result.routines, []),
+          table: result.table,
+        });
+        await (await repositories()).meta.arrangeToday(result.cards, result.routines, result.table);
       },
 
       async condense() {

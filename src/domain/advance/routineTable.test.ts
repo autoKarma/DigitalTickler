@@ -21,6 +21,32 @@ function routine(name: string, hour: number, cardIds: string[]): Routine {
 const slot = (c: Card, gap = false): TableSlot => ({ card: c, gap });
 
 describe('tableEntries', () => {
+  it('places a routine in its remembered area and spot, among the cards (D-182)', () => {
+    const stretch = card('daily', 1, { dayPart: 'morning', dayPlace: 2 });
+    const rent = card('oneTime', 2);
+    const member = card('daily', 3);
+    const morning = { ...routine('Up', 9, [member.id]), dayPart: 'morning' as const, dayPlace: 1 };
+    const entries = tableEntries(
+      [stretch, rent, { ...member, routineId: morning.id }].map((c) => slot(c)),
+      [morning],
+      CATEGORIES,
+    );
+    expect(entries.map((e) => (e.kind === 'routine' ? e.routine.name : e.card.id))).toEqual([
+      'Up',
+      stretch.id,
+      rent.id,
+    ]);
+  });
+
+  it('uses today’s moves (D-182)', () => {
+    const rent = card('oneTime', 1);
+    const bed = card('daily', 2);
+    const entries = tableEntries([slot(bed), slot(rent)], [], CATEGORIES, {
+      [rent.id]: { part: 'morning', place: 1 },
+    });
+    expect(entries.map((e) => (e.kind === 'card' ? e.card.id : ''))).toEqual([rent.id, bed.id]);
+  });
+
   it('gathers a routine’s cards into one entry, in the routine’s order', () => {
     const a = card('daily', 1);
     const b = card('daily', 2);

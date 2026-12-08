@@ -374,6 +374,7 @@ The Today table in three areas, so the cards lie in the order of the day (WISHLI
 - Area names in Settings (`dayPartNames`), default Morning / Afternoon / Evening.
 - Migration (no change for existing cards: all start in Afternoon, in today's order), backups include the new fields.
 - Tests: ordering, newcomers at the end, a one-time move lasting the day, the next day's table, condense per area, migration and import.
+- Done (D-183): `Card`/`Routine` `dayPart` + `dayPlace`, `TodayTable.placed`, `settings.dayPartNames`, schema v12; `@domain/advance/dayParts.ts` (spots and their order) and `arrangeTable.ts` (`arrange`, `applyArrangement`, `tableItems`); store `arrangeOnTable`; repository `meta.arrangeToday`. Nothing visible yet.
 
 #### 11.4b Areas on the Today table
 - Each area has a faintly different table tone, and a small, light label ("Morning") before its first card. An empty area shows nothing and takes no room.

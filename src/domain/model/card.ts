@@ -1,6 +1,7 @@
 /** Index cards (WL 7.3–7.9): the central entity. */
 import type { Clock } from '../clock';
 import type { CardKind, CategoryId } from './category';
+import { tablePlaceValid, type DayPart } from './dayPart';
 import { timestamp, type ModelContext, type Timestamp } from './ids';
 import { isLocalDate, type LocalDate } from './localDate';
 import { metricsOverrideProblems, type MetricsOverride } from './metrics';
@@ -102,6 +103,14 @@ export interface Card {
    * skips before it no longer count. Null = never.
    */
   nudgedAt: Timestamp | null;
+  /**
+   * Daily and recurring cards: their area on the Today table (morning, afternoon or
+   * evening) and their place inside it, remembered until moved again (part 11.4, D-182).
+   * Null: the middle area (D-150), and at the end of it. Other cards are moved for the day
+   * only, on the Today table.
+   */
+  dayPart: DayPart | null;
+  dayPlace: number | null;
 }
 
 export type CardInput = Pick<Card, 'categoryId'> &
@@ -132,6 +141,8 @@ function cardDefaults(): Omit<Card, 'id' | 'categoryId' | 'createdAt' | 'updated
     needsReschedule: false,
     reviewKeptOn: null,
     nudgedAt: null,
+    dayPart: null,
+    dayPlace: null,
   };
 }
 
@@ -250,7 +261,8 @@ export type CardProblemCode =
   | 'invalidCardColor'
   | 'invalidColor'
   | 'invalidResetInterval'
-  | 'invalidMetricsDisplay';
+  | 'invalidMetricsDisplay'
+  | 'invalidDayPart';
 
 /** Pauses in order, each with a start before its end; only the last may be open. */
 function pausesValid(pauses: unknown): boolean {
@@ -301,6 +313,9 @@ export function cardProblems(card: Card): Problem<CardProblemCode>[] {
   }
   if (card.color !== null && !isHexColor(card.color)) {
     problems.push(problem('invalidCardColor', 'color'));
+  }
+  if (!tablePlaceValid(card.dayPart, card.dayPlace)) {
+    problems.push(problem('invalidDayPart', 'dayPart'));
   }
   problems.push(...metricsOverrideProblems(card.metrics));
   return problems;

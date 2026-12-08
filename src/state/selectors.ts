@@ -115,8 +115,8 @@ export function todayView(
   const known = (ids: readonly string[]) =>
     ids.map((id) => byId.get(id)).filter((c): c is Card => c !== undefined);
   const onTable = todayCards({ cards, categories, records: todayRecords, today, settings });
-  const slots = tableSlots(onTable, known(table.gaps), categories);
-  const entries = tableEntries(slots, routines, categories);
+  const slots = tableSlots(onTable, known(table.gaps), categories, table.placed);
+  const entries = tableEntries(slots, routines, categories, table.placed);
   return {
     slots,
     entries,

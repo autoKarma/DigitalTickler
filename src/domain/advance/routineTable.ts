@@ -4,9 +4,10 @@
  * item still to do.
  */
 import type { Card } from '../model/card';
-import { kindOf, type Category } from '../model/category';
+import type { Category } from '../model/category';
 import type { Routine } from '../model/routine';
-import { compareTableOrder, type TableOrder, type TableSlot } from './today';
+import { spotOnTable, type TableSpot } from './dayParts';
+import { cardTableOrder, compareTableOrder, type TableOrder, type TableSlot } from './today';
 
 export type TableEntry =
   | { kind: 'card'; card: Card; gap: boolean }
@@ -17,13 +18,15 @@ export type TableEntry =
   | { kind: 'routine'; routine: Routine; items: Card[]; gap: boolean };
 
 /**
- * The table's slots with each routine's cards gathered into one routine entry. A routine
- * sits among the daily cards by when it was made, so it stays put as items are ticked off.
+ * The table's slots with each routine's cards gathered into one routine entry, by area and
+ * place (D-182). A routine remembers its spot like a daily card; with no place yet, it sits
+ * among the daily cards by when it was made, so it stays put as items are ticked off.
  */
 export function tableEntries(
   slots: readonly TableSlot[],
   routines: readonly Routine[],
   categories: readonly Category[],
+  placedToday: Readonly<Record<string, TableSpot>> = {},
 ): TableEntry[] {
   const byId = new Map(routines.map((r) => [r.id, r]));
   const members = new Map<string, TableSlot[]>();
@@ -34,11 +37,7 @@ export function tableEntries(
       const { card, gap } = slot;
       entries.push({
         entry: { kind: 'card', card, gap },
-        order: {
-          kind: kindOf(card.categoryId, categories),
-          createdAt: card.createdAt,
-          id: card.id,
-        },
+        order: cardTableOrder(card, categories, placedToday),
       });
       continue;
     }
@@ -59,7 +58,12 @@ export function tableEntries(
       .sort((a, b) => place(a) - place(b));
     entries.push({
       entry: { kind: 'routine', routine, items, gap: items.length === 0 },
-      order: { kind: 'daily', createdAt: routine.createdAt, id: routine.id },
+      order: {
+        spot: spotOnTable(routine, true, placedToday),
+        kind: 'daily',
+        createdAt: routine.createdAt,
+        id: routine.id,
+      },
     });
   }
   return entries.sort((a, b) => compareTableOrder(a.order, b.order)).map((e) => e.entry);

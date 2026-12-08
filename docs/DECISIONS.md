@@ -960,3 +960,12 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Remembering:** daily cards, recurring cards and routines remember their area and their place in it until moved again. One-time cards, ideas and projects keep a move for that day only (confirms D-151 and Claude's reading of it).
 - **Newcomers** (a new card, or one back from a folder, with no place yet) go at the end of their area. Cards with no area start in Afternoon, the middle area (D-150, D-151), so nothing moves until the user arranges it.
 
+**D-183 · 2026-12-08 · 11.4a · Claude** — **Morning, afternoon and evening: how they are stored and ordered** (the user's design is D-182; these are the technical choices).
+- **On the card or routine:** `dayPart` (`morning` / `afternoon` / `evening`, or null) and `dayPlace` (a number, or null), for daily and recurring cards and routines, which remember their spot. A daily card in a routine lies with its routine; its own fields aren't used there. Schema version 12 adds both as null to every card and routine, so the table looks exactly as before until the user moves something.
+- **For the day only:** one-time cards, ideas and projects keep a move in the Today table (`TodayTable.placed`, by id). A new day starts a clean table, so the move is forgotten. Tables saved before this version get an empty `placed`.
+- **Order on the table:** area (morning, afternoon, evening), then place, then the old order (kind, then age). Anything with no place yet (a new card, one back from a folder, or everything before the first move) lies after the placed ones in its area, in the old order. Gaps keep their card's spot, so they stay in their area; condense closes them up inside each area.
+- **Places are renumbered on each move:** a move gives everything in the target area the places 1, 2, 3… in the order on screen, so what you see is what is kept (including cards that had no place yet). The area the card left keeps its numbers; gaps between them don't matter. Whole numbers, renumbered, are simpler to check and debug than fractional places, and an area holds only a few cards.
+- **One write:** `arrangeOnTable(id, part, index?)` in the store; the repository saves the changed cards, routines and today's table in one transaction (`meta.arrangeToday`). No Undo toast: a move is undone by moving the card back.
+- **Names:** `settings.dayPartNames`, default Morning / Afternoon / Evening; each needs some text. Shown and edited from 11.4b–c.
+- **Folders don't change:** the card box keeps its own order; areas are only for Today.
+

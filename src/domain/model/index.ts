@@ -12,3 +12,4 @@ export * from './settings';
 export * from './tab';
 export * from './zone';
 export * from './details';
+export * from './dayPart';

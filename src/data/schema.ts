@@ -166,8 +166,26 @@ const V11: Migration = {
   },
 };
 
+/**
+ * Version 12 (part 11.4a), no index changes. Morning, afternoon and evening on Today
+ * (D-182): cards and routines gain `dayPart` and `dayPlace`, none (the middle area, in the
+ * old order); settings gain the areas' names.
+ */
+const V12: Migration = {
+  version: 12,
+  stores: {},
+  upgrade: {
+    cards: (card) => ({ dayPart: null, dayPlace: null, ...card }),
+    routines: (routine) => ({ dayPart: null, dayPlace: null, ...routine }),
+    settings: (settings) => ({
+      dayPartNames: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
+      ...settings,
+    }),
+  },
+};
+
 /** All migrations, oldest first. The last one's version must equal `SCHEMA_VERSION`. */
-export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11];
+export const MIGRATIONS: readonly Migration[] = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12];
 
 export function latestVersion(migrations: readonly Migration[]): number {
   const last = migrations.at(-1);

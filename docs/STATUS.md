@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 11 — Polish and hardening
 - **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged.
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183).
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.4a (Morning, afternoon and evening on Today: domain and data), on `phase-11-polish`. Designed with the user on 2026-12-08 (D-182). The weekly review quick fix is still open (see below). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 — Polish and hardening**, part 11.4b (Morning, afternoon and evening on the Today table: tones, labels and dragging), on `phase-11-polish`. Designed with the user on 2026-12-08 (D-182). The weekly review quick fix is still open (see below). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -112,13 +112,19 @@ None.
 - [x] 11.1 Animation pass — 2026-12-07 (D-179)
 - [x] 11.2 Performance — 2026-12-07 (D-180)
 - [x] 11.3 Accessibility — 2026-12-08 (D-181)
-- [ ] 11.4a Today areas: domain and data
+- [x] 11.4a Today areas: domain and data — 2026-12-08 (D-183)
 - [ ] 11.4b Today areas: on the table
 - [ ] 11.4c Today areas: menu, editor and names
 - [ ] 11.5 Starter templates
 - [ ] 11.6 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-08 — Part 11.4a
+- The user moved morning, afternoon and evening on Today up from Phase 12+ and designed it (D-182). 11.4a is the data and ordering only; nothing on screen changes yet (everything starts in Afternoon, in the old order).
+- Built (D-183): `dayPart`/`dayPlace` on cards and routines, `TodayTable.placed` for day-only moves, `settings.dayPartNames`, schema v12; `@domain/advance/dayParts.ts`, `@domain/advance/arrangeTable.ts`; `tableSlots`/`tableEntries` take today's moves; store `arrangeOnTable(id, part, index?)`; repository `meta.arrangeToday`.
+- For 11.4b: drop targets give `arrangeOnTable` the area and the index among that area's entries (gaps and routines count, as they take a slot). `tableItems(entries, categories, table.placed)` gives each entry's area, for the tones and labels.
+- Tests: `dayPart.test.ts`, `dayParts.test.ts`, `arrangeTable.test.ts`, `today.test.ts` and `routineTable.test.ts` (order by area), `state/dayParts.test.ts` (store, next day, routines, gaps and condense), schema v12, backups (v11 import, export keeps the spot), `repositories.test.ts` (`arrangeToday`).
 
 ### 2026-12-08 — Part 11.3
 - The user chose (D-181): the card halves' ✓/⏩ hints stay faint; after completing or skipping by keyboard, focus goes to the next card.

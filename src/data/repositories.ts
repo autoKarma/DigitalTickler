@@ -341,6 +341,26 @@ function metaRepo(db: TicklerDb) {
     async setTodayTable(table: TodayTable): Promise<void> {
       await db.meta.put(table, 'todayTable');
     },
+    /**
+     * Things moved between the Today table's areas (D-182): the cards and routines that
+     * remember their new spot, and today's table, all or nothing.
+     */
+    async arrangeToday(cards: readonly Card[], routines: readonly Routine[], table: TodayTable) {
+      for (const card of cards) assertValid('cards', card);
+      for (const routine of routines) assertValid('routines', routine);
+      await db.transaction('rw', [db.cards, db.routines, db.meta], async () => {
+        const ids = [...cards.map((c) => c.id), ...routines.map((r) => r.id)];
+        const found = [
+          ...(await db.cards.bulkGet(cards.map((c) => c.id))),
+          ...(await db.routines.bulkGet(routines.map((r) => r.id))),
+        ];
+        const missing = ids.find((_, i) => found[i] === undefined);
+        if (missing !== undefined) throw new IntegrityError('unknownCard', missing);
+        await db.cards.bulkPut([...cards]);
+        await db.routines.bulkPut([...routines]);
+        await db.meta.put(table, 'todayTable');
+      });
+    },
     /** The day catch-up was last finished, or null if it never was (D-084). */
     async catchUpFrom(): Promise<LocalDate | null> {
       return ((await db.meta.get('catchUpFrom')) as LocalDate | undefined) ?? null;

@@ -202,6 +202,51 @@ describe('importing an older backup', () => {
     expect(restored.every((c) => c.metricsResetOn === null && c.movedFrom === null)).toBe(true);
   });
 
+  it('imports a v11 backup: everything in the middle area of Today, with the usual names (D-182)', async () => {
+    const current = await exportBackup(await populated(), ctx.clock);
+    const strip = (record: object) => {
+      const old: Record<string, unknown> = { ...record };
+      delete old.dayPart;
+      delete old.dayPlace;
+      delete old.dayPartNames;
+      return old;
+    };
+    const v11 = {
+      ...current,
+      schemaVersion: 11,
+      data: {
+        ...current.data,
+        settings: { ...strip(current.data.settings), schemaVersion: 11 },
+        cards: current.data.cards.map(strip),
+        routines: current.data.routines.map(strip),
+      },
+    };
+    const target = await freshDb();
+    expect(await importBackup(target, backupToJson(v11 as never), ctx)).toMatchObject({
+      ok: true,
+      fromVersion: 11,
+    });
+    const cards = await target.cards.toArray();
+    expect(cards.every((c) => c.dayPart === null && c.dayPlace === null)).toBe(true);
+    const routines = await target.routines.toArray();
+    expect(routines.every((r) => r.dayPart === null && r.dayPlace === null)).toBe(true);
+    expect((await target.settings.get(SETTINGS_KEY))?.dayPartNames).toEqual({
+      morning: 'Morning',
+      afternoon: 'Afternoon',
+      evening: 'Evening',
+    });
+  });
+
+  it('keeps a card’s remembered area through an export and import (D-182)', async () => {
+    const db = await populated();
+    const card = (await db.cards.toArray()).at(0);
+    if (!card) throw new Error('no card');
+    await db.cards.put({ ...card, dayPart: 'evening', dayPlace: 2 });
+    const target = await freshDb();
+    await importBackup(target, backupToJson(await exportBackup(db, ctx.clock)), ctx);
+    expect(await target.cards.get(card.id)).toMatchObject({ dayPart: 'evening', dayPlace: 2 });
+  });
+
   it('imports a v2 backup, whose metrics settings have no display (part 4.3)', async () => {
     const current = await exportBackup(await populated(), ctx.clock);
     const settings = current.data.settings as unknown as Record<string, unknown>;

@@ -25,13 +25,14 @@ describe('defaultSettings', () => {
         display: 'ratio',
       },
       hardToStart: { ask: true, afterSkips: 3 },
+      dayPartNames: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
       firstRunDone: false,
     });
     expect(settingsProblems(defaultSettings())).toEqual([]);
   });
 
-  it('is at schema version 11', () => {
-    expect(SCHEMA_VERSION).toBe(11);
+  it('is at schema version 12', () => {
+    expect(SCHEMA_VERSION).toBe(12);
   });
 
   it('returns a fresh object each time', () => {
@@ -68,6 +69,12 @@ describe('settingsProblems', () => {
   it('needs the "hard to start" nudge to be on or off, after at least one skip (D-171)', () => {
     expect(codes({ hardToStart: { ask: false, afterSkips: 10 } })).toEqual([]);
     expect(codes({ hardToStart: { ask: true, afterSkips: 0 } })).toEqual(['invalidHardToStart']);
+    expect(
+      codes({ dayPartNames: { morning: 'Early', afternoon: 'Work', evening: 'Home' } }),
+    ).toEqual([]);
+    expect(codes({ dayPartNames: { morning: '', afternoon: 'Work', evening: 'Home' } })).toEqual([
+      'invalidDayPartNames',
+    ]);
     expect(codes({ hardToStart: { ask: true, afterSkips: 2.5 } })).toEqual(['invalidHardToStart']);
     expect(codes({ hardToStart: { ask: 'yes', afterSkips: 3 } as never })).toEqual([
       'invalidHardToStart',

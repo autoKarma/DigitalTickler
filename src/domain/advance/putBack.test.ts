@@ -132,6 +132,7 @@ describe('the table after putting a card back', () => {
       done: ['b'],
       skipped: [],
       finished: { b: table.finished.b },
+      placed: {},
     });
   });
 
@@ -147,6 +148,7 @@ describe('the table after putting a card back', () => {
       done: [],
       skipped: ['a'],
       finished: { a: table.finished.a },
+      placed: {},
     });
   });
 

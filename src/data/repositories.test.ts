@@ -362,6 +362,45 @@ describe('meta', () => {
     expect(await repos.meta.lastOpened()).toBe('2026-12-03');
   });
 
+  it('saves moved cards, routines and today’s table together, or nothing (D-182)', async () => {
+    const daily = card({ categoryId: 'daily' });
+    await repos.cards.save(daily);
+    const routine = createRoutine({ name: 'Up', cardIds: [daily.id] }, ctx);
+    await repos.routines.save(routine);
+    const table = {
+      date: d('2026-12-03'),
+      gaps: [],
+      done: [],
+      skipped: [],
+      finished: {},
+      placed: { x: { part: 'morning' as const, place: 1 } },
+    };
+    await repos.meta.arrangeToday(
+      [{ ...daily, dayPart: 'evening', dayPlace: 1 }],
+      [{ ...routine, dayPart: 'morning', dayPlace: 2 }],
+      table,
+    );
+    expect(await repos.cards.get(daily.id)).toMatchObject({ dayPart: 'evening', dayPlace: 1 });
+    expect(await repos.routines.get(routine.id)).toMatchObject({
+      dayPart: 'morning',
+      dayPlace: 2,
+      cardIds: [daily.id],
+    });
+    expect(await repos.meta.todayTable()).toEqual(table);
+
+    const unknown = card();
+    await expect(
+      repos.meta.arrangeToday([{ ...unknown, dayPart: 'evening', dayPlace: 1 }], [], {
+        ...table,
+        placed: {},
+      }),
+    ).rejects.toBeInstanceOf(IntegrityError);
+    expect(await repos.meta.todayTable()).toEqual(table);
+    await expect(
+      repos.meta.arrangeToday([{ ...daily, dayPart: null, dayPlace: 3 }], [], table),
+    ).rejects.toBeInstanceOf(InvalidRecordError);
+  });
+
   it('stores the Today table', async () => {
     expect(await repos.meta.todayTable()).toBeNull();
     const table = {
@@ -370,6 +409,7 @@ describe('meta', () => {
       done: ['a', 'b'],
       skipped: ['c'],
       finished: {},
+      placed: { b: { part: 'evening' as const, place: 1 } },
     };
     await repos.meta.setTodayTable(table);
     expect(await repos.meta.todayTable()).toEqual(table);
