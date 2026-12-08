@@ -950,3 +950,13 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Toasts are announced:** the toast area is now one live region (`role="status"`, polite) that is always there. A region added together with its message is often not read out. A toast that is fading out is hidden from screen readers and can't be pressed (`inert`), so only the new toast's Undo is offered.
 - **Drag alternatives (audit):** every drag already has a tap and keyboard alternative: the Skip half's folder menu, the editor's folder chips and File button, a subtask's schedule button, and a routine's Up/Down buttons (with dnd-kit's keyboard sensor). Nothing new was needed.
 - **What a screen reader hears during a drag** (`@ui/dnd/announcements.ts`): dnd-kit's own messages read out internal ids. Every draggable and drop target now carries its name. For cards: "Picked up “Pay rent”." / "“Pay rent” is over Next week." / "“Pay rent” was dropped on Next week." / "“Pay rent” was put back." For a routine's items: "Picked up “Shoes”, at position 1 of 3." / "“Shoes” was dropped at position 2 of 3."
+
+**D-182 · 2026-12-08 · 11.4 (planning) · user** — **Morning, afternoon and evening on Today: moved up and designed** (WISHLIST "Added later" 2; builds on D-149–D-151). The user uses the app daily and keeps wishing it had this, so it moves from Phase 12+ to Phase 11 as part 11.4 (split 11.4a–c), before the starter templates (now 11.5) and the regression suite (now 11.6). The user's choices:
+- **Names:** Morning / Afternoon / Evening, renamable in Settings.
+- **Moving by drag:** the same drag as today. Picking up a card slides out the folders and lights up the three areas on the table; drop on a folder to file it, or on the table to move it to that area.
+- **Seeing the areas:** a faint label before each area's first card (none for an empty area), plus a faintly different background tone for each area (the user's addition). No blank rows.
+- **Order inside an area:** where you drop it. A card dropped between two cards stays at that spot.
+- **Without dragging:** three area buttons at the top of the folder menu (tap the Skip half), and an area choice in the card editor.
+- **Remembering:** daily cards, recurring cards and routines remember their area and their place in it until moved again. One-time cards, ideas and projects keep a move for that day only (confirms D-151 and Claude's reading of it).
+- **Newcomers** (a new card, or one back from a folder, with no place yet) go at the end of their area. Cards with no area start in Afternoon, the middle area (D-150, D-151), so nothing moves until the user arranges it.
+

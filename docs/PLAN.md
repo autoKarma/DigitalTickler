@@ -364,18 +364,41 @@ Split in two (D-173): the mode organizes how often things are done, not dates.
 - axe checks in E2E, keyboard and screen-reader alternatives for every drag, pastel contrast fixes, focus management.
 - Done (D-181): axe scan of every screen and dialog (WCAG 2.2 AA, phone + desktop); contrast tests for every color; focus kept in dialogs and given back; focus to the next card after one leaves; focus to the heading on a new screen; toasts in an always-present live region; drag announcements with names; a keyboard-only E2E journey.
 
-### 11.4 Starter templates
+### 11.4 Morning, afternoon and evening on Today (moved up from Phase 12+ by the user, 2026-12-08, D-182)
+The Today table in three areas, so the cards lie in the order of the day (WISHLIST "Added later" 2; D-149–D-151, D-182). Split in three parts:
+
+#### 11.4a Areas in the domain and data
+- `Card.dayPart` (`morning` / `afternoon` / `evening`, or none) and `Card.dayPlace` (its place inside the area) for repeating cards (daily, recurring, routines): remembered until moved again. Routines get the same two fields.
+- A one-time card, idea or project moved to another area keeps it only for that day: stored with the day's Today table, not on the card.
+- Table order: by area, then by place inside the area. A card with no area starts in Afternoon (the middle area, D-150/D-151). A card with no place yet (new, or back from a folder) goes at the end of its area. Gaps left by finished cards stay in their area; condense closes them inside each area.
+- Area names in Settings (`dayPartNames`), default Morning / Afternoon / Evening.
+- Migration (no change for existing cards: all start in Afternoon, in today's order), backups include the new fields.
+- Tests: ordering, newcomers at the end, a one-time move lasting the day, the next day's table, condense per area, migration and import.
+
+#### 11.4b Areas on the Today table
+- Each area has a faintly different table tone, and a small, light label ("Morning") before its first card. An empty area shows nothing and takes no room.
+- Drag: picking up a card slides out the folders as now, and the three areas light up on the table. Dropping on a folder files the card; dropping on the table moves it to that area, at the spot where it was dropped (between two cards). An empty area can still be dropped on while a card is carried.
+- Screen-reader announcements for the area moves (D-181 style).
+- Tests: component tests for the tones, labels and order; E2E for dragging between areas and within one, on phone and desktop, with screenshots.
+
+#### 11.4c Choosing an area without dragging, and the names
+- The folder menu (tap the Skip half) gets three area buttons at its top ("Move to Morning"); the card goes to the end of that area.
+- The card editor gets an area choice for repeating cards (their usual area) and routines; for a one-time card, idea or project on today's table, it moves it for today.
+- Settings: rename the three areas.
+- Tests: component tests; E2E keyboard journey (move between areas with the menu), editor and Settings.
+
+### 11.5 Starter templates
 - Optional packs from the SHE notes: "up and dressed" morning routine, make the bed, room-by-room zone lists, basic week plan.
 - **WL:** SHE notes.
 
-### 11.5 Regression suite
+### 11.6 Regression suite
 - Full E2E journey suite and visual baselines for key screens.
 
 ---
 
 ## Phase 12+ — Future (outline; detail when reached)
 - **Follow-up tasks (added by the user on 2026-12-04, D-116; WISHLIST "Added later" 1):** finishing a one-time task that needs a follow-up (e.g. "called the doctor, left a message") makes a new follow-up card that is easy to create, easy to schedule, and clearly linked to the card it came from. Not scheduled yet; the user may move it earlier. Design questions for then: where it starts (e.g. a "Done, needs a follow-up" choice when completing), how the link shows on both cards, and whether follow-ups chain.
-- **Top, middle and bottom of Today (added by the user on 2026-12-05, D-149; WISHLIST "Added later" 2):** the Today table in three areas; dragging a card into one moves it there, and a daily or recurring card remembers the area for next time (each drag updates it). Condense keeps areas; no blank space marks the breaks. One-time, idea, project and routine cards start in the middle area (D-150, D-151); a one-time card dragged to another area stays there for the rest of the day (D-151). Goal: cards lie in the rough order of the day. Not scheduled yet; the user may move it earlier. Ideas to offer when designed (D-149): call the areas Morning / Afternoon / Evening (or let the user name them); set the area in the editor too (a tap alternative to dragging, CLAUDE.md §9); a faint label or thin rule at each area's first card so the order is visible without wasted space; and maybe order within an area by drag too.
+- **Top, middle and bottom of Today:** moved up to Phase 11, part 11.4 (D-182).
 - Cloud sync and accounts (data already has `ownerId`).
 - Family groups and roles; Delegate tab.
 - Assigning cards: auto-accepted for kids, accept/reject for adults, rejection returns ownership to the originator.
