@@ -70,3 +70,85 @@
   border: 2px dashed var(--color-line);
   border-radius: var(--radius-card);
 }
+
+/*
+ * The Today table's areas (D-182). Each slot's tone reaches halfway into the gaps around
+ * it, so the slots of one area read as one patch of table. Rows leave a little room above
+ * each card for the area's label.
+ */
+.grid[data-areas] {
+  --row-gap: calc(var(--gap) + 0.75rem);
+  row-gap: var(--row-gap);
+  padding-top: calc(var(--row-gap) / 2);
+  isolation: isolate;
+}
+
+.grid[data-areas] > .slot {
+  position: relative;
+}
+
+.grid[data-areas] > .slot::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--row-gap) / -2) calc(var(--gap) / -2);
+  z-index: -1;
+  background: var(--area-tone, transparent);
+  transition: background-color var(--duration-fast) ease-out;
+}
+
+.slot[data-area='morning'] {
+  --area-tone: var(--color-table-morning);
+}
+
+.slot[data-area='afternoon'] {
+  --area-tone: var(--color-table-afternoon);
+}
+
+.slot[data-area='evening'] {
+  --area-tone: var(--color-table-evening);
+}
+
+.grid[data-areas='carrying'] > .slot[data-area='morning'] {
+  --area-tone: var(--color-table-morning-bar);
+}
+
+.grid[data-areas='carrying'] > .slot[data-area='afternoon'] {
+  --area-tone: var(--color-table-afternoon-bar);
+}
+
+.grid[data-areas='carrying'] > .slot[data-area='evening'] {
+  --area-tone: var(--color-table-evening-bar);
+}
+
+/* The area's name, small and light, just above its first card. */
+.areaLabel {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  padding-bottom: 2px;
+  font-size: var(--text-xs);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Where a carried card would go: a line in the gap before or after this slot. */
+.slot[data-drop]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--color-focus);
+}
+
+.slot[data-drop='before']::after {
+  left: calc(var(--gap) / -2 - 2px);
+}
+
+.slot[data-drop='after']::after {
+  right: calc(var(--gap) / -2 - 2px);
+}

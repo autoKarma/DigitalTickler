@@ -289,6 +289,22 @@
     max(var(--space-4), env(safe-area-inset-bottom));
 }
 
+/*
+ * While a card is carried, the folders take a slim column, so most of the table stays in
+ * view and a card picked up on the right isn't already over a folder (D-184).
+ */
+.menu[data-mode='drag'] {
+  width: min(8.5rem, 36vw);
+}
+
+.menu[data-mode='drag'] .menuBody {
+  padding-inline: var(--space-2);
+}
+
+.menu[data-mode='drag'] .menuTitle {
+  font-size: var(--text-sm);
+}
+
 .menuBody:focus {
   outline: none;
 }

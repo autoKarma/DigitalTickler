@@ -381,6 +381,7 @@ The Today table in three areas, so the cards lie in the order of the day (WISHLI
 - Drag: picking up a card slides out the folders as now, and the three areas light up on the table. Dropping on a folder files the card; dropping on the table moves it to that area, at the spot where it was dropped (between two cards). An empty area can still be dropped on while a card is carried.
 - Screen-reader announcements for the area moves (D-181 style).
 - Tests: component tests for the tones, labels and order; E2E for dragging between areas and within one, on phone and desktop, with screenshots.
+- Done (D-184): the user chose area bars down the left edge while carrying, and the labels in the gap above each area's first card. Drop on a card's left or right half to go before or after it. The folder menu is narrower while carrying (user request).
 
 #### 11.4c Choosing an area without dragging, and the names
 - The folder menu (tap the Skip half) gets three area buttons at its top ("Move to Morning"); the card goes to the end of that area.

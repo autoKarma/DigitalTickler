@@ -26,6 +26,12 @@ function over(fg: string, bg: string, alpha: number): string {
 
 const pageBackgrounds = {
   table: neutrals.table,
+  'morning area': neutrals.tableMorning,
+  'afternoon area': neutrals.tableAfternoon,
+  'evening area': neutrals.tableEvening,
+  'morning bar': neutrals.tableMorningBar,
+  'afternoon bar': neutrals.tableAfternoonBar,
+  'evening bar': neutrals.tableEveningBar,
   tablePast: neutrals.tablePast,
   surface: neutrals.surface,
 };

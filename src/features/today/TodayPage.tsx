@@ -3,14 +3,17 @@ import {
   DragOverlay,
   MeasuringStrategy,
   pointerWithin,
+  useDroppable,
+  type CollisionDetection,
   type DragEndEvent,
+  type DragMoveEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { typeName } from '@domain/cards/typeOptions';
 import { LayoutGroup } from 'framer-motion';
 import { CarriedCard } from '@ui/motion/CarriedCard';
 import { useFileDrop } from '@ui/motion/useFileDrop';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { hrefForCard, hrefForRoutine } from '@app/router';
 import {
   menuTabs,
@@ -18,12 +21,13 @@ import {
   projectLines,
   routineSpan,
   subtaskMenuTabs,
+  tableItems,
   type FileTarget,
   type ProjectLine,
   type SubtaskTarget,
   type TableEntry,
 } from '@domain/advance';
-import { kindOf, type Card, type CardKind, type Routine } from '@domain/model';
+import { kindOf, type Card, type CardKind, type DayPart, type Routine } from '@domain/model';
 import { findTab, tabLayout } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
@@ -52,7 +56,9 @@ import { ProjectLines, SUBTASK_DRAG } from './ProjectLines';
 import { subtaskScheduledMessage } from './subtaskMessages';
 import { pulledLabel } from './pulledLabel';
 import styles from './Today.module.css';
-import { dropAnnouncements } from '@ui/dnd/announcements';
+import { dragLabel, dropAnnouncements } from '@ui/dnd/announcements';
+import { AreaBars } from './AreaBars';
+import { AREA_DROP, SLOT_DROP, dropOnTable, entryAreas, entryId } from './areas';
 
 const edit = (card: Card) => {
   window.location.hash = hrefForCard(card.id);
@@ -70,6 +76,56 @@ interface Moving {
 
 /** Drag ids of routine cards on the table (card ids never contain this). */
 const ROUTINE_DRAG = 'routine|';
+
+const onTable = (id: string) => id.startsWith(SLOT_DROP) || id.startsWith(AREA_DROP);
+
+/**
+ * Where a carried card is (D-182, D-184): a folder first (the menu lies over the table),
+ * then an area bar, then a card or gap on the table.
+ */
+const tableOrFolder: CollisionDetection = (args) => {
+  const hits = pointerWithin(args);
+  const folders = hits.filter((hit) => !onTable(String(hit.id)));
+  if (folders.length > 0) return folders;
+  const bars = hits.filter((hit) => String(hit.id).startsWith(AREA_DROP));
+  return bars.length > 0 ? bars : hits;
+};
+
+/**
+ * A slot on the Today table, in its area's tone, with the area's name above the first one
+ * (D-182). While a card is carried, it is a drop target: the card goes just before it, or
+ * after it when held over its right half.
+ */
+function AreaSlot({
+  id,
+  span,
+  part,
+  label,
+  areaName,
+  droppable,
+  drop,
+  children,
+}: {
+  id: string;
+  span?: 1 | 2 | 3;
+  part: DayPart | undefined;
+  label: string | undefined;
+  areaName: string;
+  droppable: boolean;
+  drop: 'before' | 'after' | undefined;
+  children?: ReactNode;
+}) {
+  const { setNodeRef } = useDroppable({
+    id: `${SLOT_DROP}${id}`,
+    disabled: !droppable,
+    data: dragLabel(areaName),
+  });
+  return (
+    <CardSlot slotRef={setNodeRef} span={span} area={part} areaLabel={label} drop={drop}>
+      {children}
+    </CardSlot>
+  );
+}
 
 /**
  * Today's cards, laid out like index cards on a table (WL 8.1, 8.4, 8.5). Tap the left
@@ -101,6 +157,7 @@ export default function TodayPage() {
   const putBackOnTable = useAppStore((s) => s.putBackOnTable);
   const undoPutBack = useAppStore((s) => s.undoPutBack);
   const condense = useAppStore((s) => s.condense);
+  const arrangeOnTable = useAppStore((s) => s.arrangeOnTable);
   const completeAllOnTable = useAppStore((s) => s.completeAllOnTable);
   const skipAllOnTable = useAppStore((s) => s.skipAllOnTable);
   const undoAllOnTable = useAppStore((s) => s.undoAllOnTable);
@@ -123,6 +180,8 @@ export default function TodayPage() {
   const area = useRef<HTMLDivElement>(null);
   const fit = useTableFit(area, settings.cardsPerView);
   const sensors = useCardSensors();
+  /** While a card is carried over the table: the slot it is over, and which half (D-182). */
+  const [dropAt, setDropAt] = useState<{ id: string; after: boolean } | null>(null);
   /** The Finished today sheet, opened from one of the piles (D-100). */
   const [sheet, setSheet] = useState<'done' | 'skipped' | null>(null);
   const donePile = useRef<HTMLButtonElement>(null);
@@ -139,6 +198,30 @@ export default function TodayPage() {
         entry.card.id === moving.card.id
       ),
   );
+  /** Each entry's area, and the first of each, for the tones and labels (D-182). */
+  const areas = useMemo(
+    () => entryAreas(entries, categories, table.placed),
+    [entries, categories, table.placed],
+  );
+  /** A card or routine carried around the table can be put in an area (not a subtask). */
+  const arranging = moving?.mode === 'drag' && !moving.subtask;
+  const movingId = moving?.routine ? moving.routine.routine.id : moving?.card.id;
+  const slotProps = (id: string) => {
+    const area = areas.get(id);
+    return {
+      id,
+      part: area?.part,
+      label: area?.first ? settings.dayPartNames[area.part] : undefined,
+      areaName: area ? settings.dayPartNames[area.part] : '',
+      droppable: arranging,
+      drop:
+        arranging && dropAt?.id === id && id !== movingId
+          ? dropAt.after
+            ? ('after' as const)
+            : ('before' as const)
+          : undefined,
+    };
+  };
   /** How many item lines fit on a routine card 1, 2 or 3 slots tall (WL 8.2, D-108). */
   const capacity = useRoutineCapacity(fit?.cardWidth, settings.routineTextSize, settings.fontScale);
   const projectCapacity = useProjectCapacity(fit?.cardWidth);
@@ -373,10 +456,35 @@ export default function TodayPage() {
     dismissToast();
     setMoving({ card, kind: kindFor(card), mode: 'drag' });
   };
+  /** Which slot a carried card is over, and on which half (D-182). */
+  const dragMove = ({ active, over }: DragMoveEvent) => {
+    const id = over ? String(over.id) : '';
+    const rect = active.rect.current.translated;
+    if (!over || !id.startsWith(SLOT_DROP) || !rect) {
+      if (dropAt !== null) setDropAt(null);
+      return;
+    }
+    const slot = id.slice(SLOT_DROP.length);
+    const after = rect.left + rect.width / 2 > over.rect.left + over.rect.width / 2;
+    if (dropAt?.id !== slot || dropAt.after !== after) setDropAt({ id: slot, after });
+  };
   const dragEnd = ({ over }: DragEndEvent) => {
     dragEnded();
-    if (moving) filing.dropped(over?.id ?? null, moving);
-    if (moving && over) move(moving.card, moving.kind, { tabId: String(over.id) });
+    const at = dropAt;
+    setDropAt(null);
+    const overId = over ? String(over.id) : null;
+    if (moving && overId !== null && onTable(overId)) {
+      // On the table: the card goes into that area, where it was dropped (D-182).
+      filing.dropped(null, moving);
+      setMoving(null);
+      if (!arranging || movingId === undefined) return;
+      const items = tableItems(view.entries, categories, table.placed);
+      const drop = dropOnTable(overId, at?.after ?? false, items, movingId);
+      if (drop) void arrangeOnTable(movingId, drop.part, drop.index);
+      return;
+    }
+    if (moving) filing.dropped(overId, moving);
+    if (moving && overId !== null) move(moving.card, moving.kind, { tabId: overId });
     else setMoving(null);
   };
 
@@ -395,13 +503,15 @@ export default function TodayPage() {
       <DndContext
         accessibility={{ announcements: dropAnnouncements }}
         sensors={sensors}
-        collisionDetection={pointerWithin}
+        collisionDetection={tableOrFolder}
         // The folders appear and slide in after the card is picked up, so where they are
         // keeps changing: re-measure them while a card is carried.
         measuring={{ droppable: { strategy: MeasuringStrategy.WhileDragging, frequency: 100 } }}
         onDragStart={dragStart}
+        onDragMove={dragMove}
         onDragCancel={() => {
           dragEnded();
+          setDropAt(null);
           setMoving(null);
         }}
         onDragEnd={dragEnd}
@@ -416,14 +526,18 @@ export default function TodayPage() {
               </p>
             )}
             {entries.length > 0 && (
-              <CardSlotGrid label="Today’s cards" fit={fit}>
+              <CardSlotGrid
+                label="Today’s cards"
+                fit={fit}
+                areas={arranging ? 'carrying' : 'shown'}
+              >
                 {entries.map((entry) => {
                   if (entry.kind === 'routine') {
                     const { routine, items, gap } = entry;
-                    if (gap) return <CardSlot key={routine.id} />;
+                    if (gap) return <AreaSlot key={routine.id} {...slotProps(routine.id)} />;
                     const span = routineSpan(items.length, capacity);
                     return (
-                      <CardSlot key={routine.id} span={span}>
+                      <AreaSlot key={routine.id} span={span} {...slotProps(routine.id)}>
                         <MotionCard
                           layoutId={`today-routine-${routine.id}`}
                           layoutMode="position"
@@ -451,15 +565,15 @@ export default function TodayPage() {
                             />
                           </Draggable>
                         </MotionCard>
-                      </CardSlot>
+                      </AreaSlot>
                     );
                   }
                   const { card, gap } = entry;
                   const project = gap ? null : subtasksOf(card);
                   return gap ? (
-                    <CardSlot key={card.id} />
+                    <AreaSlot key={card.id} {...slotProps(entryId(entry))} />
                   ) : (
-                    <CardSlot key={card.id} span={project?.span ?? 1}>
+                    <AreaSlot key={card.id} span={project?.span ?? 1} {...slotProps(card.id)}>
                       <MotionCard layoutId={`today-${card.id}`} className={styles.slotCard}>
                         <Draggable id={card.id} label={card.title}>
                           <TodayCard
@@ -505,7 +619,7 @@ export default function TodayPage() {
                           />
                         </Draggable>
                       </MotionCard>
-                    </CardSlot>
+                    </AreaSlot>
                   );
                 })}
               </CardSlotGrid>
@@ -552,6 +666,7 @@ export default function TodayPage() {
             }
           }
         />
+        <AreaBars shown={arranging} names={settings.dayPartNames} />
         <HardToStartDialog card={asking} afterSkips={afterSkips} onClose={closeAsking} />
         <FinishedSheet
           open={sheet !== null}

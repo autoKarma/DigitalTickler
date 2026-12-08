@@ -5,6 +5,17 @@
 export const neutrals = {
   /** The "table" the cards lie on. */
   table: '#efebe3',
+  /**
+   * The three areas of the Today table (D-182), each a faint tone of the table: morning a
+   * little lighter and warmer, afternoon the table itself, evening a little cooler and
+   * darker. The `Bar` tones are stronger: the area bars and areas while a card is carried.
+   */
+  tableMorning: '#f7f1e4',
+  tableAfternoon: '#efebe3',
+  tableEvening: '#e6e4e7',
+  tableMorningBar: '#f2e3c4',
+  tableAfternoonBar: '#e4ddcf',
+  tableEveningBar: '#d8d7e1',
   /** The table on the catch-up screen: a cooler tone, so past days feel different (D-086). */
   tablePast: '#e4e9ef',
   /** Raised surfaces that are not cards (sheets, toasts). */

@@ -67,6 +67,29 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
     expect(cardTitles()).toEqual(['Water plants', 'Call mom']);
   });
 
+  it('groups the table into its areas, each named above its first card (D-182, D-184)', async () => {
+    await setup(
+      [
+        { title: 'Pay rent' },
+        { title: 'Stretch', categoryId: 'daily', dueDate: null, dayPart: 'evening' },
+        { title: 'Make the bed', categoryId: 'daily', dueDate: null, dayPart: 'morning' },
+      ],
+      { dayPartNames: { morning: 'Early', afternoon: 'Midday', evening: 'Late' } },
+    );
+    expect(cardTitles()).toEqual(['Make the bed', 'Pay rent', 'Stretch']);
+    const areas = slots().map((slot) => [
+      slot.getAttribute('data-area'),
+      slot.querySelector('[class*="areaLabel"]')?.textContent,
+    ]);
+    expect(areas).toEqual([
+      ['morning', 'Early'],
+      ['afternoon', 'Midday'],
+      ['evening', 'Late'],
+    ]);
+    // The bars only come out while a card is carried.
+    expect(screen.queryByTestId('area-bars')).not.toBeInTheDocument();
+  });
+
   it('says so when nothing is on today’s tab', async () => {
     await setup([]);
     expect(screen.getByText('Nothing on today’s tab.')).toBeVisible();

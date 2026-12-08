@@ -130,6 +130,7 @@ export function FolderMenu({
           <motion.div
             key="menu"
             className={styles.menu}
+            data-mode={mode}
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
