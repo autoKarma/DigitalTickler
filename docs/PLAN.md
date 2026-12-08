@@ -362,6 +362,7 @@ Split in two (D-173): the mode organizes how often things are done, not dates.
 
 ### 11.3 Accessibility
 - axe checks in E2E, keyboard and screen-reader alternatives for every drag, pastel contrast fixes, focus management.
+- Done (D-181): axe scan of every screen and dialog (WCAG 2.2 AA, phone + desktop); contrast tests for every color; focus kept in dialogs and given back; focus to the next card after one leaves; focus to the heading on a new screen; toasts in an always-present live region; drag announcements with names; a keyboard-only E2E journey.
 
 ### 11.4 Starter templates
 - Optional packs from the SHE notes: "up and dressed" morning routine, make the bed, room-by-room zone lists, basic week plan.

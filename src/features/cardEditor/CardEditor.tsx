@@ -61,6 +61,8 @@ import { FolderMenu } from '@features/today/FolderMenu';
 import { ColorRow } from './ColorRow';
 import { TypePicker } from './TypePicker';
 import styles from './CardEditor.module.css';
+import { dropAnnouncements } from '@ui/dnd/announcements';
+import { dragLabel } from '@ui/dnd/announcements';
 
 type Missing = Problem<RoutineFileProblemCode>[] | null;
 
@@ -105,15 +107,19 @@ export interface CardEditorProps {
 function DraggableCard({
   enabled,
   target,
+  title,
   children,
 }: {
   enabled: boolean;
+  /** The card's title, for screen readers while it is carried (D-181). */
+  title: string;
   target: 'tab' | 'routine';
   children: ReactNode;
 }) {
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: CARD_DRAG_ID,
     disabled: !enabled,
+    data: dragLabel(title),
   });
   return (
     <div
@@ -333,6 +339,7 @@ export function CardEditor({
 
   return (
     <DndContext
+      accessibility={{ announcements: dropAnnouncements }}
       sensors={sensors}
       collisionDetection={pointerWithin}
       // The folders slide in after the drag starts: keep measuring where they are.
@@ -350,6 +357,7 @@ export function CardEditor({
           <DraggableCard
             enabled={(filable || routinable) && !filing}
             target={filable ? 'tab' : 'routine'}
+            title={card.title}
           >
             <IndexCard
               categoryId={card.categoryId}

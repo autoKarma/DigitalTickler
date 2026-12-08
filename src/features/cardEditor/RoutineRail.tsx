@@ -6,6 +6,7 @@ import { categorySwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import { NEW_ROUTINE_DROP_ID, ROUTINE_DROP_PREFIX } from './routineDrop';
 import styles from './RoutineRail.module.css';
+import { dragLabel } from '@ui/dnd/announcements';
 
 export interface RoutineRailProps {
   routines: readonly Routine[];
@@ -98,7 +99,10 @@ function RoutineTile({
   style: CSSProperties;
   onFile: (choice: RoutineChoice) => void;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: `${ROUTINE_DROP_PREFIX}${routine.id}` });
+  const { setNodeRef, isOver } = useDroppable({
+    id: `${ROUTINE_DROP_PREFIX}${routine.id}`,
+    data: dragLabel(routine.name),
+  });
   const stack = Math.min(routine.cardIds.length, 3);
   return (
     <button
@@ -140,7 +144,11 @@ function NewRoutine({
   onCancel: () => void;
   onFile: (name: string) => void;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: NEW_ROUTINE_DROP_ID, disabled: naming });
+  const { setNodeRef, isOver } = useDroppable({
+    id: NEW_ROUTINE_DROP_ID,
+    disabled: naming,
+    data: dragLabel('New routine'),
+  });
   if (naming) return <NameForm disabled={disabled} onCancel={onCancel} onFile={onFile} />;
   return (
     <button

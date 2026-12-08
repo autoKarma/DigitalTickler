@@ -1,4 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useDialogFocus } from '@ui/focus/useDialogFocus';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { subtaskMenuTabs, type FileTarget } from '@domain/advance';
 import { tabLayout } from '@domain/tabs';
@@ -93,9 +94,9 @@ function Party({ celebration }: { celebration: Celebration }) {
     void done(() => redoFinished(target), `“${title}” is in ${where}, to do again`);
   };
 
+  useDialogFocus(dialog, phase === 'ask');
   useEffect(() => {
     if (phase !== 'ask') return undefined;
-    dialog.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') archive();
     };

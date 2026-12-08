@@ -21,7 +21,7 @@
 
 .fallback {
   font-size: clamp(0.625rem, 3cqw, 0.8125rem);
-  opacity: 0.7;
+  color: var(--swatch-soft, inherit);
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }

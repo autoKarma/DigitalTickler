@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useDialogFocus } from '@ui/focus/useDialogFocus';
 import styles from './Sheet.module.css';
 
 export interface SheetProps {
@@ -19,13 +20,7 @@ export function Sheet({ title, text, onClose, children }: SheetProps) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog.current?.focus();
-    return () => {
-      before?.focus();
-    };
-  }, []);
+  useDialogFocus(dialog);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

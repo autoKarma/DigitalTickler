@@ -1,4 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useDialogFocus } from '@ui/focus/useDialogFocus';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { MENU_ALWAYS, menuFolders, type FileTarget } from '@domain/advance';
 import { isLocalDate, type Card, type CardKind, type LocalDate, type Tab } from '@domain/model';
@@ -204,9 +205,8 @@ function MenuBody({
     };
   }, [tabs.length, picking]);
 
-  useEffect(() => {
-    if (mode === 'tap') dialog.current?.focus();
-  }, [mode]);
+  // Tapped open: focus moves in and stays inside until it closes (D-181).
+  useDialogFocus(dialog, mode === 'tap');
   useEffect(() => {
     if (mode !== 'tap') return undefined;
     const onKey = (event: KeyboardEvent) => {

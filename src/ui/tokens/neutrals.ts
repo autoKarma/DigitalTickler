@@ -10,7 +10,7 @@ export const neutrals = {
   /** Raised surfaces that are not cards (sheets, toasts). */
   surface: '#fffdf8',
   ink: '#2e2a30',
-  inkMuted: '#6a6370',
+  inkMuted: '#625b68',
   line: '#d8d1c4',
   /**
    * Metrics: a skipped day (WL 7.5: light, unobtrusive gray). A neutral fallback; cards

@@ -8,11 +8,9 @@ afterEach(() => {
 });
 
 describe('Toast', () => {
-  it('announces its message politely', () => {
+  it('shows its message', () => {
     render(<Toast message="Card filed in Monday" onDismiss={vi.fn()} />);
-    const status = screen.getByRole('status');
-    expect(status).toHaveTextContent('Card filed in Monday');
-    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(screen.getByText('Card filed in Monday')).toBeInTheDocument();
   });
 
   it('runs its action and then closes', async () => {
@@ -59,10 +57,29 @@ describe('Toast', () => {
 });
 
 describe('ToastRegion', () => {
-  it('shows the current toast and nothing when there is none', () => {
+  it('is a polite live region that is always there, so each new message is announced (D-181)', () => {
     const { rerender } = render(<ToastRegion toast={null} />);
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    const region = screen.getByRole('status');
+    expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(region).toBeEmptyDOMElement();
     rerender(<ToastRegion toast={{ id: 1, message: 'Hello', onDismiss: vi.fn(), duration: 0 }} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Hello');
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region).toHaveTextContent('Hello');
+  });
+
+  it('hides a toast that is fading out from screen readers, so only the new one can be pressed', () => {
+    const toast = (id: number, message: string) => ({
+      id,
+      message,
+      actionLabel: 'Undo',
+      onDismiss: vi.fn(),
+      duration: 0,
+    });
+    const { rerender } = render(<ToastRegion toast={toast(1, 'Filed')} />);
+    rerender(<ToastRegion toast={toast(2, 'Discarded')} />);
+    // Both are on screen while the old one fades out; only one is offered.
+    expect(screen.getAllByRole('button', { name: 'Undo', hidden: true })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('Discarded');
   });
 });

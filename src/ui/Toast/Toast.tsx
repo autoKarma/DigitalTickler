@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { CloseIcon } from '@ui/icons/icons';
 import { transitionFor } from '@ui/motion/presets';
@@ -33,7 +33,7 @@ export function Toast({ message, actionLabel, onAction, onDismiss, duration = 50
   }, [duration]);
 
   return (
-    <div className={styles.toast} role="status" aria-live="polite">
+    <div className={styles.toast}>
       <span className={styles.message}>{message}</span>
       {actionLabel !== undefined && (
         <button
@@ -59,11 +59,15 @@ export interface ToastRegionProps {
   toast: (ToastProps & { id: string | number }) | null;
 }
 
-/** Fixed bottom-center slot that animates toasts in and out. */
+/**
+ * Fixed bottom-center slot that animates toasts in and out. It is the live region, always
+ * there, so screen readers announce each new message (one added with its message is often
+ * missed, D-181).
+ */
 export function ToastRegion({ toast }: ToastRegionProps) {
   const reduced = useReducedMotion() ?? false;
   return (
-    <div className={styles.region}>
+    <div className={styles.region} role="status" aria-live="polite">
       {/* A toast replacing another takes its place; the old one fades out on top of it. */}
       <AnimatePresence mode="popLayout">
         {toast !== null && (
@@ -74,10 +78,21 @@ export function ToastRegion({ toast }: ToastRegionProps) {
             exit={{ opacity: 0, y: 16 }}
             transition={transitionFor('base', 'enter', reduced)}
           >
-            <Toast {...toast} />
+            <PresentToast {...toast} />
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+/** A toast that, while fading out, is hidden from screen readers and can't be pressed. */
+function PresentToast(props: ToastProps) {
+  const present = useIsPresent();
+  return (
+    // React 18 sets `inert` only from a string (an empty one means on).
+    <div aria-hidden={present ? undefined : true} {...(present ? {} : { inert: '' as never })}>
+      <Toast {...props} />
     </div>
   );
 }

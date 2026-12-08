@@ -42,6 +42,7 @@ import { Page } from '@ui/Page/Page';
 import { useTableTone } from '@ui/theme/useTableTone';
 import { projectTag } from '@features/today/projectTag';
 import styles from './CatchUp.module.css';
+import { dropAnnouncements } from '@ui/dnd/announcements';
 
 /** The past days to mark, newest first, each with its items. */
 function byDay(items: readonly CatchUpItem[]): [LocalDate, CatchUpItem[]][] {
@@ -307,6 +308,7 @@ export default function CatchUpPage() {
   return (
     <Page title="Catch up" subtitle="Mark what you did on past days.">
       <DndContext
+        accessibility={{ announcements: dropAnnouncements }}
         sensors={sensors}
         collisionDetection={pointerWithin}
         // The folders slide in after a card is picked up: re-measure them while dragging.
@@ -354,7 +356,7 @@ export default function CatchUpPage() {
                                 layoutMode="position"
                                 className={styles.slotCard}
                               >
-                                <Draggable id={routineDragId(routine, date)}>
+                                <Draggable id={routineDragId(routine, date)} label={routine.name}>
                                   <TodayRoutineCard
                                     routine={routine}
                                     items={left.map((e) => e.card)}
@@ -403,7 +405,7 @@ export default function CatchUpPage() {
                               layoutId={`${prefix}-${card.id}`}
                               className={styles.slotCard}
                             >
-                              <Draggable id={dragId(item)}>
+                              <Draggable id={dragId(item)} label={card.title}>
                                 <TodayCard
                                   card={card}
                                   kind={kindFor(card)}

@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 11 — Polish and hardening
 - **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180).
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) opened 2026-12-07. 11.3 done 2026-12-08 (D-181), committed locally and pushed once PR #14 is merged.
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.3 (Accessibility), on `phase-11-polish`. The weekly review quick fix is still open (see below). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 — Polish and hardening**, part 11.4 (Starter templates), on `phase-11-polish`, after PR #14 is merged and 11.3 is pushed. The weekly review quick fix is still open (see below). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -111,11 +111,19 @@ None.
 ### Phase 11 — Polish and hardening
 - [x] 11.1 Animation pass — 2026-12-07 (D-179)
 - [x] 11.2 Performance — 2026-12-07 (D-180)
-- [ ] 11.3 Accessibility
+- [x] 11.3 Accessibility — 2026-12-08 (D-181)
 - [ ] 11.4 Starter templates
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-08 — Part 11.3
+- The user chose (D-181): the card halves' ✓/⏩ hints stay faint; after completing or skipping by keyboard, focus goes to the next card.
+- Built: `@ui/focus/useDialogFocus.ts` (focus into dialogs, Tab kept inside, focus given back), `@ui/focus/useFocusNextItem.ts` (in `CardSlotGrid`), `src/app/useScreenFocus.ts` (heading focus on a new screen), `@ui/dnd/announcements.ts` (drag messages with names; every `Draggable` now needs a `label`). Swatches gained `label` and `soft` text colors (`fadedInk`); `inkMuted` is darker. The toast area is the live region. The card box dialog no longer uses `display: contents` (it couldn't take focus).
+- Tests: `contrast.test.ts`, `useDialogFocus.test.tsx`, `useFocusNextItem.test.tsx`, `useScreenFocus.test.tsx`, `announcements.test.ts`, `Toast.test.tsx`; E2E `e2e/a11y.spec.ts` (axe on every screen and dialog; a keyboard-only journey, screenshot `a11y-folder-menu-keyboard`).
+- New dev dependency: `@axe-core/playwright`.
+- Cards due the same day are not in a fixed order on Today, so E2E tests that need "the next card" should read the order first.
+- Not pushed yet: waits for PR #14 to be merged, so it doesn't mix into that PR.
 
 ### 2026-12-07 — Part 11.2
 - Measured first (D-180): the app was already within the Lighthouse budget (98–99 on mobile); with 1,000 cards every screen opened within about 0.5 s on a desktop CPU, except a folder full of cards on a slow phone.

@@ -8,6 +8,7 @@ import { createDefaultStore } from './defaultStore';
 import { ErrorBoundary } from './ErrorBoundary';
 import { useHash, useRoute, type Route } from './router';
 import { useDayRefresh } from './useDayRefresh';
+import { useScreenFocus } from './useScreenFocus';
 import { StoreToast } from './shell/StoreToast';
 import { ProjectCelebration } from '@features/projects/ProjectCelebration';
 import { TopBar } from './shell/TopBar';
@@ -73,6 +74,8 @@ function Screens() {
   const finishFirstRun = useAppStore((s) => s.finishFirstRun);
   const importData = useAppStore((s) => s.importData);
   const showToast = useAppStore((s) => s.showToast);
+  // Another screen: focus its heading (D-181). The key changes with the card or folder too.
+  useScreenFocus(route === 'card' || route === 'folder' || route.startsWith('zone') ? hash : route);
 
   /** Restores a backup from the welcome screen (D-177): the reason it couldn't, or null. */
   const restore = async (text: string) => {

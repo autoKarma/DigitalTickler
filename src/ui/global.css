@@ -48,6 +48,12 @@ button {
   outline-offset: 2px;
 }
 
+/* A screen's heading takes focus when the screen opens (D-181), for screen readers: no
+   outline, it isn't something to press. */
+h1[tabindex='-1']:focus {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

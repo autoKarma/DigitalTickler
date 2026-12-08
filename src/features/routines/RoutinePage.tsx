@@ -22,6 +22,7 @@ import { Button } from '@ui/Button/Button';
 import { ArrowDownIcon, ArrowUpIcon, CloseIcon, GripIcon, TrashIcon } from '@ui/icons/icons';
 import { Page } from '@ui/Page/Page';
 import styles from './RoutinePage.module.css';
+import { dragLabel, listAnnouncements } from '@ui/dnd/announcements';
 
 const NAME_PROBLEMS = {
   routineNameRequired: () => 'Give the routine a name.',
@@ -232,7 +233,12 @@ function ItemList({
     return <p className={styles.empty}>No items yet. Add the first one below.</p>;
   }
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={dragEnd}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      accessibility={{ announcements: listAnnouncements }}
+      onDragEnd={dragEnd}
+    >
       <SortableContext items={items.map((c) => c.id)} strategy={verticalListSortingStrategy}>
         <ul className={styles.list} aria-labelledby={labelledBy}>
           {items.map((card, index) => (
@@ -275,7 +281,7 @@ function Item({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: card.id });
+  } = useSortable({ id: card.id, data: dragLabel(card.title) });
   const style: CSSProperties = {
     transform: transform ? `translate3d(0, ${String(Math.round(transform.y))}px, 0)` : undefined,
     transition,

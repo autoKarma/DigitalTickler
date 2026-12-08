@@ -46,6 +46,7 @@ import { cardSwatch, doneSwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import todayStyles from '@features/today/Today.module.css';
 import styles from './CardBox.module.css';
+import { dropAnnouncements } from '@ui/dnd/announcements';
 
 const edit = (card: Card) => {
   window.location.hash = hrefForCard(card.id);
@@ -277,6 +278,7 @@ export default function FolderPage() {
       }
     >
       <DndContext
+        accessibility={{ announcements: dropAnnouncements }}
         sensors={sensors}
         collisionDetection={pointerWithin}
         // The folders slide in after the card is picked up: re-measure them while it's carried.
@@ -317,7 +319,7 @@ export default function FolderPage() {
                   <CardSlot key={card.id} span={span}>
                     <div className={styles.slotCard}>
                       {/* A repeating card is pulled to an earlier day, if any (D-102). */}
-                      <Draggable id={card.id} disabled={!canMove(card)}>
+                      <Draggable id={card.id} label={card.title} disabled={!canMove(card)}>
                         <TodayCard
                           card={card}
                           kind={kind}
@@ -459,7 +461,7 @@ function FolderList({
         return (
           <li key={card.id}>
             {/* Hold a row to drag it onto a folder in the slide-out menu (D-127). */}
-            <Draggable id={card.id} disabled={!canDrag(card)}>
+            <Draggable id={card.id} label={card.title} disabled={!canDrag(card)}>
               <a
                 className={styles.row}
                 href={hrefForCard(card.id)}

@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useFocusNextItem } from '@ui/focus/useFocusNextItem';
 import type { Fit } from './fit';
 import styles from './CardSlotGrid.module.css';
 
@@ -23,6 +24,9 @@ export interface CardSlotGridProps {
  * 2 columns on phones, 3 on tablets, 4 on wide screens.
  */
 export function CardSlotGrid({ label, children, fit, skipOffscreen = false }: CardSlotGridProps) {
+  const list = useRef<HTMLUListElement>(null);
+  // A card that leaves (done, filed) hands keyboard focus to the next one (D-181).
+  useFocusNextItem(list, ':scope > li:not([data-empty])');
   const style =
     fit &&
     ({
@@ -32,6 +36,7 @@ export function CardSlotGrid({ label, children, fit, skipOffscreen = false }: Ca
   return (
     <div className={styles.outer}>
       <ul
+        ref={list}
         className={[styles.grid, fit && styles.fitted, skipOffscreen && styles.skipOffscreen]
           .filter(Boolean)
           .join(' ')}

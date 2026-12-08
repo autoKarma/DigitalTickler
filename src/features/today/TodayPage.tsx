@@ -52,6 +52,7 @@ import { ProjectLines, SUBTASK_DRAG } from './ProjectLines';
 import { subtaskScheduledMessage } from './subtaskMessages';
 import { pulledLabel } from './pulledLabel';
 import styles from './Today.module.css';
+import { dropAnnouncements } from '@ui/dnd/announcements';
 
 const edit = (card: Card) => {
   window.location.hash = hrefForCard(card.id);
@@ -392,6 +393,7 @@ export default function TodayPage() {
       }
     >
       <DndContext
+        accessibility={{ announcements: dropAnnouncements }}
         sensors={sensors}
         collisionDetection={pointerWithin}
         // The folders appear and slide in after the card is picked up, so where they are
@@ -427,7 +429,7 @@ export default function TodayPage() {
                           layoutMode="position"
                           className={styles.slotCard}
                         >
-                          <Draggable id={`${ROUTINE_DRAG}${routine.id}`}>
+                          <Draggable id={`${ROUTINE_DRAG}${routine.id}`} label={routine.name}>
                             <TodayRoutineCard
                               routine={routine}
                               items={items}
@@ -459,7 +461,7 @@ export default function TodayPage() {
                   ) : (
                     <CardSlot key={card.id} span={project?.span ?? 1}>
                       <MotionCard layoutId={`today-${card.id}`} className={styles.slotCard}>
-                        <Draggable id={card.id}>
+                        <Draggable id={card.id} label={card.title}>
                           <TodayCard
                             card={card}
                             kind={kindFor(card)}

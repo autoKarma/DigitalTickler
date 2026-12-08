@@ -38,8 +38,9 @@ const question = () => screen.getByRole('dialog', { name: '“Kitchen remodel”
 describe('ProjectCelebration (WL 8.6, part 6.5)', () => {
   it('congratulates, then asks by itself after a moment', async () => {
     await finished();
-    expect(screen.getByRole('status')).toHaveTextContent('Congratulations!');
-    expect(screen.getByRole('status')).toHaveTextContent('“Kitchen remodel” is done.');
+    // Announced: in a status region of its own (the toasts have another).
+    const cheer = screen.getByText('Congratulations!').closest('[role="status"]');
+    expect(cheer).toHaveTextContent('“Kitchen remodel” is done.');
     expect(
       await screen.findByRole(
         'dialog',
