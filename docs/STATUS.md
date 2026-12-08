@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 11 — Polish and hardening
 - **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) opened 2026-12-07. 11.3 done 2026-12-08 (D-181), committed locally and pushed once PR #14 is merged.
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged.
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.4 (Starter templates), on `phase-11-polish`, after PR #14 is merged and 11.3 is pushed. The weekly review quick fix is still open (see below). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 — Polish and hardening**, part 11.4 (Starter templates), on `phase-11-polish`. The weekly review quick fix is still open (see below). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -123,7 +123,7 @@ None.
 - Tests: `contrast.test.ts`, `useDialogFocus.test.tsx`, `useFocusNextItem.test.tsx`, `useScreenFocus.test.tsx`, `announcements.test.ts`, `Toast.test.tsx`; E2E `e2e/a11y.spec.ts` (axe on every screen and dialog; a keyboard-only journey, screenshot `a11y-folder-menu-keyboard`).
 - New dev dependency: `@axe-core/playwright`.
 - Cards due the same day are not in a fixed order on Today, so E2E tests that need "the next card" should read the order first.
-- Not pushed yet: waits for PR #14 to be merged, so it doesn't mix into that PR.
+- Held back until PR #14 (11.1, 11.2) was merged, so it didn't mix into that PR.
 
 ### 2026-12-07 — Part 11.2
 - Measured first (D-180): the app was already within the Lighthouse budget (98–99 on mobile); with 1,000 cards every screen opened within about 0.5 s on a desktop CPU, except a folder full of cards on a slow phone.
