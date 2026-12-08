@@ -36,4 +36,24 @@ describe('CardSlotGrid', () => {
     expect(empty).toHaveAttribute('data-empty', 'true');
     expect(empty).toBeEmptyDOMElement();
   });
+
+  it('lets a long list skip drawing cards that are off screen, only when asked (D-180)', () => {
+    const { rerender } = render(
+      <CardSlotGrid label="Cards behind Next month" skipOffscreen>
+        <CardSlot>
+          <p>One</p>
+        </CardSlot>
+      </CardSlotGrid>,
+    );
+    const list = screen.getByRole('list', { name: 'Cards behind Next month' });
+    expect(list).toHaveAttribute('data-skip-offscreen', 'true');
+    rerender(
+      <CardSlotGrid label="Cards behind Next month">
+        <CardSlot>
+          <p>One</p>
+        </CardSlot>
+      </CardSlotGrid>,
+    );
+    expect(list).not.toHaveAttribute('data-skip-offscreen');
+  });
 });

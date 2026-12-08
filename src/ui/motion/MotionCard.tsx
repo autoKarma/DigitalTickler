@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
-import { dropSpring, fileVariants, liftVariants, transitionFor, type FileTarget } from './presets';
+import { fileVariants, liftVariants, settle, transitionFor, type FileTarget } from './presets';
 
 export type MotionCardState = 'resting' | 'lifted' | 'filed';
 
@@ -38,8 +38,8 @@ export function MotionCard({
     state === 'lifted'
       ? transitionFor('fast', 'enter', reduced)
       : state === 'filed'
-        ? transitionFor('slow', 'exit', reduced)
-        : dropSpring(reduced);
+        ? transitionFor('base', 'exit', reduced)
+        : settle(reduced);
 
   return (
     <motion.div

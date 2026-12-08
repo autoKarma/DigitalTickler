@@ -8,6 +8,8 @@ import {
 } from '@dnd-kit/core';
 import { typeName } from '@domain/cards/typeOptions';
 import { LayoutGroup } from 'framer-motion';
+import { CarriedCard } from '@ui/motion/CarriedCard';
+import { useFileDrop } from '@ui/motion/useFileDrop';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { hrefForCard, hrefForRoutine } from '@app/router';
 import {
@@ -111,6 +113,10 @@ export default function TodayPage() {
   );
   /** The card being moved to a folder: carried (drag) or picked by tapping its Skip half. */
   const [moving, setMoving] = useState<Moving | null>(null);
+  /** A dropped card slides into its folder, with the menu still open (11.1, D-179). */
+  const filing = useFileDrop<Moving>();
+  /** What the folder menu shows: the card being moved, or the one sliding into a folder. */
+  const menu = moving ?? filing.settling;
   const busy = useRef(new Set<string>());
   const { justDragged, dragEnded } = useDragClickGuard();
   const area = useRef<HTMLDivElement>(null);
@@ -146,12 +152,12 @@ export default function TodayPage() {
   const categoryName = (card: Card) => typeName(card, categories, settings.mode);
   const folders = useMemo(
     () =>
-      moving
-        ? moving.subtask
+      menu
+        ? menu.subtask
           ? subtaskMenuTabs(today, settings)
-          : menuTabs(moving.kind, today, settings)
+          : menuTabs(menu.kind, today, settings)
         : [],
-    [moving, today, settings],
+    [menu, today, settings],
   );
 
   /** Runs one action at a time per card, then offers Undo. */
@@ -368,6 +374,7 @@ export default function TodayPage() {
   };
   const dragEnd = ({ over }: DragEndEvent) => {
     dragEnded();
+    if (moving) filing.dropped(over?.id ?? null, moving);
     if (moving && over) move(moving.card, moving.kind, { tabId: String(over.id) });
     else setMoving(null);
   };
@@ -524,21 +531,21 @@ export default function TodayPage() {
           </LayoutGroup>
         </div>
         <FolderMenu
-          card={moving?.card ?? null}
-          kind={moving?.kind ?? 'oneTime'}
+          card={menu?.card ?? null}
+          kind={menu?.kind ?? 'oneTime'}
           tabs={folders}
-          mode={moving?.mode ?? 'drag'}
+          mode={menu?.mode ?? 'drag'}
           today={today}
           onFile={(target) => {
             if (moving) move(moving.card, moving.kind, target);
           }}
           onClose={closeMenu}
           schedule={
-            moving?.subtask && {
-              name: moving.subtask.line.text.trim(),
-              scheduled: moving.subtask.place !== null,
+            menu?.subtask && {
+              name: menu.subtask.line.text.trim(),
+              scheduled: menu.subtask.place !== null,
               onBack: () => {
-                if (moving.subtask) void schedule(moving.subtask, 'project');
+                if (moving?.subtask) void schedule(moving.subtask, 'project');
               },
             }
           }
@@ -554,16 +561,18 @@ export default function TodayPage() {
           onClose={closeSheet}
           backTo={backTo}
         />
-        <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
+        <DragOverlay dropAnimation={filing.dropAnimation} modifiers={[centreUnderPointer]}>
           {moving?.mode === 'drag' && (
             <div className={styles.dragOverlay}>
-              <MiniCard
-                categoryId={moving.card.categoryId}
-                tabId={moving.card.tabId}
-                color={moving.card.color}
-                title={moving.card.title}
-                width={120}
-              />
+              <CarriedCard>
+                <MiniCard
+                  categoryId={moving.card.categoryId}
+                  tabId={moving.card.tabId}
+                  color={moving.card.color}
+                  title={moving.card.title}
+                  width={120}
+                />
+              </CarriedCard>
             </div>
           )}
         </DragOverlay>

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { motion as motionTokens } from '@ui/tokens/tokens';
 import { MotionCard } from './MotionCard';
-import { dropSpring, fileVariants, liftVariants, transitionFor } from './presets';
+import { fileVariants, liftVariants, settle, transitionFor } from './presets';
 
 describe('motion presets', () => {
   it('takes durations and easings from the motion tokens', () => {
@@ -15,8 +15,11 @@ describe('motion presets', () => {
 
   it('turns every animation into an instant change with reduced motion', () => {
     expect(transitionFor('slow', 'exit', true)).toEqual({ duration: 0 });
-    expect(dropSpring(true)).toEqual({ duration: 0 });
-    expect(dropSpring()).toMatchObject({ type: 'spring' });
+    expect(settle(true)).toEqual({ duration: 0 });
+  });
+
+  it('sets a card down quickly and softly, with no bounce (11.1, D-179)', () => {
+    expect(settle()).toEqual({ duration: 0.22, ease: [0.2, 0, 0, 1] });
   });
 
   it('lifts a card up and slightly larger, and files it toward a target', () => {

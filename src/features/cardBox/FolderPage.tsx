@@ -300,7 +300,7 @@ export default function FolderPage() {
             />
           )}
           {inFolder.length > 0 && view === 'cards' && (
-            <CardSlotGrid label={`Cards behind ${tab.label}`} fit={fit}>
+            <CardSlotGrid label={`Cards behind ${tab.label}`} fit={fit} skipOffscreen>
               {inFolder.map((card) => {
                 const kind = kindFor(card);
                 const lines =

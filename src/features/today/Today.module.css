@@ -324,7 +324,7 @@
 
 .dragOverlay {
   cursor: grabbing;
-  transform: rotate(-3deg);
+  /* The tilt comes with the lift (CarriedCard, D-179). */
   filter: drop-shadow(0 8px 14px rgb(60 45 30 / 0.25));
 }
 

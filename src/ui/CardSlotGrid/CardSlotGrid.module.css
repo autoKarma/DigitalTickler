@@ -48,6 +48,16 @@
   flex: 1;
 }
 
+/*
+ * Long lists (a folder of the card box): the browser skips laying out and painting cards
+ * that are off screen (11.2, D-180). The rows have a fixed height, so nothing jumps. The
+ * clip margin keeps card shadows, which reach outside the slot.
+ */
+.skipOffscreen > .slot {
+  content-visibility: auto;
+  overflow-clip-margin: var(--space-4);
+}
+
 .span2 {
   grid-row: span 2;
 }

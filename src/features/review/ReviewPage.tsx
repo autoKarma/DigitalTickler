@@ -31,6 +31,8 @@ import { formatLongDate } from '@features/today/formatDate';
 import { currentReview, useAppStore, type ReviewSummary } from '@state/index';
 import { Button } from '@ui/Button/Button';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
+import { CarriedCard } from '@ui/motion/CarriedCard';
+import { useFileDrop } from '@ui/motion/useFileDrop';
 import { Page } from '@ui/Page/Page';
 import { swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
@@ -100,6 +102,9 @@ function Review({
   const theme = useTheme();
   const [folded, setFolded] = useState<ReadonlySet<TabId>>(new Set());
   const [moving, setMoving] = useState<Moving | null>(null);
+  /** A dropped card slides into its folder, with the menu still open (11.1, D-179). */
+  const filing = useFileDrop<Moving>();
+  const menu = moving ?? filing.settling;
   const [finishing, setFinishing] = useState(false);
   const busy = useRef(new Set<string>());
   const sensors = useCardSensors();
@@ -172,6 +177,7 @@ function Review({
     dragEnded();
     const current = moving;
     setMoving(null);
+    if (current) filing.dropped(over?.id ?? null, current);
     if (current && over) move(current.card, { tabId: String(over.id) });
   };
 
@@ -332,11 +338,11 @@ function Review({
           </Button>
         </div>
         <FolderMenu
-          card={moving?.card ?? null}
-          kind={moving?.kind ?? 'oneTime'}
-          tabs={moving ? menuTabs(moving.card) : []}
-          pull={moving !== null && pulling(moving.card)}
-          mode={moving?.mode ?? 'tap'}
+          card={menu?.card ?? null}
+          kind={menu?.kind ?? 'oneTime'}
+          tabs={menu ? menuTabs(menu.card) : []}
+          pull={menu !== null && pulling(menu.card)}
+          mode={menu?.mode ?? 'tap'}
           today={today}
           fromBox
           onFile={(target) => {
@@ -355,16 +361,18 @@ function Review({
               : undefined
           }
         />
-        <DragOverlay dropAnimation={null} modifiers={[centreUnderPointer]}>
+        <DragOverlay dropAnimation={filing.dropAnimation} modifiers={[centreUnderPointer]}>
           {moving?.mode === 'drag' && (
             <div className={todayStyles.dragOverlay}>
-              <MiniCard
-                categoryId={moving.card.categoryId}
-                tabId={moving.card.tabId}
-                color={moving.card.color}
-                title={moving.card.title}
-                width={MINI_WIDTH}
-              />
+              <CarriedCard>
+                <MiniCard
+                  categoryId={moving.card.categoryId}
+                  tabId={moving.card.tabId}
+                  color={moving.card.color}
+                  title={moving.card.title}
+                  width={MINI_WIDTH}
+                />
+              </CarriedCard>
             </div>
           )}
         </DragOverlay>

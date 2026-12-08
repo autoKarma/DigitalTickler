@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 10 — Additional modes
-- **Branch:** `phase-11-polish` (from `main` after the Phase 10 PR #12 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 open to `main` with just these fixes, waiting for review. 11.1 not started.
+- **Phase:** 11 — Polish and hardening
+- **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180).
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.1 (Animation pass), on a fresh `phase-11-polish` from `main` once PR #13 (the quick fixes) is merged. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 — Polish and hardening**, part 11.3 (Accessibility), on `phase-11-polish`. The weekly review quick fix is still open (see below). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -24,6 +24,7 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [x] **Select a card's whole text and checklist (2026-12-07):** done 2026-12-07 (D-178): Select text in the editor's tray. selecting text in a card's notes or checklist stops at one line. It should be possible to select the whole list at once, for example to copy it.
 - [x] **Routine titles left-aligned (2026-12-07):** done 2026-12-07 (D-178). routine titles are centered now. Align them left, so a long title that is cut off shows the start of its first word rather than the middle words.
 - [x] **Hold to drag works the first time while typing (2026-12-07):** done 2026-12-07 (D-178): the keyboard closing resized the window, which cancelled the drag. in the card editor (and maybe elsewhere), when the cursor is in the card's text and the user holds the drag area, the folder menu slides out and straight back in, and the user has to let go and hold again to drag. A hold should start the drag at once, so the card can be dropped on a folder without letting go.
+- [ ] **Weekly review only on review day, and once (2026-12-07):** the review banner came back on Monday after the user had finished the review on Sunday night, again after re-importing their cards, and again after filing a new card behind Next week. It should come up only on the review day, and once finished, not again until the next review day. Two causes found: (1) `reviewDoneOn` is not in backups, and an import clears it (the meta table is emptied), so a re-import forgets the finished review; keep it across an import, as `lastExported` is, or put it in backups. (2) D-167 offers the review from its review day until the next one whenever a card is waiting, so a missed or unfinished review stays on offer all week. The user now wants it on the review day only (this changes D-167). Ask: if the review day is missed entirely, should it be offered the next day, or skipped until next week?
 
 ## Open questions for the user
 None.
@@ -108,13 +109,26 @@ None.
 - [x] 10.3 Switching modes — 2026-12-07 (D-176)
 
 ### Phase 11 — Polish and hardening
-- [ ] 11.1 Animation pass
-- [ ] 11.2 Performance
+- [x] 11.1 Animation pass — 2026-12-07 (D-179)
+- [x] 11.2 Performance — 2026-12-07 (D-180)
 - [ ] 11.3 Accessibility
 - [ ] 11.4 Starter templates
 - [ ] 11.5 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-07 — Part 11.2
+- Measured first (D-180): the app was already within the Lighthouse budget (98–99 on mobile); with 1,000 cards every screen opened within about 0.5 s on a desktop CPU, except a folder full of cards on a slow phone.
+- Changed: inline service-worker registration (`vite.config.ts`); `CardSlotGrid skipOffscreen` for folders; `layoutDependency` on project lines. Tried and dropped: splitting libraries into their own files, and skipping off-screen rows in the Cards list (both slower).
+- Budgets: `npm run budget` (in `npm run check` and CI), `npm run lighthouse` (new CI job, reports uploaded), `e2e/performance.spec.ts` with a 1,000-card box (`e2e/bigBox.ts`).
+- Tests: `CardSlotGrid.test.tsx` (skip off-screen only when asked); the performance E2E test.
+- Note for later parts: Playwright's fixed clock slows the page's animations, so don't use it for timing tests.
+
+### 2026-12-07 — Part 11.1
+- The user chose (D-179): no flip; quick and light (about 0.2 s, no bounce); a card dropped on a folder shrinks and slips behind its tab.
+- Built: `@ui/motion/CarriedCard.tsx` (the lift), `@ui/motion/fileDrop.ts` (the drop animation, Web Animations API), `@ui/motion/useFileDrop.ts` (keeps the menu open while the card goes in). Used on Today, Catch-up, the weekly review and the card editor. `settle()` replaces `dropSpring`.
+- Tests: `fileDrop.test.ts`, `CarriedCard.test.tsx` (also `useFileDrop`), `motion.test.tsx`; E2E `e2e/motion.spec.ts` (screenshots `motion-carry`, `motion-file-into-folder`; reduced motion; a frame-time check at 4× CPU).
+- Not done: the weekly review quick fix (logged above, not part of 11.1).
 
 ### 2026-12-07 — Part 10.3 (Phase 10 done)
 - The user chose (D-176): a Card box layout section at the top of Settings; undated cards keep their timing; Weekly/Monthly cards with no set day repeat on the last day of the week or month; the preview lists the moves grouped by where they go; Undo afterwards.
