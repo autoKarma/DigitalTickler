@@ -169,7 +169,7 @@ const V11: Migration = {
 /**
  * Version 12 (part 11.4a), no index changes. Morning, afternoon and evening on Today
  * (D-182): cards and routines gain `dayPart` and `dayPlace`, none (the middle area, in the
- * old order); settings gain the areas' names.
+ * old order); settings gain the areas' names, and the choice rows off (D-186).
  */
 const V12: Migration = {
   version: 12,
@@ -179,6 +179,7 @@ const V12: Migration = {
     routines: (routine) => ({ dayPart: null, dayPlace: null, ...routine }),
     settings: (settings) => ({
       dayPartNames: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
+      dayPartChoices: false,
       ...settings,
     }),
   },

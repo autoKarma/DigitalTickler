@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 11 — Polish and hardening
 - **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184).
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184). The weekly review quick fix done 2026-12-08 (D-185). 11.4c done 2026-12-08 (D-186); 11.4 is complete.
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.4c (Morning, afternoon and evening without dragging: area buttons in the folder menu, an area choice in the card editor, renaming the areas in Settings), on `phase-11-polish`. Designed with the user on 2026-12-08 (D-182). The weekly review quick fix is still open (see below). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 — Polish and hardening**, part 11.5 (Starter templates: optional packs from the SHE notes), on `phase-11-polish`. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -114,11 +114,17 @@ None.
 - [x] 11.3 Accessibility — 2026-12-08 (D-181)
 - [x] 11.4a Today areas: domain and data — 2026-12-08 (D-183)
 - [x] 11.4b Today areas: on the table — 2026-12-08 (D-184)
-- [ ] 11.4c Today areas: menu, editor and names
+- [x] 11.4c Today areas: menu, editor and names — 2026-12-08 (D-186)
 - [ ] 11.5 Starter templates
 - [ ] 11.6 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-08 — Part 11.4c, and the weekly review quick fix
+- Weekly review (D-185): the user wants a missed review offered every day until it's done or the next review day comes, which is what D-167 already did. The bug was that an import forgot `reviewDoneOn`. Backups now keep it, and an import keeps the later of the backup's and the device's.
+- 11.4c (D-186): the user made the time-of-day rows optional, off by default, behind one switch (Settings → Today → "Time of day in the menu and editor"), so making and filing cards stays fast. With it on: a compact row in the tapped folder menu, a "Time of day" row in the card editor (daily and recurring cards keep it; a one-time card, idea or project on today's table moves for today only) and on the routine screen. The area names are renamed in Settings → Today.
+- Built: `@ui/AreaChoice`, `CardAreaChoice.tsx` (editor), `todayAreaOf` selector, `settings.dayPartChoices` (schema v12), the Settings switch and name fields, `FolderMenu area`, the routine screen row.
+- Tests: `AreaChoice.test.tsx`, Settings (switch, names, empty name), TodayPage (menu row off/on, move), EditCardPage (daily saved, one-time moved today, no row), RoutinePage, backup tests for `reviewDoneOn`; E2E in `e2e/areas.spec.ts` (Settings, keyboard move from the menu, editor), screenshots `areas-menu-row` and `card-editor-time-of-day`.
 
 ### 2026-12-08 — Part 11.4b
 - The user chose (D-184): area bars down the left edge while a card is carried; area names in the gap above each area's first card. Mid-part they also asked for a narrower folder menu while carrying (it forced drops of cards that started on the right): now `min(8.5rem, 36vw)` while carrying; a tapped-open menu keeps its width.

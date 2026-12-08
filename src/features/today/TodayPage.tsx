@@ -203,6 +203,19 @@ export default function TodayPage() {
     () => entryAreas(entries, categories, table.placed),
     [entries, categories, table.placed],
   );
+  /** A card tapped open on the table: its area, for the menu's time-of-day row (D-186). */
+  const tappedId =
+    settings.dayPartChoices && menu?.mode === 'tap' && !menu.subtask && !menu.routine
+      ? menu.card.id
+      : null;
+  const tappedPart = useMemo(
+    () =>
+      tappedId === null
+        ? undefined
+        : tableItems(view.entries, categories, table.placed).find((item) => item.id === tappedId)
+            ?.part,
+    [tappedId, view.entries, categories, table.placed],
+  );
   /** A card or routine carried around the table can be put in an area (not a subtask). */
   const arranging = moving?.mode === 'drag' && !moving.subtask;
   const movingId = moving?.routine ? moving.routine.routine.id : moving?.card.id;
@@ -664,6 +677,18 @@ export default function TodayPage() {
                 if (moving?.subtask) void schedule(moving.subtask, 'project');
               },
             }
+          }
+          area={
+            tappedId !== null && tappedPart !== undefined
+              ? {
+                  names: settings.dayPartNames,
+                  current: tappedPart,
+                  onMove: (part) => {
+                    setMoving(null);
+                    void arrangeOnTable(tappedId, part);
+                  },
+                }
+              : undefined
           }
         />
         <AreaBars shown={arranging} names={settings.dayPartNames} />

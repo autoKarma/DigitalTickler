@@ -135,3 +135,48 @@ test('a card dropped back where it was, or carried to a folder, is not moved bet
   await expect(page.getByText('Skipped “Pay rent” → Next week')).toBeVisible();
   expect(await order(page)).toEqual(['Stretch']);
 });
+
+test('with Time of day turned on: rename an area, move a card from the menu by keyboard, and pick a daily card’s area in the editor', async ({
+  page,
+}, testInfo) => {
+  await startWith(page, [
+    ['Daily', 'Stretch'],
+    ['One-time', 'Pay rent'],
+  ]);
+  // Off by default: the tapped menu has no row.
+  await page.getByRole('button', { name: 'Skip: Pay rent' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Time of day' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('checkbox', { name: /Time of day in the menu and editor/ }).check();
+  const morning = page.getByRole('textbox', { name: 'Name of the morning area' });
+  await morning.fill('Early');
+  await morning.blur();
+  await page.getByRole('link', { name: 'Today' }).click();
+
+  // By keyboard: open the menu on the Skip half, then pick the area with the arrow keys.
+  await page.getByRole('button', { name: 'Skip: Pay rent' }).focus();
+  await page.keyboard.press('Enter');
+  const row = page.getByRole('dialog').getByRole('group', { name: 'Time of day' });
+  await expect(row.getByRole('radio', { name: 'Afternoon' })).toBeChecked();
+  // Let the folders finish sliding in.
+  await page.waitForTimeout(400);
+  await captureScreen(page, testInfo, 'areas-menu-row', false);
+  await row.getByRole('radio', { name: 'Afternoon' }).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect.poll(() => order(page)).toEqual(['Pay rent', 'Stretch']);
+  await expect(table(page).getByText('Early', { exact: true })).toBeVisible();
+
+  // The daily card's usual area, in its editor.
+  await page.getByRole('button', { name: 'Edit Stretch' }).click();
+  const editorRow = page.getByRole('group', { name: 'Time of day' });
+  await editorRow.getByRole('radio', { name: 'Evening' }).check();
+  await captureScreen(page, testInfo, 'card-editor-time-of-day', false);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(table(page).getByText('Evening', { exact: true })).toBeVisible();
+  expect(await order(page)).toEqual(['Pay rent', 'Stretch']);
+});

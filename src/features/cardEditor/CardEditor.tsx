@@ -101,6 +101,8 @@ export interface CardEditorProps {
   lineEnd?: DetailsEditorProps['lineEnd'];
   /** A project's subtask line dropped on a folder (its line end's button, 6.3b, D-121). */
   onDropLine?: (lineId: string, tabId: TabId) => void;
+  /** The Time of day row, under the type row, when turned on (D-186). */
+  areaChoice?: ReactNode;
 }
 
 /** The card, as something to pick up and drop on a folder or a routine. */
@@ -161,6 +163,7 @@ export function CardEditor({
   metricsPanel,
   lineEnd,
   onDropLine,
+  areaChoice,
 }: CardEditorProps) {
   const keyboard = useKeyboardInset();
   // Toasts ("Filed …") sit above the File bar, so they never cover File (D-082).
@@ -554,6 +557,7 @@ export function CardEditor({
             }}
           />
         </div>
+        {areaChoice}
       </div>
       {selecting && (
         <SelectTextSheet

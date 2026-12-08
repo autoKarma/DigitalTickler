@@ -388,6 +388,7 @@ The Today table in three areas, so the cards lie in the order of the day (WISHLI
 - The card editor gets an area choice for repeating cards (their usual area) and routines; for a one-time card, idea or project on today's table, it moves it for today.
 - Settings: rename the three areas.
 - Tests: component tests; E2E keyboard journey (move between areas with the menu), editor and Settings.
+- Done (D-186): the user made the menu row and the editor row optional, off by default, behind one switch in Settings → Today. The names are renamed there too.
 
 ### 11.5 Starter templates
 - Optional packs from the SHE notes: "up and dressed" morning routine, make the bed, room-by-room zone lists, basic week plan.

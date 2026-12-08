@@ -43,6 +43,41 @@ describe('SettingsPage', () => {
     });
   });
 
+  it('turns the time-of-day rows on, off by default, and renames the areas (D-186)', async () => {
+    const { store, repos } = await testStore({ firstRunDone: true });
+    await store.getState().load();
+    render(
+      <StoreProvider store={store}>
+        <SettingsPage />
+      </StoreProvider>,
+    );
+    const choices = screen.getByRole('checkbox', { name: /Time of day in the menu and editor/ });
+    expect(choices).not.toBeChecked();
+    await userEvent.click(choices);
+    await waitFor(async () => {
+      expect((await repos.settings.get()).dayPartChoices).toBe(true);
+    });
+
+    const names = screen.getByRole('group', { name: 'Names of the areas' });
+    const morning = within(names).getByRole('textbox', { name: 'Name of the morning area' });
+    await userEvent.clear(morning);
+    await userEvent.type(morning, 'Early');
+    await waitFor(async () => {
+      expect((await repos.settings.get()).dayPartNames.morning).toBe('Early');
+    });
+    // Left empty, a name goes back to the default when the field is left.
+    const evening = within(names).getByRole('textbox', { name: 'Name of the evening area' });
+    await userEvent.clear(evening);
+    expect(evening).toHaveValue('');
+    await userEvent.tab();
+    expect(evening).toHaveValue('Evening');
+    expect((await repos.settings.get()).dayPartNames).toEqual({
+      morning: 'Early',
+      afternoon: 'Afternoon',
+      evening: 'Evening',
+    });
+  });
+
   it('links to the style guide', async () => {
     const { store } = await testStore({ firstRunDone: true });
     render(

@@ -1,3 +1,4 @@
+import { CardAreaChoice } from './CardAreaChoice';
 import { useEffect, useId, useState } from 'react';
 import { cardIdFromHash, goBack, hrefFor, hrefForCard, opensAsProject } from '@app/router';
 import {
@@ -235,6 +236,7 @@ export default function EditCardPage() {
         onFileInRoutine={saveInRoutine}
         onDelete={() => void remove()}
         lineEnd={subtaskLineEnd}
+        areaChoice={<CardAreaChoice card={card} stored={stored} onChange={setCard} />}
         onDropLine={(lineId, tabId) => {
           const item = lineById(lineId);
           if (item) void scheduleLine(item, { tabId });

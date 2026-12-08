@@ -280,6 +280,11 @@
   box-shadow: var(--shadow-card);
 }
 
+/* The time-of-day row (D-186) runs the menu's full width, so the three names fit. */
+.menuArea {
+  margin-inline: calc(var(--space-3) * -1);
+}
+
 .menuBody {
   display: flex;
   flex-direction: column;

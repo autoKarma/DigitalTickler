@@ -349,6 +349,7 @@ describe('migrations', () => {
     const up = upgradeFor('settings', 11, MIGRATIONS);
     expect(up({ cardsPerView: 8 })).toMatchObject({
       dayPartNames: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
+      dayPartChoices: false,
       schemaVersion: 12,
     });
     const names = { morning: 'Early', afternoon: 'Work', evening: 'Home' };

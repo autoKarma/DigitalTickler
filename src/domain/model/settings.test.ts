@@ -26,6 +26,7 @@ describe('defaultSettings', () => {
       },
       hardToStart: { ask: true, afterSkips: 3 },
       dayPartNames: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
+      dayPartChoices: false,
       firstRunDone: false,
     });
     expect(settingsProblems(defaultSettings())).toEqual([]);
@@ -75,6 +76,8 @@ describe('settingsProblems', () => {
     expect(codes({ dayPartNames: { morning: '', afternoon: 'Work', evening: 'Home' } })).toEqual([
       'invalidDayPartNames',
     ]);
+    expect(codes({ dayPartChoices: true })).toEqual([]);
+    expect(codes({ dayPartChoices: 'yes' as never })).toEqual(['invalidDayPartChoices']);
     expect(codes({ hardToStart: { ask: true, afterSkips: 2.5 } })).toEqual(['invalidHardToStart']);
     expect(codes({ hardToStart: { ask: 'yes', afterSkips: 3 } as never })).toEqual([
       'invalidHardToStart',

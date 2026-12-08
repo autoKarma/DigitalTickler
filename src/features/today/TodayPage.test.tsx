@@ -148,6 +148,39 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
     expect((await repos.completions.forCard('c0')).map((r) => r.outcome)).toEqual(['skipped']);
   });
 
+  describe('the time-of-day row in the tapped folder menu (D-186)', () => {
+    it('is not there unless turned on in Settings', async () => {
+      await setup([{ title: 'Call mom' }]);
+      await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
+      const dialog = screen.getByRole('dialog', { name: 'Skip “Call mom” to…' });
+      expect(within(dialog).queryByRole('group', { name: 'Time of day' })).toBeNull();
+    });
+
+    it('moves the card to the end of the area tapped, for today, and closes the menu', async () => {
+      const { store } = await setup(
+        [
+          { title: 'Call mom' },
+          { title: 'Pay rent' },
+          { title: 'Stretch', categoryId: 'daily', dueDate: null, dayPart: 'evening' },
+        ],
+        { dayPartChoices: true },
+      );
+      expect(cardTitles()).toEqual(['Call mom', 'Pay rent', 'Stretch']);
+      await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
+      const dialog = screen.getByRole('dialog', { name: 'Skip “Call mom” to…' });
+      const row = within(dialog).getByRole('group', { name: 'Time of day' });
+      expect(within(row).getByRole('radio', { name: 'Afternoon' })).toBeChecked();
+      await userEvent.click(within(row).getByRole('radio', { name: 'Evening' }));
+      await waitFor(() => {
+        expect(cardTitles()).toEqual(['Pay rent', 'Stretch', 'Call mom']);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+      expect(store.getState().table.placed.c0).toMatchObject({ part: 'evening' });
+    });
+  });
+
   describe('skipping a one-time card (D-081, D-083)', () => {
     it('takes it off the table and files it in the folder tapped', async () => {
       const { repos } = await setup([{ title: 'Call mom' }, { title: 'Pay rent' }]);
