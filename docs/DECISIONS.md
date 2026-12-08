@@ -977,3 +977,5 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Drop targets (Claude):** droppable ids `area|<part>` for the bars and `at|<id>` for each slot (only while arranging). The collision check (`tableOrFolder`) prefers folders, then bars, then slots, so a folder or bar is never lost under a card. `dropOnTable` turns the target and half into the area and index for `arrangeOnTable`. Dropping a card on its own spot changes nothing. Dragging a subtask or a routine's item doesn't arrange the table.
 - **Announcements (Claude):** the bars and slots carry their area's name, so a screen reader hears "“Stretch” is over Morning." (D-181 style).
 
+**D-185 · 2026-12-08 · quick fix (weekly review) · user** — **A missed weekly review stays on offer until it's done or the next review day.** If the review day passes without a finished review, the banner is offered every day until the user finishes it or the next review day comes. Once finished, it isn't offered again until the next review day. This keeps D-167 as it is. The banner that came back after a finished review is a bug: an import forgets `reviewDoneOn` (see the quick fix in STATUS).
+
