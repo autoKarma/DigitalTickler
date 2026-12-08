@@ -409,17 +409,26 @@ export interface BackupSnapshot {
 
 /** Full backups (D-067; part 7.3c). Import replaces everything, all or nothing. */
 function backupRepo(db: TicklerDb) {
-  async function keepingLastExported<T>(write: () => Promise<T>): Promise<T> {
+  /**
+   * An import keeps when the data was last exported, and the later of the two finished
+   * weekly reviews, so an older backup doesn't offer a review that was done (D-185).
+   */
+  async function keepingOwnDates<T>(write: () => Promise<T>): Promise<T> {
     const lastExported = await db.meta.get('lastExported');
+    const reviewDoneOn = (await db.meta.get('reviewDoneOn')) as LocalDate | undefined;
     const result = await write();
     if (lastExported !== undefined) await db.meta.put(lastExported, 'lastExported');
+    const imported = (await db.meta.get('reviewDoneOn')) as LocalDate | undefined;
+    if (reviewDoneOn !== undefined && (imported === undefined || imported < reviewDoneOn)) {
+      await db.meta.put(reviewDoneOn, 'reviewDoneOn');
+    }
     return result;
   }
   return {
     export: (clock: Clock) => exportBackup(db, clock),
-    /** Replaces all data with the backup's; when it was last exported stays. */
+    /** Replaces all data with the backup's; see `keepingOwnDates` for what stays. */
     replace: (input: unknown, ctx: ModelContext): Promise<ImportResult> =>
-      keepingLastExported(() => importBackup(db, input, ctx)),
+      keepingOwnDates(() => importBackup(db, input, ctx)),
     async snapshot(clock: Clock): Promise<BackupSnapshot> {
       const backup = await exportBackup(db, clock);
       const keys = await db.meta.toCollection().primaryKeys();

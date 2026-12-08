@@ -37,7 +37,11 @@ export interface BackupData {
   completions: CompletionRecord[];
   routines: Routine[];
   zones: Zone[];
-  meta: { lastOpened: LocalDate | null };
+  /**
+   * The app's own dates worth keeping: the last day it was opened, and the review day of
+   * the last finished weekly review (D-185; missing from older backups).
+   */
+  meta: { lastOpened: LocalDate | null; reviewDoneOn: LocalDate | null };
 }
 
 export interface Backup {
@@ -89,7 +93,10 @@ export async function exportBackup(db: TicklerDb, clock: Clock): Promise<Backup>
     completions: await db.completions.toArray(),
     routines: await db.routines.toArray(),
     zones: await db.zones.toArray(),
-    meta: { lastOpened: ((await db.meta.get('lastOpened')) as LocalDate | undefined) ?? null },
+    meta: {
+      lastOpened: ((await db.meta.get('lastOpened')) as LocalDate | undefined) ?? null,
+      reviewDoneOn: ((await db.meta.get('reviewDoneOn')) as LocalDate | undefined) ?? null,
+    },
   }));
   return { app: BACKUP_APP, schemaVersion: db.verno, exportedAt: timestamp(clock), data };
 }
@@ -163,20 +170,27 @@ export function parseBackup(
     lists[table] = upgraded;
   }
 
-  const lastOpened = isObject(src.meta) ? (src.meta.lastOpened ?? null) : null;
-  if (lastOpened !== null && !isLocalDate(lastOpened)) {
-    return error({
-      code: 'invalidRecord',
-      table: 'meta',
-      index: 0,
-      problems: [{ code: 'invalidDate', field: 'lastOpened' }],
-    });
+  const meta = isObject(src.meta) ? src.meta : {};
+  const lastOpened = meta.lastOpened ?? null;
+  const reviewDoneOn = meta.reviewDoneOn ?? null;
+  for (const [field, value] of [
+    ['lastOpened', lastOpened],
+    ['reviewDoneOn', reviewDoneOn],
+  ] as const) {
+    if (value !== null && !isLocalDate(value)) {
+      return error({
+        code: 'invalidRecord',
+        table: 'meta',
+        index: 0,
+        problems: [{ code: 'invalidDate', field }],
+      });
+    }
   }
 
   const data = {
     ...lists,
     settings: settings.record,
-    meta: { lastOpened },
+    meta: { lastOpened, reviewDoneOn },
   } as unknown as BackupData;
   const broken = brokenLink(data);
   if (broken) return error(broken);
@@ -263,6 +277,9 @@ export async function importBackup(
     await db.routines.bulkAdd(data.routines);
     await db.zones.bulkAdd(data.zones);
     if (data.meta.lastOpened !== null) await db.meta.put(data.meta.lastOpened, 'lastOpened');
+    if (data.meta.reviewDoneOn !== null) {
+      await db.meta.put(data.meta.reviewDoneOn, 'reviewDoneOn');
+    }
     await seed(db, ctx);
   });
   return {
