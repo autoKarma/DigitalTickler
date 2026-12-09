@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 12 — Follow-up tasks
 - **Branch:** `phase-12-follow-ups` (from `main` after PR #15, Phase 11, merged)
-- **State:** Phase 11 merged. Phase 12 designed with the user on 2026-12-09 (D-191). 12.1 done 2026-12-09 (D-192).
+- **State:** Phase 11 merged. Phase 12 designed with the user on 2026-12-09 (D-191). 12.1 done 2026-12-09 (D-192). On 2026-12-09 the user confirmed that their Android phone now keeps the cards for good (the D-177 fix works).
 
 ## Next up
-**12.2 Follow up from the toast** (PLAN 12.2): finishing a one-time card on Today offers Follow up beside Undo; it opens the editor on `makeFollowUp`'s draft, and closing the editor without changes throws the draft away. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**12.2 Follow up from the toast** (PLAN 12.2): finishing a one-time card on Today offers Follow up beside Undo; it opens the editor on `makeFollowUp`'s draft, and closing the editor without changes throws the draft away.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
