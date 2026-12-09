@@ -41,7 +41,7 @@ test('finish a card, follow it up from the toast, and find the follow-up on Toda
   await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
   await captureScreen(page, testInfo, 'follow-up-toast');
 
-  await page.getByRole('button', { name: 'Follow up' }).click();
+  await page.getByRole('button', { name: 'Follow up', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'New card' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(
     'Follow up: Call the doctor',
@@ -54,15 +54,46 @@ test('finish a card, follow it up from the toast, and find the follow-up on Toda
   await expect(page.getByText('Filed “Follow up: Call the doctor”')).toBeVisible();
 
   await openOn(page, '2026-12-04T09:00:00');
-  await expect(
-    table(page).getByRole('heading', { name: 'Follow up: Call the doctor' }),
-  ).toBeVisible();
+  const followUp = table(page)
+    .getByRole('article')
+    .filter({ has: page.getByRole('heading', { name: 'Follow up: Call the doctor' }) });
+  await expect(followUp).toBeVisible();
+  await expect(followUp.getByText('↳ from Call the doctor')).toBeVisible();
+  await captureScreen(page, testInfo, 'follow-up-on-today');
+
+  // Its own follow-up: the editor lists the whole chain, and opens the cards in it.
+  await followUp.getByRole('button', { name: 'Done: Follow up: Call the doctor' }).click();
+  await page.getByRole('button', { name: 'Follow up', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Book the appointment');
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.getByText('Filed “Book the appointment”')).toBeVisible();
+
+  await openOn(page, '2026-12-05T09:00:00');
+  const last = table(page)
+    .getByRole('article')
+    .filter({ has: page.getByRole('heading', { name: 'Book the appointment' }) });
+  await expect(last.getByText('↳ from Follow up: Call the doctor')).toBeVisible();
+  await last.getByRole('button', { name: 'Edit Book the appointment' }).click();
+  const chain = page.getByRole('navigation', { name: 'Follow-ups' });
+  await expect(chain.getByRole('listitem')).toHaveText([
+    'Call the doctor ✓ done',
+    '↳ Follow up: Call the doctor ✓ done',
+    '↳ Book the appointment (this card)',
+  ]);
+  await expect(page.getByText('Done: “Follow up: Call the doctor”')).toBeHidden({
+    timeout: 10_000,
+  });
+  await captureScreen(page, testInfo, 'follow-up-chain');
+
+  await chain.getByRole('link', { name: 'Call the doctor', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Call the doctor');
+  await expect(chain.getByText('Call the doctor (this card)')).toBeVisible();
 });
 
 test('a follow-up can go to a day of the user’s choosing', async ({ page }) => {
   await startWith(page, 'Call the plumber');
   await page.getByRole('button', { name: 'Done: Call the plumber' }).click();
-  await page.getByRole('button', { name: 'Follow up' }).click();
+  await page.getByRole('button', { name: 'Follow up', exact: true }).click();
   await page.getByLabel('Date').fill('2026-12-07');
   await page.getByRole('button', { name: 'File', exact: true }).click();
   await expect(page.getByText('Filed “Follow up: Call the plumber”')).toBeVisible();
@@ -78,7 +109,7 @@ test('a follow-up can go to a day of the user’s choosing', async ({ page }) =>
 test('leaving a follow-up untouched leaves nothing behind', async ({ page }) => {
   await startWith(page, 'Book the vet');
   await page.getByRole('button', { name: 'Done: Book the vet' }).click();
-  await page.getByRole('button', { name: 'Follow up' }).click();
+  await page.getByRole('button', { name: 'Follow up', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Follow up: Book the vet');
   await page.getByRole('link', { name: 'Today' }).click();
   await page.getByRole('link', { name: 'New card' }).click();

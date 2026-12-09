@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 12 — Follow-up tasks
 - **Branch:** `phase-12-follow-ups` (from `main` after PR #15, Phase 11, merged)
-- **State:** Phase 11 merged. Phase 12 designed with the user on 2026-12-09 (D-191). 12.1 done 2026-12-09 (D-192). 12.2 done 2026-12-09 (D-193). On 2026-12-09 the user confirmed that their Android phone now keeps the cards for good (the D-177 fix works).
+- **State:** Phase 11 merged. Phase 12 designed with the user on 2026-12-09 (D-191). 12.1 done 2026-12-09 (D-192). 12.2 done 2026-12-09 (D-193). 12.3 done 2026-12-09 (D-194). Phase 12 is complete; its PR to `main` is open. On 2026-12-09 the user confirmed that their Android phone now keeps the cards for good (the D-177 fix works).
 
 ## Next up
-**12.3 Showing the link** (PLAN 12.3): the faint "↳ from <original>" line on a follow-up card's face, and the chain in the editor (oldest first, tap to open; a deleted original shows as gone). Then the phase PR.
+**Phase 12 is complete.** Its PR from `phase-12-follow-ups` to `main` waits for review and merge by a person. After the merge: the two quick fixes logged on 2026-12-09 (swipe a toast away; the new-card button row on one line), if the user wants them next, then Phase 13 from the future outline in PLAN, which needs detailing with the user.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -125,9 +125,14 @@ None.
 ### Phase 12 — Follow-up tasks
 - [x] 12.1 The link behind the scenes — 2026-12-09 (D-191, D-192)
 - [x] 12.2 Follow up from the toast — 2026-12-09 (D-193)
-- [ ] 12.3 Showing the link
+- [x] 12.3 Showing the link — 2026-12-09 (D-194)
 
 ## Hand-off notes (latest first)
+
+### 2026-12-09 — Part 12.3
+- Built (D-194): the "↳ from" line in `TodayCard`'s corner (`useFollowUpOf`), and `src/features/cardEditor/FollowUpChain.tsx` above Edit card and New card. Tests: `TodayFollowUpLine.test.tsx`, `FollowUpChain.test.tsx`, and the chain journey in `e2e/followUps.spec.ts` (screenshots `follow-up-on-today`, `follow-up-chain`).
+- A notes-area line on a one-slot card disappears when the title takes two lines; put small always-on facts in the corner (`badge`).
+- Phase 12 is complete; its PR is open.
 
 ### 2026-12-09 — Part 12.2
 - Built (D-193): `Toast` `secondary` action; store `followUpDraft`, `startFollowUp`, `clearFollowUpDraft`; Today's `complete` offers Follow up for one-time cards; `CardEditorPage` opens on `followUpDraft` first. E2E `e2e/followUps.spec.ts` (screenshots `follow-up-toast`, `follow-up-editor`).

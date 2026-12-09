@@ -539,3 +539,40 @@
   grid-area: area;
   min-width: 0;
 }
+
+/* The follow-up chain above the editor (D-194): oldest first, one line each. */
+.chain {
+  margin: 0 0 var(--space-2);
+  color: var(--color-ink-muted);
+}
+
+.chainList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chainItem,
+.chainGone {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chainGone {
+  font-style: italic;
+}
+
+.chainThis {
+  color: var(--color-ink);
+  font-weight: var(--weight-bold);
+}
+
+.chainNote {
+  font-weight: normal;
+  font-size: var(--text-sm);
+}
+
+.chainArrow {
+  opacity: 0.7;
+}

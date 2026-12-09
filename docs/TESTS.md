@@ -53,7 +53,7 @@ Files a test writes for upload go through `plainPath` (`e2e/files.ts`). A file c
 | 8.9 Weekly review | `review`, `journeys` | `domain/advance`, `features/review` |
 | 8.10 Hard to start | `hardToStart` | `features/hardToStart` |
 | SHE notes: routines, room lists, week plan | `packs`, `journeys` (first week) | `domain/packs` |
-| Added 1: follow-up tasks | Phase 12 in progress (D-191): the link and the chain (12.1), Follow up from the toast (12.2); the card face not built yet | `src/domain/advance/followUps.test.ts`, `src/data/schema.test.ts`, `src/data/backup.test.ts`, `src/state/followUps.test.ts`, `src/features/today/TodayFollowUp.test.tsx`, `src/features/cardEditor/CardEditorPage.test.tsx`, `e2e/followUps.spec.ts` |
+| Added 1: follow-up tasks | Phase 12 (D-191–D-194): the link and the chain (12.1), Follow up from the toast (12.2), the "↳ from" line and the chain in the editor (12.3) | `src/domain/advance/followUps.test.ts`, `src/data/schema.test.ts`, `src/data/backup.test.ts`, `src/state/followUps.test.ts`, `src/features/today/TodayFollowUp.test.tsx`, `src/features/cardEditor/CardEditorPage.test.tsx`, `src/features/today/TodayFollowUpLine.test.tsx`, `src/features/cardEditor/FollowUpChain.test.tsx`, `e2e/followUps.spec.ts` |
 | Added 2: top, middle and bottom of Today | `areas`, `packs`, `journeys` | `domain/model/dayPart`, `features/today` |
 | Added 3: Finished today sheet | `finishedToday` | `features/today` |
 | Added 4: hard-to-start setting | `hardToStart`, `settings` | `features/settings` |

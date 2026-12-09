@@ -14,6 +14,7 @@ import { subtaskScheduledMessage } from '@features/today/subtaskMessages';
 import { latestDraft, useAppStore } from '@state/index';
 import { Page } from '@ui/Page/Page';
 import { CardEditor } from './CardEditor';
+import { FollowUpChain } from './FollowUpChain';
 import { SubtaskLineEnd } from './SubtaskLineEnd';
 import { SubtaskMenu } from './SubtaskMenu';
 
@@ -185,6 +186,7 @@ export default function CardEditorPage() {
 
   return (
     <Page title="New card">
+      <FollowUpChain card={card} />
       <CardEditor
         key={card.id}
         card={card}

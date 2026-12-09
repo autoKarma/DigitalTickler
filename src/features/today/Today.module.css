@@ -615,3 +615,14 @@ button.projectLineText:hover {
   align-items: center;
   gap: 0.2em;
 }
+
+/* A follow-up card's faint "↳ from <original>" line in the top-left corner, under the type
+   and zone (D-191, D-194): one line at most, so it always shows. */
+.followUpOf {
+  font-family: var(--font-sans);
+  font-size: clamp(0.625rem, 3.2cqw, 0.8125rem);
+  opacity: 0.65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

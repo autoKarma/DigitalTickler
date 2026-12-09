@@ -444,9 +444,10 @@ WL "Added later" 1 (D-116). Finishing a one-time task that needs another step (e
 - Done (D-193).
 
 ### 12.3 Showing the link
-- The faint "↳ from <original>" line on the follow-up card's face.
+- The faint "↳ from <original>" line on the follow-up card's face, in its top-left corner under the type (D-194).
 - The chain in the editor, oldest first; tapping a card opens it. A deleted original shows as gone.
-- Tests: component tests, E2E, and updated visual baselines.
+- Tests: component tests and E2E with screenshots. The visual baselines (D-190) don't change: the household fixture has no follow-ups (D-194).
+- Done (D-194).
 
 ---
 

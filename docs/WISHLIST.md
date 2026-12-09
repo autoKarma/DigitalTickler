@@ -142,6 +142,7 @@ Make family groups, assign roles to group members. Yams are assigned to a differ
    1. easy to create,
    2. easy to schedule, and
    3. easy to see is linked to, or spawned from, the original task.
+   4. Designed 2026-12-09 (D-191) and built in Phase 12 (D-192–D-194): Follow up beside Undo in the toast after finishing a one-time card; the editor opens on "Follow up: <title>", dated tomorrow, and any day can be chosen; the follow-up shows "↳ from <original>", and the editor lists the whole chain.
 
 2. **Top, middle and bottom of the Today table** (2026-12-05, D-149). Divide the Today table into three areas: top, middle and bottom.
    1. The user can drag a card into any of the three areas.

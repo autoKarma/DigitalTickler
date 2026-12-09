@@ -17,6 +17,7 @@ import { Page } from '@ui/Page/Page';
 import { EditableMetricsStrip } from '@features/metrics/CardMetricsStrip';
 import { MetricsPanel } from '@features/metrics/MetricsPanel';
 import { CardEditor } from './CardEditor';
+import { FollowUpChain } from './FollowUpChain';
 import { pausedLabel } from '@features/today/pausedLabel';
 import { subtaskScheduledMessage } from '@features/today/subtaskMessages';
 import { SubtaskLineEnd } from './SubtaskLineEnd';
@@ -219,6 +220,7 @@ export default function EditCardPage() {
           Part of <a href={hrefForCard(project.id)}>{project.title}</a>
         </p>
       )}
+      <FollowUpChain card={card} />
       <CardEditor
         mode="edit"
         card={card}
