@@ -6,7 +6,8 @@ import { openHousehold } from './household';
 // household fixture, with a fixed clock and no motion, so it is the same on every run.
 // The baselines live in e2e/__screenshots__/<project>/. They are made on CI and checked
 // only there (its fonts differ from other machines, D-166); `VISUAL=1` checks them
-// locally. A changed screen is updated by deleting its file: CI then makes it afresh.
+// locally. To accept a changed screen, delete its file: the next CI run writes it afresh
+// (and fails that once), and it is committed from the screenshots artifact.
 
 /** Compares the whole page with its baseline; a mismatch fails the test but not the rest. */
 async function screen(page: Page, name: string) {

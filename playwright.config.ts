@@ -12,8 +12,8 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   ...(isCI ? { workers: 2 } : {}),
-  // The baselines are made on CI: a missing one is written there (and uploaded) instead of
-  // failing, then committed. Elsewhere fonts differ (D-166), so they aren't compared.
+  // The baselines are made on CI: a missing one is written there (that run fails once) and
+  // uploaded in the screenshots artifact, then committed. Elsewhere fonts differ (D-166), so they aren't compared.
   snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{arg}{ext}',
   ignoreSnapshots: !checkVisuals,
   updateSnapshots: isCI ? 'missing' : 'none',
