@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 12 — Follow-up tasks
 - **Branch:** `phase-12-follow-ups` (from `main` after PR #15, Phase 11, merged)
-- **State:** Phase 11 merged. Phase 12 designed with the user on 2026-12-09 (D-191). 12.1 done 2026-12-09 (D-192). On 2026-12-09 the user confirmed that their Android phone now keeps the cards for good (the D-177 fix works).
+- **State:** Phase 11 merged. Phase 12 designed with the user on 2026-12-09 (D-191). 12.1 done 2026-12-09 (D-192). 12.2 done 2026-12-09 (D-193). On 2026-12-09 the user confirmed that their Android phone now keeps the cards for good (the D-177 fix works).
 
 ## Next up
-**12.2 Follow up from the toast** (PLAN 12.2): finishing a one-time card on Today offers Follow up beside Undo; it opens the editor on `makeFollowUp`'s draft, and closing the editor without changes throws the draft away.
+**12.3 Showing the link** (PLAN 12.3): the faint "↳ from <original>" line on a follow-up card's face, and the chain in the editor (oldest first, tap to open; a deleted original shows as gone). Then the phase PR.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -122,10 +122,14 @@ None.
 
 ### Phase 12 — Follow-up tasks
 - [x] 12.1 The link behind the scenes — 2026-12-09 (D-191, D-192)
-- [ ] 12.2 Follow up from the toast
+- [x] 12.2 Follow up from the toast — 2026-12-09 (D-193)
 - [ ] 12.3 Showing the link
 
 ## Hand-off notes (latest first)
+
+### 2026-12-09 — Part 12.2
+- Built (D-193): `Toast` `secondary` action; store `followUpDraft`, `startFollowUp`, `clearFollowUpDraft`; Today's `complete` offers Follow up for one-time cards; `CardEditorPage` opens on `followUpDraft` first. E2E `e2e/followUps.spec.ts` (screenshots `follow-up-toast`, `follow-up-editor`).
+- For 12.3: the card face is `src/features/today/TodayCard.tsx` (and the card box / folder faces may share a component); the editor for a saved card is `EditCardPage.tsx`. Use `followUpOrigin` and `followUpChain` from `@domain/advance`. The visual baselines (D-190) will change where a follow-up is drawn; the household fixture has none yet.
 
 ### 2026-12-09 — Part 12.1
 - Built (D-192): `Card.followUpOf`, schema v13 (`SCHEMA_VERSION = 13`), and `src/domain/advance/followUps.ts` (`followUpTitle`, `makeFollowUp`, `followUpOrigin`, `followUpsOf`, `followUpChain`). Backups carry the link; a v12 backup imports with no links.

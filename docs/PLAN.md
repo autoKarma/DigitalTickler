@@ -441,6 +441,7 @@ WL "Added later" 1 (D-116). Finishing a one-time task that needs another step (e
 - Finishing a one-time card on Today offers Follow up in the toast; it opens the editor on the new follow-up draft.
 - Closing the editor without changes throws the draft away.
 - Tests: component tests and a Playwright journey (phone and desktop) with screenshots.
+- Done (D-193).
 
 ### 12.3 Showing the link
 - The faint "↳ from <original>" line on the follow-up card's face.

@@ -453,4 +453,72 @@ describe('CardEditorPage', () => {
       expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Kitchen remodel');
     });
   });
+
+  describe('a follow-up from the Today toast (D-191, D-193)', () => {
+    async function withFollowUp() {
+      const { store, repos } = await setup();
+      const original = {
+        ...createCard(
+          { categoryId: 'oneTime', title: 'Call the doctor', status: 'active' },
+          testCtx(),
+        ),
+        id: 'original',
+      };
+      await repos.cards.save(original);
+      // An older unfinished draft, which the follow-up comes before.
+      await repos.cards.save({
+        ...createCard({ categoryId: 'oneTime', title: 'Old draft', status: 'draft' }, testCtx()),
+        id: 'old-draft',
+      });
+      await store.getState().load();
+      store.getState().startFollowUp(original.id);
+      const view = render(
+        <StoreProvider store={store}>
+          <CardEditorPage />
+          <StoreToast />
+        </StoreProvider>,
+      );
+      return { store, repos, original, view };
+    }
+
+    it('opens on the follow-up, behind Tomorrow, and files it there', async () => {
+      const { store, repos, original } = await withFollowUp();
+      expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue(
+        'Follow up: Call the doctor',
+      );
+      expect(store.getState().followUpDraft).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'File' }));
+      await waitFor(() => {
+        expect(screen.getByText('Filed “Follow up: Call the doctor”')).toBeVisible();
+      });
+      const filed = (await repos.cards.list()).find((c) => c.followUpOf === original.id);
+      expect(filed).toMatchObject({ status: 'active', dueDate: '2026-12-04' });
+    });
+
+    it('saves the follow-up, still linked, once it is changed', async () => {
+      const { repos, original, view } = await withFollowUp();
+      await userEvent.type(screen.getByRole('textbox', { name: 'Title' }), ' again');
+      view.unmount();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      const saved = (await repos.cards.list()).find((c) => c.followUpOf === original.id);
+      expect(saved).toMatchObject({
+        title: 'Follow up: Call the doctor again',
+        status: 'draft',
+        dueDate: '2026-12-04',
+      });
+    });
+
+    it('leaves nothing behind when closed untouched, and next time opens the usual draft', async () => {
+      const { store, repos, original, view } = await withFollowUp();
+      view.unmount();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      expect((await repos.cards.list()).some((c) => c.followUpOf === original.id)).toBe(false);
+      render(
+        <StoreProvider store={store}>
+          <CardEditorPage />
+        </StoreProvider>,
+      );
+      expect(screen.getAllByRole('textbox', { name: 'Title' }).at(-1)).toHaveValue('Old draft');
+    });
+  });
 });

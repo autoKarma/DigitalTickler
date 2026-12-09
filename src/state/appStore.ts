@@ -7,6 +7,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Clock } from '@domain/clock';
 import { todayView } from './selectors';
 import {
+  makeFollowUp,
   CATCH_UP_DAYS,
   catchUpOutcome,
   catchUpMove,
@@ -258,6 +259,16 @@ export interface AppState {
   newId: IdGenerator;
   /** A new, unsaved draft card (WL 7.3: white One-time by default). */
   newDraft: (categoryId?: CategoryId) => Card;
+  /**
+   * A follow-up of the card `id` waiting for the new-card editor to open on it (D-191,
+   * D-193). It lives only in memory: saved once the user changes it, so a follow-up closed
+   * untouched leaves nothing behind.
+   */
+  followUpDraft: Card | null;
+  /** Readies a follow-up of the card `id` for the editor; false if there is no such card. */
+  startFollowUp: (id: string) => boolean;
+  /** The editor took the follow-up draft (or it is no longer wanted). */
+  clearFollowUpDraft: () => void;
   /** Saves a card being written, so leaving the editor loses nothing. */
   saveDraft: (card: Card) => Promise<void>;
   /** Presses File on a card being written; saves it when nothing is missing. */
@@ -527,6 +538,8 @@ export interface ToastMessage {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** A second action, shown before the first (D-193). */
+  secondary?: { label: string; onAction: () => void };
 }
 
 /** What a tap on the Today table did, with what is needed to undo it. */
@@ -1320,6 +1333,17 @@ export function createAppStore({ connect, clock, newId, storage }: AppStoreDeps)
 
       newDraft(categoryId = 'oneTime') {
         return createCard({ categoryId }, { clock, newId });
+      },
+
+      followUpDraft: null,
+      startFollowUp(id) {
+        const original = get().cards.find((c) => c.id === id);
+        if (!original) return false;
+        set({ followUpDraft: makeFollowUp(original, get().today, { clock, newId }) });
+        return true;
+      },
+      clearFollowUpDraft() {
+        if (get().followUpDraft !== null) set({ followUpDraft: null });
       },
 
       async saveDraft(card) {
