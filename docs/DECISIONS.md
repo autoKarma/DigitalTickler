@@ -1009,3 +1009,10 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
   - **Wording:** Settings → "Starter packs", with "Look inside" on each pack (read out as "Look inside “Up and dressed”"). The sheet's button reads "Add N" and is off when nothing is ticked.
   - **Structure:** pack content and building in `src/domain/packs/` (pure; `buildPack` files cards the same way the editor does). Repository `packs.add` / `packs.remove` save or take away everything in one transaction. Store `addStarterPack` / `undoStarterPack`. The screens are in `src/features/packs/` (`PackList`, `PackSheet`), shared with the first run in 11.5b.
 
+**D-188 · 2026-12-09 · 11.5b · Claude** — **The starter packs on the first run** (the user chose to offer them there, D-187).
+- After Start on the welcome screen, one more screen: "Want a head start?", a line saying the packs are also in Settings, the same pack list as Settings, and a button. It reads **Skip** until a pack is added, then **Go to Today** (dark). Each pack's preview, Add and Undo work as in Settings, and the toast shows on this screen.
+- It shows once, right after the layout is chosen. Restoring a backup from the welcome screen goes straight to Today, as before (D-177). Reloading on this screen goes to Today too, since the first run is already done. That keeps the step optional, with no setting to store.
+- The app sets the step before saving the layout, so Today never flashes in between; if saving fails, the welcome screen stays.
+- Pack rows keep "Look inside" on one line.
+- Tests: the E2E helper `finishFirstRun` now skips this step (`skipHeadStart`), and the journeys that click Start themselves do too. A test that restores a backup now waits for its toast to finish fading in; it failed now and then under load.
+

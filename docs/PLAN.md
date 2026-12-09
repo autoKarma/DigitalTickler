@@ -404,6 +404,7 @@ The Today table in three areas, so the cards lie in the order of the day (WISHLI
 #### 11.5b The packs on the first run
 - An optional last step of the first run, "Want a head start?", with the same packs and a Skip button.
 - Tests: component and E2E (skip, and add a pack during the first run).
+- Done (D-188).
 
 ### 11.6 Regression suite
 - Full E2E journey suite and visual baselines for key screens.

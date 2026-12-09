@@ -114,3 +114,8 @@
   font-size: var(--text-sm);
   color: var(--color-ink-muted);
 }
+
+.pack > button {
+  flex: none;
+  white-space: nowrap;
+}

@@ -4,6 +4,7 @@
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { expect, type Page, type TestInfo } from '@playwright/test';
+import { skipHeadStart } from './firstRun';
 
 interface Backup {
   data: { cards: Record<string, unknown>[]; completions: Record<string, unknown>[] };
@@ -102,6 +103,7 @@ export function bigBox(template: Backup, today: string, total = 1000): Backup {
 export async function openBigBox(page: Page, testInfo: TestInfo, today: string, total = 1000) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Start' }).click();
+  await skipHeadStart(page);
   // A card makes the template's card shape; then export it.
   await page.getByRole('link', { name: 'New card' }).click();
   await page.getByRole('textbox', { name: 'Title' }).fill('Template');

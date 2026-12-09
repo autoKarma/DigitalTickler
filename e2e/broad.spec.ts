@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { carryTo } from './drag';
+import { skipHeadStart } from './firstRun';
 import { captureScreen } from './screenshot';
 
 // Thursday 3 December 2026, so the tabs and dates are the same on every run.
@@ -39,7 +40,7 @@ test('Daily / Weekly / Monthly: choose it, write each type, see them behind thei
   await expect(page.getByRole('radio', { name: /Daily \/ Weekly \/ Monthly/ })).toBeChecked();
   await captureScreen(page, testInfo, 'first-run-broad');
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await skipHeadStart(page);
 
   await page.getByRole('link', { name: 'New card' }).click();
   const types = page.getByRole('radiogroup', { name: 'Card type' });
@@ -98,7 +99,7 @@ test('Daily / Weekly / Monthly: do a Weekly card today, then see it done this we
   await page.goto('/');
   await page.getByText('Daily / Weekly / Monthly').click();
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await skipHeadStart(page);
 
   await page.getByRole('link', { name: 'New card' }).click();
   const title = page.getByRole('textbox', { name: 'Title' });

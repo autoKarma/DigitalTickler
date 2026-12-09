@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 11 — Polish and hardening
 - **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184). The weekly review quick fix done 2026-12-08 (D-185). 11.4c done 2026-12-08 (D-186); 11.4 is complete. 11.5 split in two; 11.5a done 2026-12-09 (D-187).
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184). The weekly review quick fix done 2026-12-08 (D-185). 11.4c done 2026-12-08 (D-186); 11.4 is complete. 11.5 split in two; 11.5a done 2026-12-09 (D-187); 11.5b done 2026-12-09 (D-188).
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.5b (the starter packs as an optional last step of the first run), on `phase-11-polish`. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 — Polish and hardening**, part 11.6 (Regression suite: a full E2E journey suite and visual baselines for key screens), on `phase-11-polish`. It is the phase's last part, so the PR to `main` follows it. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -116,10 +116,14 @@ None.
 - [x] 11.4b Today areas: on the table — 2026-12-08 (D-184)
 - [x] 11.4c Today areas: menu, editor and names — 2026-12-08 (D-186)
 - [x] 11.5a Starter packs: the packs, from Settings — 2026-12-09 (D-187)
-- [ ] 11.5b Starter packs: on the first run
+- [x] 11.5b Starter packs: on the first run — 2026-12-09 (D-188)
 - [ ] 11.6 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-09 — Part 11.5b
+- Built (D-188): `src/features/firstRun/HeadStartPage.tsx`, shown by `App` once after the layout is chosen (not after a restore). Skip, or Go to Today after adding a pack.
+- E2E: `finishFirstRun` skips the step; `skipHeadStart` in `e2e/firstRun.ts` for journeys that click Start themselves. New E2E: add a pack on the first run; screenshot `first-run-head-start`.
 
 ### 2026-12-09 — Part 11.5a
 - The user chose (D-187): packs in Settings and on the first run; a preview with tick boxes, then Add with Undo; all four packs (morning routine, evening routine, room lists, week plan); the week plan picks each job's day and a meal plan, with an easy way to skip it.
