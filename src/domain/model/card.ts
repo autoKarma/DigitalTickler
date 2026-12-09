@@ -76,6 +76,11 @@ export interface Card {
   zoneId: string | null;
   /** Subtask cards: the project card they belong to. */
   projectId: string | null;
+  /**
+   * Follow-up cards: the card this one follows up (WL "Added later" 1; D-191). May point
+   * to a card that was since deleted.
+   */
+  followUpOf: string | null;
   /** Card-level overrides of the global metrics settings. */
   metrics: MetricsOverride | null;
   /**
@@ -130,6 +135,7 @@ function cardDefaults(): Omit<Card, 'id' | 'categoryId' | 'createdAt' | 'updated
     routineId: null,
     zoneId: null,
     projectId: null,
+    followUpOf: null,
     metrics: null,
     metricsResetOn: null,
     color: null,
@@ -262,7 +268,8 @@ export type CardProblemCode =
   | 'invalidColor'
   | 'invalidResetInterval'
   | 'invalidMetricsDisplay'
-  | 'invalidDayPart';
+  | 'invalidDayPart'
+  | 'invalidFollowUpOf';
 
 /** Pauses in order, each with a start before its end; only the last may be open. */
 function pausesValid(pauses: unknown): boolean {
@@ -316,6 +323,13 @@ export function cardProblems(card: Card): Problem<CardProblemCode>[] {
   }
   if (!tablePlaceValid(card.dayPart, card.dayPlace)) {
     problems.push(problem('invalidDayPart', 'dayPart'));
+  }
+  const followUpOf: unknown = card.followUpOf;
+  if (
+    followUpOf !== null &&
+    (typeof followUpOf !== 'string' || !isFilled(followUpOf) || followUpOf === card.id)
+  ) {
+    problems.push(problem('invalidFollowUpOf', 'followUpOf'));
   }
   problems.push(...metricsOverrideProblems(card.metrics));
   return problems;

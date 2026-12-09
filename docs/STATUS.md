@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 11 — Polish and hardening
-- **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184). The weekly review quick fix done 2026-12-08 (D-185). 11.4c done 2026-12-08 (D-186); 11.4 is complete. 11.5 split in two; 11.5a done 2026-12-09 (D-187); 11.5b done 2026-12-09 (D-188). 11.6 split in two; 11.6a done 2026-12-09 (D-189); 11.6b done 2026-12-09 (D-190). Phase 11 is complete; its PR to `main` is open.
+- **Phase:** 12 — Follow-up tasks
+- **Branch:** `phase-12-follow-ups` (from `main` after PR #15, Phase 11, merged)
+- **State:** Phase 11 merged. Phase 12 designed with the user on 2026-12-09 (D-191). 12.1 done 2026-12-09 (D-192). 12.2 done 2026-12-09 (D-193). 12.3 done 2026-12-09 (D-194). Phase 12 is complete; its PR to `main` is open. On 2026-12-09 the user confirmed that their Android phone now keeps the cards for good (the D-177 fix works).
 
 ## Next up
-**Phase 11 is complete.** Its PR from `phase-11-polish` to `main` waits for review and merge by a person. After the merge, Phase 12 is the future outline in PLAN (follow-up tasks first, D-116); it needs detailing with the user. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 12 is complete.** Its PR from `phase-12-follow-ups` to `main` waits for review and merge by a person. After the merge: the two quick fixes logged on 2026-12-09 (swipe a toast away; the new-card button row on one line), if the user wants them next, then Phase 13 from the future outline in PLAN, which needs detailing with the user.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -16,7 +16,7 @@
 
 ## Quick fixes to make later
 Small changes the user asked for, not tied to a part. Pick them up when the user says so, or in a part that touches the same screen. Tick and date each one when it's done.
-- [x] **Cards lost: keep the data for good (2026-12-07):** the user's cards vanished twice on Android (the welcome screen came back). The browser evicted the database, which was never marked persistent. Done 2026-12-07 (D-177): the app asks for persistent storage on every open, Settings → Backup shows whether the cards are kept, and the welcome screen offers "Restore from a backup…".
+- [x] **Cards lost: keep the data for good (2026-12-07):** the user's cards vanished twice on Android (the welcome screen came back). The browser evicted the database, which was never marked persistent. Done 2026-12-07 (D-177): the app asks for persistent storage on every open, Settings → Backup shows whether the cards are kept, and the welcome screen offers "Restore from a backup…". Confirmed by the user on 2026-12-09: their Android phone's Settings → Backup says the cards are kept for good.
 - [x] **Routines across the bottom (2026-12-06):** done 2026-12-07 (D-178). when dragging a daily card to a routine, the routines along the bottom of the screen should fit three across on small screens. Only two fit now.
 - [x] **No Recurring button in the editor's bottom tray for recurring cards (2026-12-06):** done 2026-12-07 in 10.2b (D-174). it repeats what the card already is, and it covers the recurrence picker.
 - [x] **Less of each card showing in the card box (2026-12-06):** done 2026-12-07 (D-178): each card is a thin line. show less of the top of each card behind a tab. With six or seven cards behind one tab, that tab takes up a large share of the box.
@@ -25,6 +25,8 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [x] **Routine titles left-aligned (2026-12-07):** done 2026-12-07 (D-178). routine titles are centered now. Align them left, so a long title that is cut off shows the start of its first word rather than the middle words.
 - [x] **Hold to drag works the first time while typing (2026-12-07):** done 2026-12-07 (D-178): the keyboard closing resized the window, which cancelled the drag. in the card editor (and maybe elsewhere), when the cursor is in the card's text and the user holds the drag area, the folder menu slides out and straight back in, and the user has to let go and hold again to drag. A hold should start the drag at once, so the card can be dropped on a folder without letting go.
 - [x] **Weekly review only on review day, and once (2026-12-07):** done 2026-12-08 (D-185): backups now keep the last finished review, and an import keeps the later of the backup's and the device's. the review banner came back on Monday after the user had finished the review on Sunday night, again after re-importing their cards, and again after filing a new card behind Next week. It should come up only on the review day, and once finished, not again until the next review day. Two causes found: (1) `reviewDoneOn` is not in backups, and an import clears it (the meta table is emptied), so a re-import forgets the finished review; keep it across an import, as `lastExported` is, or put it in backups. (2) D-167 offers the review from its review day until the next one whenever a card is waiting, so a missed or unfinished review stays on offer all week. The user's answer (2026-12-08, D-185): a missed or unfinished review is offered every day until it's finished or the next review day comes; once finished, not again until the next review day. That is what D-167 already does, so (2) needs no change: the fix is (1), keeping `reviewDoneOn` across an import. Check that the banner after filing a card behind Next week came from the same lost `reviewDoneOn`.
+- [ ] **Swipe a toast away (2026-12-09):** the user likes the toasts but sometimes wants to dismiss one early. A swipe should dismiss a toast, as the ✕ does now; keep the ✕ for keyboard and mouse.
+- [ ] **The new-card button row on one line (2026-12-09):** in the new-card editor, adding the copy-text icon (Select text, D-178) made the row with Checklist, the copy icon, the trash and File wrap to two lines on the user's phone. It should only ever take one line; two cover too much of the screen.
 
 ## Open questions for the user
 None.
@@ -120,7 +122,26 @@ None.
 - [x] 11.6a Regression suite: journeys and the coverage map — 2026-12-09 (D-189)
 - [x] 11.6b Regression suite: visual baselines — 2026-12-09 (D-190)
 
+### Phase 12 — Follow-up tasks
+- [x] 12.1 The link behind the scenes — 2026-12-09 (D-191, D-192)
+- [x] 12.2 Follow up from the toast — 2026-12-09 (D-193)
+- [x] 12.3 Showing the link — 2026-12-09 (D-194)
+
 ## Hand-off notes (latest first)
+
+### 2026-12-09 — Part 12.3
+- Built (D-194): the "↳ from" line in `TodayCard`'s corner (`useFollowUpOf`), and `src/features/cardEditor/FollowUpChain.tsx` above Edit card and New card. Tests: `TodayFollowUpLine.test.tsx`, `FollowUpChain.test.tsx`, and the chain journey in `e2e/followUps.spec.ts` (screenshots `follow-up-on-today`, `follow-up-chain`).
+- A notes-area line on a one-slot card disappears when the title takes two lines; put small always-on facts in the corner (`badge`).
+- Phase 12 is complete; its PR is open.
+
+### 2026-12-09 — Part 12.2
+- Built (D-193): `Toast` `secondary` action; store `followUpDraft`, `startFollowUp`, `clearFollowUpDraft`; Today's `complete` offers Follow up for one-time cards; `CardEditorPage` opens on `followUpDraft` first. E2E `e2e/followUps.spec.ts` (screenshots `follow-up-toast`, `follow-up-editor`).
+- For 12.3: the card face is `src/features/today/TodayCard.tsx` (and the card box / folder faces may share a component); the editor for a saved card is `EditCardPage.tsx`. Use `followUpOrigin` and `followUpChain` from `@domain/advance`. The visual baselines (D-190) will change where a follow-up is drawn; the household fixture has none yet.
+
+### 2026-12-09 — Part 12.1
+- Built (D-192): `Card.followUpOf`, schema v13 (`SCHEMA_VERSION = 13`), and `src/domain/advance/followUps.ts` (`followUpTitle`, `makeFollowUp`, `followUpOrigin`, `followUpsOf`, `followUpChain`). Backups carry the link; a v12 backup imports with no links.
+- For 12.2: the Today toast is built in `TodayPage.tsx` (`showToast` with Undo, around the one-action-per-card handler). `makeFollowUp(original, today, ctx)` gives a draft; open the editor on it the way a new card is opened, and drop it if the editor closes untouched. Only one-time cards offer Follow up.
+- For 12.3: `followUpOrigin` returns `'missing'` for a deleted original; `followUpChain(id, cards)` gives the editor's list.
 
 ### 2026-12-09 — Part 11.6b
 - Built (D-190): `e2e/visual.spec.ts`, 14 full-page baselines per project in `e2e/__screenshots__/<project>/`, made on CI (the `screenshots` artifact) and committed. Compared on CI only; `VISUAL=1` compares locally.

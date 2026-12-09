@@ -23,3 +23,4 @@ export * from './pause';
 export * from './hardToStart';
 export * from './frequency';
 export * from './modeSwitch';
+export * from './followUps';

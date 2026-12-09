@@ -6,7 +6,7 @@ import { isWeekday, type Weekday } from './recurrence';
 import { isModeId, type ModeId, type TabColorId } from './tab';
 
 /** Version of the stored data shape. Bump it with a migration in `src/data` (part 2.5). */
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 export const FONT_SCALE_MIN = 0.75;
 export const FONT_SCALE_MAX = 2;

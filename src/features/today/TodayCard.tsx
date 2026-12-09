@@ -5,6 +5,7 @@ import { IndexCard } from '@ui/IndexCard/IndexCard';
 import { cardSwatch, swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import { useZoneName } from '@features/zones/useZoneName';
+import { useAppStore } from '@state/index';
 import styles from './Today.module.css';
 import { PausedTag } from './PausedTag';
 import type { PausedLabel } from './pausedLabel';
@@ -64,6 +65,17 @@ export interface TodayCardProps {
   done?: string | undefined;
 }
 
+/**
+ * The title of the card a follow-up came from (D-191, D-194), for the faint "↳ from" line;
+ * nothing if it isn't a follow-up or the original was deleted.
+ */
+function useFollowUpOf(id: string | null): string | undefined {
+  const title = useAppStore((s) =>
+    id === null ? undefined : s.cards.find((c) => c.id === id)?.title.trim(),
+  );
+  return title === '' ? undefined : title;
+}
+
 /** Two taps on the Skip half within this long count as a double tap. */
 export const DOUBLE_TAP_MS = 300;
 
@@ -98,6 +110,7 @@ export function TodayCard({
   done,
 }: TodayCardProps) {
   const zone = useZoneName(card.zoneId);
+  const from = useFollowUpOf(card.followUpOf);
   const theme = useTheme();
   const noMetrics = movesInstead(kind);
   const moves = inBox || noMetrics;
@@ -124,6 +137,34 @@ export function TodayCard({
       onSkip();
     }, DOUBLE_TAP_MS);
   };
+  /** The tag under the type in the top-left corner, if any. */
+  const cornerTag =
+    done !== undefined && !project ? (
+      <span className={styles.doneTag}>
+        <span aria-hidden="true">✓ </span>
+        {done}
+      </span>
+    ) : paused && !project ? (
+      <PausedTag label={paused} />
+    ) : pulled && !project ? (
+      <span className={styles.pulledTag}>
+        <span aria-hidden="true">{pulled.short}</span>
+        <span className={styles.visuallyHidden}>{pulled.full}</span>
+      </span>
+    ) : (
+      project && (
+        <button
+          type="button"
+          className={styles.projectTag}
+          style={swatchVars(cardSwatch(theme, project))}
+          aria-label={`Open the project “${project.title}”`}
+          disabled={disabled}
+          onClick={project.onOpen}
+        >
+          {project.title}
+        </button>
+      )
+    );
   return (
     <IndexCard
       categoryId={card.categoryId}
@@ -135,32 +176,15 @@ export function TodayCard({
       title={card.title}
       onEdit={onEdit}
       badge={
-        done !== undefined && !project ? (
-          <span className={styles.doneTag}>
-            <span aria-hidden="true">✓ </span>
-            {done}
-          </span>
-        ) : paused && !project ? (
-          <PausedTag label={paused} />
-        ) : pulled && !project ? (
-          <span className={styles.pulledTag}>
-            <span aria-hidden="true">{pulled.short}</span>
-            <span className={styles.visuallyHidden}>{pulled.full}</span>
-          </span>
-        ) : (
-          project && (
-            <button
-              type="button"
-              className={styles.projectTag}
-              style={swatchVars(cardSwatch(theme, project))}
-              aria-label={`Open the project “${project.title}”`}
-              disabled={disabled}
-              onClick={project.onOpen}
-            >
-              {project.title}
-            </button>
-          )
-        )
+        <>
+          {from !== undefined && (
+            <span className={styles.followUpOf}>
+              <span aria-hidden="true">↳ from {from}</span>
+              <span className={styles.visuallyHidden}>Follows up “{from}”</span>
+            </span>
+          )}
+          {cornerTag}
+        </>
       }
       metrics={noMetrics ? undefined : metrics}
       noMetrics={noMetrics}

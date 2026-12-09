@@ -13,6 +13,7 @@ export function StoreToast() {
           message: toast.message,
           actionLabel: toast.actionLabel,
           onAction: toast.onAction,
+          secondary: toast.secondary,
           onDismiss: () => {
             dismiss(toast.id);
           },

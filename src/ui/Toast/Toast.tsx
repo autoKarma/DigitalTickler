@@ -4,11 +4,21 @@ import { CloseIcon } from '@ui/icons/icons';
 import { transitionFor } from '@ui/motion/presets';
 import styles from './Toast.module.css';
 
+export interface ToastAction {
+  label: string;
+  onAction: () => void;
+}
+
 export interface ToastProps {
   message: ReactNode;
   /** Optional single action, e.g. "Undo". */
   actionLabel?: string | undefined;
   onAction?: (() => void) | undefined;
+  /**
+   * An optional second action, shown before the first, e.g. "Follow up" before "Undo"
+   * (D-193). The first action keeps its place at the end, next to the close button.
+   */
+  secondary?: ToastAction | undefined;
   /** Called when the toast closes itself, its close button is pressed or its action runs. */
   onDismiss: () => void;
   /** Auto-dismiss after this many ms; 0 keeps it open. */
@@ -16,7 +26,14 @@ export interface ToastProps {
 }
 
 /** A short, polite status message with an optional action. */
-export function Toast({ message, actionLabel, onAction, onDismiss, duration = 5000 }: ToastProps) {
+export function Toast({
+  message,
+  actionLabel,
+  onAction,
+  secondary,
+  onDismiss,
+  duration = 5000,
+}: ToastProps) {
   const dismissRef = useRef(onDismiss);
   useEffect(() => {
     dismissRef.current = onDismiss;
@@ -35,6 +52,18 @@ export function Toast({ message, actionLabel, onAction, onDismiss, duration = 50
   return (
     <div className={styles.toast}>
       <span className={styles.message}>{message}</span>
+      {secondary !== undefined && (
+        <button
+          type="button"
+          className={styles.action}
+          onClick={() => {
+            secondary.onAction();
+            onDismiss();
+          }}
+        >
+          {secondary.label}
+        </button>
+      )}
       {actionLabel !== undefined && (
         <button
           type="button"

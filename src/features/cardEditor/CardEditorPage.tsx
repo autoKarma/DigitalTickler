@@ -14,6 +14,7 @@ import { subtaskScheduledMessage } from '@features/today/subtaskMessages';
 import { latestDraft, useAppStore } from '@state/index';
 import { Page } from '@ui/Page/Page';
 import { CardEditor } from './CardEditor';
+import { FollowUpChain } from './FollowUpChain';
 import { SubtaskLineEnd } from './SubtaskLineEnd';
 import { SubtaskMenu } from './SubtaskMenu';
 
@@ -22,7 +23,9 @@ const SAVE_DELAY_MS = 400;
 const named = (card: Card) => (card.title.trim() === '' ? 'the card' : `“${card.title.trim()}”`);
 
 /**
- * New card (WL 7.3). Picks up the unfinished draft if there is one. The draft is saved as
+ * New card (WL 7.3). Opens on a follow-up made from the Today toast (D-193), or else picks
+ * up the unfinished draft if there is one. A follow-up is saved only once it is changed, so
+ * leaving it untouched throws it away. The draft is saved as
  * the user types; after File (or a drop on a tab), a new blank card of the same type is
  * ready (WL 7.9). Discard throws the card away, with Undo.
  */
@@ -46,7 +49,13 @@ export default function CardEditorPage() {
   const undoScheduleSubtask = useAppStore((s) => s.undoScheduleSubtask);
   /** The subtask line whose folder menu is open (6.3b). */
   const [scheduling, setScheduling] = useState<ChecklistItem | null>(null);
-  const [card, setCard] = useState<Card>(() => latestDraft(cards) ?? newDraft());
+  const followUpDraft = useAppStore((s) => s.followUpDraft);
+  const clearFollowUpDraft = useAppStore((s) => s.clearFollowUpDraft);
+  const [card, setCard] = useState<Card>(() => followUpDraft ?? latestDraft(cards) ?? newDraft());
+  // The editor has taken the follow-up; coming back later opens the usual draft.
+  useEffect(() => {
+    clearFollowUpDraft();
+  }, [clearFollowUpDraft]);
 
   // Debounced draft saving; whatever is pending is saved when leaving the screen.
   const pending = useRef<Card | null>(null);
@@ -177,6 +186,7 @@ export default function CardEditorPage() {
 
   return (
     <Page title="New card">
+      <FollowUpChain card={card} />
       <CardEditor
         key={card.id}
         card={card}

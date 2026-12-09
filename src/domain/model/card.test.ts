@@ -111,6 +111,7 @@ describe('createCard', () => {
       routineId: null,
       zoneId: null,
       projectId: null,
+      followUpOf: null,
       metrics: null,
       color: null,
       ownerId: null,
@@ -286,6 +287,14 @@ describe('cardProblems', () => {
     expect(codes(card({ dayPart: 'morning' }))).toEqual([]);
     expect(codes(card({ dayPart: 'night' as never }))).toEqual(['invalidDayPart']);
     expect(codes(card({ dayPlace: 2 }))).toEqual(['invalidDayPart']);
+  });
+
+  it('accepts a link to the card it follows up, and flags a broken one (D-191)', () => {
+    expect(codes(card({ followUpOf: 'card-1' }))).toEqual([]);
+    expect(codes(card({ followUpOf: '' }))).toEqual(['invalidFollowUpOf']);
+    expect(codes(card({ followUpOf: 7 as never }))).toEqual(['invalidFollowUpOf']);
+    const self = card({});
+    expect(codes({ ...self, followUpOf: self.id })).toEqual(['invalidFollowUpOf']);
   });
 
   it('flags an invalid due date', () => {

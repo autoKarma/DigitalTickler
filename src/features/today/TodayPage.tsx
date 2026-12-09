@@ -14,7 +14,7 @@ import { LayoutGroup } from 'framer-motion';
 import { CarriedCard } from '@ui/motion/CarriedCard';
 import { useFileDrop } from '@ui/motion/useFileDrop';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { hrefForCard, hrefForRoutine } from '@app/router';
+import { hrefForCard, hrefForRoutine, navigate } from '@app/router';
 import {
   menuTabs,
   placeCard,
@@ -32,7 +32,7 @@ import { findTab, tabLayout } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
-import { todayView, useAppStore, type TableOutcome } from '@state/index';
+import { todayView, useAppStore, type TableOutcome, type ToastMessage } from '@state/index';
 import { Button } from '@ui/Button/Button';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
@@ -163,6 +163,7 @@ export default function TodayPage() {
   const undoAllOnTable = useAppStore((s) => s.undoAllOnTable);
   const routines = useAppStore((s) => s.routines);
   const showToast = useAppStore((s) => s.showToast);
+  const startFollowUp = useAppStore((s) => s.startFollowUp);
   const dismissToast = useAppStore((s) => s.dismissToast);
 
   const view = useMemo(
@@ -258,7 +259,12 @@ export default function TodayPage() {
   );
 
   /** Runs one action at a time per card, then offers Undo. */
-  const run = async (card: Card, action: () => Promise<TableOutcome | null>, message: string) => {
+  const run = async (
+    card: Card,
+    action: () => Promise<TableOutcome | null>,
+    message: string,
+    secondary?: ToastMessage['secondary'],
+  ) => {
     if (busy.current.has(card.id)) return;
     busy.current.add(card.id);
     try {
@@ -268,6 +274,7 @@ export default function TodayPage() {
         message,
         actionLabel: 'Undo',
         onAction: () => void undoOnTable(outcome),
+        ...(secondary && { secondary }),
       });
       // The third skip since it was last done or asked about (WL 8.10, D-170).
       if (outcome.records.some((r) => r.outcome === 'skipped')) {
@@ -311,9 +318,20 @@ export default function TodayPage() {
     void runAll(routine, items, skipAllOnTable, `Skipped the rest of “${routine.name}”`);
   };
 
+  /** A finished one-time card can be followed up from the toast (D-191, D-193). */
+  const followUp = (card: Card): ToastMessage['secondary'] =>
+    kindFor(card) === 'oneTime'
+      ? {
+          label: 'Follow up',
+          onAction: () => {
+            if (startFollowUp(card.id)) navigate('new');
+          },
+        }
+      : undefined;
+
   const complete = (card: Card) => {
     if (justDragged.current) return;
-    void run(card, () => completeOnTable(card.id), `Done: “${card.title}”`);
+    void run(card, () => completeOnTable(card.id), `Done: “${card.title}”`, followUp(card));
   };
 
   const skip = (card: Card) => {

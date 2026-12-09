@@ -424,8 +424,35 @@ The Today table in three areas, so the cards lie in the order of the day (WISHLI
 
 ---
 
-## Phase 12+ — Future (outline; detail when reached)
-- **Follow-up tasks (added by the user on 2026-12-04, D-116; WISHLIST "Added later" 1):** finishing a one-time task that needs a follow-up (e.g. "called the doctor, left a message") makes a new follow-up card that is easy to create, easy to schedule, and clearly linked to the card it came from. Not scheduled yet; the user may move it earlier. Design questions for then: where it starts (e.g. a "Done, needs a follow-up" choice when completing), how the link shows on both cards, and whether follow-ups chain.
+## Phase 12 — Follow-up tasks · `phase-12-follow-ups`
+WL "Added later" 1 (D-116). Finishing a one-time task that needs another step (e.g. "called the doctor, left a message") makes a follow-up card that is easy to create, easy to schedule, and clearly linked to the card it came from. Designed with the user on 2026-12-09 (D-191):
+- **Start:** the toast after finishing a one-time card offers **Follow up** beside Undo.
+- **Schedule:** the editor opens on a new card titled "Follow up: <original>", filed behind Tomorrow, with the quick dates one tap away.
+- **Link:** the follow-up card's face shows a faint "↳ from <original>" line; in the editor, both cards show the link and open each other.
+- **Chains:** a follow-up can have its own follow-up; the editor lists the whole chain, oldest first.
+
+### 12.1 The link behind the scenes
+- Cards gain `followUpOf` (schema v13, no new index; backups carry it; a card can't follow itself up).
+- `src/domain/advance/followUps.ts`: `followUpTitle`, `makeFollowUp` (a one-time draft dated tomorrow, same zone and people), `followUpOrigin` (a deleted original is `'missing'`), `followUpsOf`, `followUpChain` (the whole chain from any card in it, oldest first; stops at a deleted original; guards against loops).
+- Tests: domain unit tests, the migration, and backup round trips.
+- Done (D-192).
+
+### 12.2 Follow up from the toast
+- Finishing a one-time card on Today offers Follow up in the toast; it opens the editor on the new follow-up draft.
+- Closing the editor without changes throws the draft away.
+- Tests: component tests and a Playwright journey (phone and desktop) with screenshots.
+- Done (D-193).
+
+### 12.3 Showing the link
+- The faint "↳ from <original>" line on the follow-up card's face, in its top-left corner under the type (D-194).
+- The chain in the editor, oldest first; tapping a card opens it. A deleted original shows as gone.
+- Tests: component tests and E2E with screenshots. The visual baselines (D-190) don't change: the household fixture has no follow-ups (D-194).
+- Done (D-194).
+
+---
+
+## Phase 13+ — Future (outline; detail when reached)
+- **Follow-up tasks:** Phase 12 (D-191).
 - **Top, middle and bottom of Today:** moved up to Phase 11, part 11.4 (D-182).
 - Cloud sync and accounts (data already has `ownerId`).
 - Family groups and roles; Delegate tab.

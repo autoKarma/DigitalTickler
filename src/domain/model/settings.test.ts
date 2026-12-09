@@ -32,8 +32,8 @@ describe('defaultSettings', () => {
     expect(settingsProblems(defaultSettings())).toEqual([]);
   });
 
-  it('is at schema version 12', () => {
-    expect(SCHEMA_VERSION).toBe(12);
+  it('is at schema version 13', () => {
+    expect(SCHEMA_VERSION).toBe(13);
   });
 
   it('returns a fresh object each time', () => {

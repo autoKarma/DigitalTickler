@@ -24,6 +24,27 @@ describe('Toast', () => {
     expect(onDismiss).toHaveBeenCalledOnce();
   });
 
+  it('shows a second action before the first, and runs only the one pressed (D-193)', async () => {
+    const undo = vi.fn();
+    const followUp = vi.fn();
+    const onDismiss = vi.fn();
+    render(
+      <Toast
+        message="Done"
+        actionLabel="Undo"
+        onAction={undo}
+        secondary={{ label: 'Follow up', onAction: followUp }}
+        onDismiss={onDismiss}
+      />,
+    );
+    const names = screen.getAllByRole('button').map((b) => b.textContent || b.ariaLabel);
+    expect(names).toEqual(['Follow up', 'Undo', 'Dismiss']);
+    await userEvent.click(screen.getByRole('button', { name: 'Follow up' }));
+    expect(followUp).toHaveBeenCalledOnce();
+    expect(undo).not.toHaveBeenCalled();
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
   it('closes from its dismiss button', async () => {
     const onDismiss = vi.fn();
     render(<Toast message="Saved" onDismiss={onDismiss} />);
