@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 11 — Polish and hardening
 - **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184). The weekly review quick fix done 2026-12-08 (D-185). 11.4c done 2026-12-08 (D-186); 11.4 is complete. 11.5 split in two; 11.5a done 2026-12-09 (D-187); 11.5b done 2026-12-09 (D-188). 11.6 split in two; 11.6a done 2026-12-09 (D-189); 11.6b done 2026-12-09 (D-190). Phase 11 is complete; its PR to `main` is open.
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184). The weekly review quick fix done 2026-12-08 (D-185). 11.4c done 2026-12-08 (D-186); 11.4 is complete. 11.5 split in two; 11.5a done 2026-12-09 (D-187); 11.5b done 2026-12-09 (D-188). 11.6 split in two; 11.6a done 2026-12-09 (D-189); 11.6b done 2026-12-09 (D-190). Phase 11 is complete; PR #15 merged 2026-12-09.
 
 ## Next up
-**Phase 11 is complete.** Its PR from `phase-11-polish` to `main` waits for review and merge by a person. After the merge, Phase 12 is the future outline in PLAN (follow-up tasks first, D-116); it needs detailing with the user. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 is complete.** PR #15 merged 2026-12-09. Phase 12 is the future outline in PLAN (follow-up tasks first, D-116); it needs detailing with the user. The user confirmed on 2026-12-09 that Settings → Backup on their Android phone says the cards are kept for good (D-177). Two new quick fixes are listed below, for the upcoming improvements.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -16,6 +16,8 @@
 
 ## Quick fixes to make later
 Small changes the user asked for, not tied to a part. Pick them up when the user says so, or in a part that touches the same screen. Tick and date each one when it's done.
+- [ ] **Swipe a toast away (2026-12-09):** the user likes the toasts but sometimes wants to dismiss one early. Let a swipe (sideways or down) dismiss it, as the ✕ does now; keep the ✕ for keyboard and mouse.
+- [ ] **The editor's bottom row on one line (2026-12-09):** on the user's phone, the row of buttons under a new card's dates now wraps to two lines (Checklist, the newer icon next to it that the user calls the copy-text icon, the trash, and File), which covers too much of the card. It must always fit on one line.
 - [x] **Cards lost: keep the data for good (2026-12-07):** the user's cards vanished twice on Android (the welcome screen came back). The browser evicted the database, which was never marked persistent. Done 2026-12-07 (D-177): the app asks for persistent storage on every open, Settings → Backup shows whether the cards are kept, and the welcome screen offers "Restore from a backup…".
 - [x] **Routines across the bottom (2026-12-06):** done 2026-12-07 (D-178). when dragging a daily card to a routine, the routines along the bottom of the screen should fit three across on small screens. Only two fit now.
 - [x] **No Recurring button in the editor's bottom tray for recurring cards (2026-12-06):** done 2026-12-07 in 10.2b (D-174). it repeats what the card already is, and it covers the recurrence picker.
