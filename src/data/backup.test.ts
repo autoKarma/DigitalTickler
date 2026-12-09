@@ -249,6 +249,56 @@ describe('importing an older backup', () => {
     expect(await target.cards.get(card.id)).toMatchObject({ dayPart: 'evening', dayPlace: 2 });
   });
 
+  it('imports a v12 backup: no card is a follow-up (D-191)', async () => {
+    const current = await exportBackup(await populated(), ctx.clock);
+    const strip = (record: object) => {
+      const old: Record<string, unknown> = { ...record };
+      delete old.followUpOf;
+      return old;
+    };
+    const v12 = {
+      ...current,
+      schemaVersion: 12,
+      data: {
+        ...current.data,
+        settings: { ...current.data.settings, schemaVersion: 12 },
+        cards: current.data.cards.map(strip),
+      },
+    };
+    const target = await freshDb();
+    expect(await importBackup(target, backupToJson(v12 as never), ctx)).toMatchObject({
+      ok: true,
+      fromVersion: 12,
+    });
+    const cards = await target.cards.toArray();
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.every((c) => c.followUpOf === null)).toBe(true);
+  });
+
+  it('keeps a follow-up link through an export and import, even to a deleted card (D-191)', async () => {
+    const db = await populated();
+    const [first, second] = await db.cards.toArray();
+    if (!first || !second) throw new Error('need two cards');
+    await db.cards.put({ ...second, followUpOf: first.id });
+    await db.cards.put({ ...first, followUpOf: 'deleted-card' });
+    const target = await freshDb();
+    await importBackup(target, backupToJson(await exportBackup(db, ctx.clock)), ctx);
+    expect(await target.cards.get(second.id)).toMatchObject({ followUpOf: first.id });
+    expect(await target.cards.get(first.id)).toMatchObject({ followUpOf: 'deleted-card' });
+  });
+
+  it('refuses a backup with a card that follows itself up (D-191)', async () => {
+    const backup = await exportBackup(await populated(), ctx.clock);
+    const [card, ...rest] = backup.data.cards;
+    if (!card) throw new Error('no card');
+    const broken = {
+      ...backup,
+      data: { ...backup.data, cards: [{ ...card, followUpOf: card.id }, ...rest] },
+    };
+    const target = await freshDb();
+    expect(await importBackup(target, backupToJson(broken), ctx)).toMatchObject({ ok: false });
+  });
+
   it('imports a v2 backup, whose metrics settings have no display (part 4.3)', async () => {
     const current = await exportBackup(await populated(), ctx.clock);
     const settings = current.data.settings as unknown as Record<string, unknown>;

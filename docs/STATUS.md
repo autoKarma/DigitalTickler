@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 11 — Polish and hardening
-- **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184). The weekly review quick fix done 2026-12-08 (D-185). 11.4c done 2026-12-08 (D-186); 11.4 is complete. 11.5 split in two; 11.5a done 2026-12-09 (D-187); 11.5b done 2026-12-09 (D-188). 11.6 split in two; 11.6a done 2026-12-09 (D-189); 11.6b done 2026-12-09 (D-190). Phase 11 is complete; its PR to `main` is open.
+- **Phase:** 12 — Follow-up tasks
+- **Branch:** `phase-12-follow-ups` (from `main` after PR #15, Phase 11, merged)
+- **State:** Phase 11 merged. Phase 12 designed with the user on 2026-12-09 (D-191). 12.1 done 2026-12-09 (D-192).
 
 ## Next up
-**Phase 11 is complete.** Its PR from `phase-11-polish` to `main` waits for review and merge by a person. After the merge, Phase 12 is the future outline in PLAN (follow-up tasks first, D-116); it needs detailing with the user. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**12.2 Follow up from the toast** (PLAN 12.2): finishing a one-time card on Today offers Follow up beside Undo; it opens the editor on `makeFollowUp`'s draft, and closing the editor without changes throws the draft away. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -120,7 +120,17 @@ None.
 - [x] 11.6a Regression suite: journeys and the coverage map — 2026-12-09 (D-189)
 - [x] 11.6b Regression suite: visual baselines — 2026-12-09 (D-190)
 
+### Phase 12 — Follow-up tasks
+- [x] 12.1 The link behind the scenes — 2026-12-09 (D-191, D-192)
+- [ ] 12.2 Follow up from the toast
+- [ ] 12.3 Showing the link
+
 ## Hand-off notes (latest first)
+
+### 2026-12-09 — Part 12.1
+- Built (D-192): `Card.followUpOf`, schema v13 (`SCHEMA_VERSION = 13`), and `src/domain/advance/followUps.ts` (`followUpTitle`, `makeFollowUp`, `followUpOrigin`, `followUpsOf`, `followUpChain`). Backups carry the link; a v12 backup imports with no links.
+- For 12.2: the Today toast is built in `TodayPage.tsx` (`showToast` with Undo, around the one-action-per-card handler). `makeFollowUp(original, today, ctx)` gives a draft; open the editor on it the way a new card is opened, and drop it if the editor closes untouched. Only one-time cards offer Follow up.
+- For 12.3: `followUpOrigin` returns `'missing'` for a deleted original; `followUpChain(id, cards)` gives the editor's list.
 
 ### 2026-12-09 — Part 11.6b
 - Built (D-190): `e2e/visual.spec.ts`, 14 full-page baselines per project in `e2e/__screenshots__/<project>/`, made on CI (the `screenshots` artifact) and committed. Compared on CI only; `VISUAL=1` compares locally.

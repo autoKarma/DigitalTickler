@@ -207,6 +207,7 @@ describe('migrations', () => {
       nudgedAt: null,
       dayPart: null,
       dayPlace: null,
+      followUpOf: null,
     });
   });
 
@@ -273,6 +274,7 @@ describe('migrations', () => {
       nudgedAt: null,
       dayPart: null,
       dayPlace: null,
+      followUpOf: null,
     });
   });
 
@@ -337,16 +339,35 @@ describe('migrations', () => {
     } as never);
     v11.close();
 
-    const v12 = await freshDb({ dexie });
+    const v12 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 12) });
     expect(v12.verno).toBe(12);
     expect(await v12.cards.get(card.id)).toMatchObject({ dayPart: null, dayPlace: null });
     expect(await v12.routines.get('r')).toMatchObject({ dayPart: null, dayPlace: null });
     const kept = { id: 'c', dayPart: 'evening', dayPlace: 2 };
-    expect(upgradeFor('cards', 11, MIGRATIONS)(kept)).toEqual(kept);
+    expect(upgradeFor('cards', 11, MIGRATIONS.slice(0, 12))(kept)).toEqual(kept);
+  });
+
+  it('v13 gives existing cards no follow-up link, and keeps one already there (D-191)', async () => {
+    const dexie = memoryIdb();
+    const v12 = await freshDb({ dexie, migrations: MIGRATIONS.slice(0, 12) });
+    const card = createCard({ categoryId: 'oneTime', title: 'Call the doctor' }, testCtx());
+    const oldCard: Record<string, unknown> = { ...card };
+    delete oldCard.followUpOf;
+    await v12.cards.add(oldCard as never);
+    v12.close();
+
+    const v13 = await freshDb({ dexie });
+    expect(v13.verno).toBe(13);
+    expect(await v13.cards.get(card.id)).toMatchObject({
+      title: 'Call the doctor',
+      followUpOf: null,
+    });
+    const kept = { id: 'c', followUpOf: 'b' };
+    expect(upgradeFor('cards', 12, MIGRATIONS)(kept)).toEqual(kept);
   });
 
   it('v12 names the areas Morning, Afternoon and Evening, and keeps names already set (D-182)', () => {
-    const up = upgradeFor('settings', 11, MIGRATIONS);
+    const up = upgradeFor('settings', 11, MIGRATIONS.slice(0, 12));
     expect(up({ cardsPerView: 8 })).toMatchObject({
       dayPartNames: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
       dayPartChoices: false,

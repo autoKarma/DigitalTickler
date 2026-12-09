@@ -1030,3 +1030,16 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - Each screen is a soft check, so one changed screen still lets the rest be compared. A screen may differ by 0.2% of its pixels (antialiasing), no more. Motion is reduced and the toast dismissed first; Playwright also stops animations and hides the caret.
 - The household fixture gained the project's four subtask cards (D-117), as the app would have made them.
 
+**D-191 · 2026-12-09 · 12 · user** — **How follow-up tasks work** (WL "Added later" 1; D-116; PLAN Phase 12). Asked at the start of Phase 12; the user chose the recommended option each time.
+- **Where it starts:** "Follow up" beside Undo in the toast after finishing a one-time card. Finishing stays one tap. (Not chosen: asking "Done" or "Done, needs a follow-up" on every finish; a button only in the editor.)
+- **Scheduling:** the editor opens on a new card titled "Follow up: <original>", filed behind Tomorrow, with the quick dates above the keyboard. (Not chosen: a date sheet first; onto today's table unfiled.)
+- **The link:** a faint "↳ from <original>" line on the follow-up card's face; in the editor both cards show the link and open each other. (Not chosen: editor only; a chain icon.)
+- **Chains:** a follow-up can have its own follow-up, and the editor lists the whole chain, oldest first. (Not chosen: the step before only; one level only.)
+- Phase 12 becomes follow-up tasks (`phase-12-follow-ups`, parts 12.1–12.3); the rest of the future outline moves to Phase 13+.
+
+**D-192 · 2026-12-09 · 12.1 · Claude** — **The follow-up link in the data** (PLAN 12.1).
+- **`followUpOf` on the card** (the card it follows up), schema v13 with `null` for existing cards. No index: the store already holds every card in memory, and the chain is found there.
+- **The link may point to a deleted card.** Deleting a card leaves its follow-ups' links as they are; `followUpOrigin` reports it as `'missing'`, and the chain starts at the first card still there. Nothing has to be cleaned up on delete, and a backup keeps the link. Integrity checks refuse only an empty link or a card that follows itself up.
+- **`makeFollowUp`:** a one-time draft dated tomorrow (`dueDate`), which files behind Tomorrow in every mode, including Classic and Daily / Weekly / Monthly, which have no Tomorrow tab. It keeps the original's zone, owner and assignee, but not its notes, color, project or schedule.
+- **Title:** "Follow up: <title>". A follow-up of a follow-up keeps that title instead of stacking ("Follow up: Follow up: …"); an untitled original gives "Follow up".
+- **Chain order:** from the first card, depth first, follow-ups of one card by creation time (then id). A card followed up twice lists the first follow-up and its own follow-ups before the second. A loop from broken data is followed once.
