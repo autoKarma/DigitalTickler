@@ -990,4 +990,5 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Renaming (user):** Settings → Today → "Names of the areas", three short fields (20 characters at most). A name left empty goes back to the default when the field is left.
 - **Look (Claude):** `@ui/AreaChoice`, a radio group styled as one row, each choice on its area's tone, the picked one stronger with a dark underline. The folder menu is only about 11.5rem wide when tapped open, so there the row is `compact` (each choice as wide as its name, small text) and runs the menu's full width. The default names fit on a phone; a long custom name is cut off with "…". On a phone the editor row sits under the type row; on a wide screen, under the dates.
 - **Data (Claude):** `settings.dayPartChoices` (false), added to the same schema version 12 as the other area fields, since version 12 hasn't been released. `todayAreaOf(state, id)` in `@state/selectors` gives an entry's area on today's table.
+- **Default names stay (user, 2026-12-09):** asked about AM / Aft / PM as the defaults, the user kept Morning / Afternoon / Evening and will rename them in Settings if they want.
 
