@@ -1016,3 +1016,10 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - Pack rows keep "Look inside" on one line.
 - Tests: the E2E helper `finishFirstRun` now skips this step (`skipHeadStart`), and the journeys that click Start themselves do too. A test that restores a backup now waits for its toast to finish fading in; it failed now and then under load.
 
+**D-189 · 2026-12-09 · 11.6a · Claude** — **The regression journeys and the coverage map** (PLAN 11.6).
+- 11.6 is split: 11.6a journeys and the coverage map, 11.6b visual baselines. The baselines must be made on CI, so they get their own part.
+- `e2e/journeys.spec.ts` walks across features and days. Each journey moves the clock and reloads, as a person opening the app on a later day would. They check what a person would notice (what is on Today, banners, toasts, metrics strips), not each feature's details, which the feature specs already cover.
+- **A household fixture** (`e2e/household.ts`) instead of building everything by hand in each test. It has fixed ids and times, so the order of cards and every screen drawn from it are the same on every run; cards made in one test second otherwise sort by random id. It is built at test time from a real export, like the big box (D-180), so its settings and categories always match the current schema, and it is restored through Settings → Import like any backup.
+- **Files for upload go to a plain path** (`e2e/files.ts`). Found while writing the first journey: a backup saved under `testInfo.outputPath`, whose folder name carries the test title with its curly apostrophe or emoji, reached the welcome screen's file input empty, so the restore silently did nothing. This is a test-harness limit, not an app bug: the same file restores from a plain path.
+- `docs/TESTS.md` maps each wish-list item to the specs and unit folders that cover it, with follow-up tasks marked as not built yet.
+

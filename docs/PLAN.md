@@ -408,6 +408,18 @@ The Today table in three areas, so the cards lie in the order of the day (WISHLI
 
 ### 11.6 Regression suite
 - Full E2E journey suite and visual baselines for key screens.
+- Split in two (2026-12-09, D-189):
+
+#### 11.6a Journeys and the coverage map
+- `e2e/journeys.spec.ts`: long journeys across features and days (first run with a pack, Today, catch-up, weekly review, zones, a layout switch, a backup moved to a new browser).
+- A household fixture with fixed ids and times (`e2e/household.ts`), the base for the visual baselines.
+- `docs/TESTS.md`: each wish-list item and the tests that cover it.
+- Done (D-189).
+
+#### 11.6b Visual baselines
+- `toHaveScreenshot` baselines for the key screens, drawn from the household fixture with a fixed clock and no motion.
+- The baselines are made on CI (its fonts differ from the cloud container's, D-166) and committed; they are checked on CI only.
+- Tests: the baseline spec; the phase PR follows.
 
 ---
 
