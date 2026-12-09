@@ -27,12 +27,31 @@ describe('App first run', () => {
     ).toBeVisible();
   });
 
-  it('opens Today after the layout is chosen, and remembers the choice', async () => {
+  it('offers the starter packs after the layout is chosen, then Today; the choice is kept', async () => {
     const { repos } = await openApp();
     await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Want a head start?' }),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Look inside “Up and dressed”' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Skip' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
     expect(screen.getByText('Thursday, December 3')).toBeVisible();
     expect(await repos.settings.get()).toMatchObject({ firstRunDone: true, mode: 'daysSeasons' });
+  });
+
+  it('adds a pack on the first run: the button becomes Go to Today, and the cards are there', async () => {
+    const { repos } = await openApp();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Look inside “Up and dressed”' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Add 5' }));
+    expect(await screen.findByText('Added “Up and dressed”')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Go to Today' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+    expect(screen.getByText('Make the bed')).toBeVisible();
+    expect(await repos.routines.list()).toHaveLength(1);
   });
 
   it('goes straight to Today once the first run is done', async () => {
@@ -74,7 +93,10 @@ describe('App first run', () => {
       new File([json], 'backup.json', { type: 'application/json' }),
     );
     expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
-    expect(screen.getByText('Restored 1 card from the Dec 3, 2026 backup.')).toBeVisible();
+    // The toast fades in.
+    await waitFor(() => {
+      expect(screen.getByText('Restored 1 card from the Dec 3, 2026 backup.')).toBeVisible();
+    });
     expect(screen.getByRole('heading', { name: 'Pay rent' })).toBeVisible();
     expect((await repos.cards.list()).map((c) => c.title)).toEqual(['Pay rent']);
   });

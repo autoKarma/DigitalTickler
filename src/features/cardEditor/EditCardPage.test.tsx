@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StoreToast } from '@app/shell/StoreToast';
-import { createCard, type Card } from '@domain/model';
+import { createCard, localDate as d, type Card, type Settings } from '@domain/model';
 import { StoreProvider } from '@state/index';
 import { carry } from '../../test/carry';
 import { testCtx } from '../../test/db';
@@ -13,8 +13,8 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-async function setup(card: Partial<Card> = {}, path = '') {
-  const { store, repos } = await testStore({ firstRunDone: true });
+async function setup(card: Partial<Card> = {}, path = '', settings: Partial<Settings> = {}) {
+  const { store, repos } = await testStore({ firstRunDone: true, ...settings });
   const saved = createCard(
     { categoryId: 'oneTime', title: 'Call mom', status: 'active', tabId: 'nextWeek', ...card },
     testCtx(),
@@ -120,5 +120,43 @@ describe('EditCardPage opened as a project (part 9.3, D-170)', () => {
     await waitFor(async () => {
       expect((await repos.cards.get(card.id))?.categoryId).toBe('project');
     });
+  });
+});
+
+describe('the Time of day row (D-186)', () => {
+  it('is not there unless turned on in Settings', async () => {
+    await setup({ categoryId: 'daily', tabId: null });
+    expect(screen.queryByRole('group', { name: /Time of day/ })).toBeNull();
+  });
+
+  it('gives a daily card its usual area, saved with the card', async () => {
+    const { repos, card } = await setup({ categoryId: 'daily', tabId: null }, '', {
+      dayPartChoices: true,
+    });
+    const row = screen.getByRole('group', { name: 'Time of day' });
+    expect(screen.getByRole('radio', { name: 'Afternoon' })).toBeChecked();
+    await userEvent.click(within(row).getByRole('radio', { name: 'Morning' }));
+    expect((await repos.cards.get(card.id))?.dayPart).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => {
+      expect(await repos.cards.get(card.id)).toMatchObject({ dayPart: 'morning', dayPlace: null });
+    });
+  });
+
+  it('moves a one-time card on today’s table at once, for today only', async () => {
+    const { store, card } = await setup({ tabId: null, dueDate: d('2026-12-03') }, '', {
+      dayPartChoices: true,
+    });
+    const row = screen.getByRole('group', { name: 'Time of day (today only)' });
+    await userEvent.click(within(row).getByRole('radio', { name: 'Evening' }));
+    await waitFor(() => {
+      expect(store.getState().table.placed[card.id]).toMatchObject({ part: 'evening' });
+    });
+    expect(screen.getByRole('radio', { name: 'Evening' })).toBeChecked();
+  });
+
+  it('has no row for a one-time card that isn’t on today’s table', async () => {
+    await setup({}, '', { dayPartChoices: true });
+    expect(screen.queryByRole('group', { name: /Time of day/ })).toBeNull();
   });
 });

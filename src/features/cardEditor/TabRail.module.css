@@ -27,6 +27,9 @@
 
 .rail[data-column] .tab {
   min-height: 44px;
+  /* A long folder name in a slim menu ends in "…" (its button keeps the full name). */
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: start;
   border-bottom-width: 1px;
   border-left-width: 4px;

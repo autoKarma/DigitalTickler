@@ -6,6 +6,7 @@
     'card'
     'filing'
     'types'
+    'area'
     'rail'
     'bar';
   max-width: 34rem;
@@ -21,8 +22,9 @@
     grid-template-areas:
       'card types'
       'filing types'
+      'area types'
       'bar types';
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto auto auto 1fr;
     align-items: start;
     max-width: none;
   }
@@ -32,6 +34,7 @@
     grid-template-areas:
       'card types rail'
       'filing types rail'
+      'area types rail'
       'bar types rail';
   }
 }
@@ -529,4 +532,10 @@
 
 .selectText {
   order: 1;
+}
+
+/* The Time of day row (D-186): under the type row on a phone, under the dates when wide. */
+.areaChoice {
+  grid-area: area;
+  min-width: 0;
 }

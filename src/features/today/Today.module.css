@@ -280,6 +280,11 @@
   box-shadow: var(--shadow-card);
 }
 
+/* The time-of-day row (D-186) runs the menu's full width, so the three names fit. */
+.menuArea {
+  margin-inline: calc(var(--space-3) * -1);
+}
+
 .menuBody {
   display: flex;
   flex-direction: column;
@@ -287,6 +292,22 @@
   height: 100%;
   padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-3)
     max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+/*
+ * While a card is carried, the folders take a slim column, so most of the table stays in
+ * view and a card picked up on the right isn't already over a folder (D-184).
+ */
+.menu[data-mode='drag'] {
+  width: min(8.5rem, 36vw);
+}
+
+.menu[data-mode='drag'] .menuBody {
+  padding-inline: var(--space-2);
+}
+
+.menu[data-mode='drag'] .menuTitle {
+  font-size: var(--text-sm);
 }
 
 .menuBody:focus {

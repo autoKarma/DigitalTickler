@@ -1,4 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useDialogFocus } from '@ui/focus/useDialogFocus';
 import { useEffect, useId, useRef } from 'react';
 import { transitionFor } from '@ui/motion/presets';
 import { CardBoxPicker } from './CardBoxPicker';
@@ -53,8 +54,8 @@ export function CardBoxOverlay({ open, onClose }: CardBoxOverlayProps) {
 function Panel({ onClose }: { onClose: () => void }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialog);
   useEffect(() => {
-    dialog.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
@@ -70,7 +71,7 @@ function Panel({ onClose }: { onClose: () => void }) {
       aria-modal="true"
       aria-labelledby={headingId}
       tabIndex={-1}
-      style={{ display: 'contents' }}
+      className={styles.dialog}
     >
       <div className={styles.panelHeader}>
         <h2 id={headingId} className={styles.panelTitle}>

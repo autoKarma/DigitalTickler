@@ -1,11 +1,12 @@
 /** App-wide settings, stored as one record (WL 4, 5, 7.5, 8.1, 8.9). */
+import { dayPartNamesValid, defaultDayPartNames, type DayPartNames } from './dayPart';
 import { metricsOverrideProblems, type MetricsSettings } from './metrics';
 import { isHexColor, isWholeNumberAtLeast, problem, type Problem } from './problem';
 import { isWeekday, type Weekday } from './recurrence';
 import { isModeId, type ModeId, type TabColorId } from './tab';
 
 /** Version of the stored data shape. Bump it with a migration in `src/data` (part 2.5). */
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 
 export const FONT_SCALE_MIN = 0.75;
 export const FONT_SCALE_MAX = 2;
@@ -66,6 +67,13 @@ export interface Settings {
   metrics: MetricsSettings;
   /** The "hard to start" nudge (part 9.4, D-171; on, after 3 skips, by default). */
   hardToStart: HardToStartSettings;
+  /** What the Today table's three areas are called (part 11.4, D-182). */
+  dayPartNames: DayPartNames;
+  /**
+   * Choose a card's area without dragging: a row in the tapped folder menu, the card
+   * editor and the routine screen (part 11.4c, D-186; off by default).
+   */
+  dayPartChoices: boolean;
   /** The first-run mode chooser has been completed (part 3.1). */
   firstRunDone: boolean;
 }
@@ -93,6 +101,8 @@ export function defaultSettings(): Settings {
       display: 'ratio',
     },
     hardToStart: { ask: true, afterSkips: HARD_TO_START_SKIPS_DEFAULT },
+    dayPartNames: defaultDayPartNames(),
+    dayPartChoices: false,
     firstRunDone: false,
   };
 }
@@ -109,7 +119,9 @@ export type SettingsProblemCode =
   | 'invalidRoutineTextSize'
   | 'invalidFolderView'
   | 'invalidCardsView'
-  | 'invalidHardToStart';
+  | 'invalidHardToStart'
+  | 'invalidDayPartNames'
+  | 'invalidDayPartChoices';
 
 export function settingsProblems(settings: Settings): Problem<SettingsProblemCode>[] {
   const problems: Problem<SettingsProblemCode>[] = [];
@@ -134,6 +146,12 @@ export function settingsProblems(settings: Settings): Problem<SettingsProblemCod
   const nudge = settings.hardToStart as Partial<HardToStartSettings> | null | undefined;
   if (typeof nudge?.ask !== 'boolean' || !isWholeNumberAtLeast(nudge.afterSkips ?? 0, 1)) {
     problems.push(problem('invalidHardToStart', 'hardToStart'));
+  }
+  if (!dayPartNamesValid(settings.dayPartNames)) {
+    problems.push(problem('invalidDayPartNames', 'dayPartNames'));
+  }
+  if (typeof settings.dayPartChoices !== 'boolean') {
+    problems.push(problem('invalidDayPartChoices', 'dayPartChoices'));
   }
   for (const [id, color] of Object.entries(settings.tabColors)) {
     if (!isHexColor(color)) problems.push(problem('invalidColor', `tabColors.${id}`));

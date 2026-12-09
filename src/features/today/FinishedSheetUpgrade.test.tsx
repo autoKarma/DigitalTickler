@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { StoreToast } from '@app/shell/StoreToast';
+import type { TodayTable } from '@domain/advance';
 import { createCard, localDate as d, type Card } from '@domain/model';
 import { StoreProvider } from '@state/index';
 import { testCtx } from '../../test/db';
@@ -45,7 +46,8 @@ it('a Today table saved by an older version opens the Finished today sheet, and 
         replaced: [],
       },
     },
-  });
+    // Saved by that older version, before the areas on Today (D-182).
+  } as unknown as TodayTable);
   await store.getState().load();
   render(
     <StoreProvider store={store}>

@@ -2,6 +2,7 @@ import { useDraggable } from '@dnd-kit/core';
 import type { Tab } from '@domain/model';
 import { CalendarIcon, OpenIcon } from '@ui/icons/icons';
 import styles from './CardEditor.module.css';
+import { dragLabel } from '@ui/dnd/announcements';
 
 /** Drag ids of a project's subtask lines in the editor (followed by the line's id). */
 export const LINE_DRAG = 'line|';
@@ -57,7 +58,10 @@ function ScheduleButton({
   place: Tab | null;
   onSchedule: () => void;
 }) {
-  const { setNodeRef, listeners, isDragging } = useDraggable({ id: `${LINE_DRAG}${lineId}` });
+  const { setNodeRef, listeners, isDragging } = useDraggable({
+    id: `${LINE_DRAG}${lineId}`,
+    data: dragLabel(name),
+  });
   return (
     <button
       ref={setNodeRef}

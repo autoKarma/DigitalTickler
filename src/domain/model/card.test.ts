@@ -123,6 +123,8 @@ describe('createCard', () => {
       needsReschedule: false,
       reviewKeptOn: null,
       nudgedAt: null,
+      dayPart: null,
+      dayPlace: null,
       metricsResetOn: null,
       movedFrom: null,
       pulledFrom: null,
@@ -277,6 +279,13 @@ describe('cardProblems', () => {
     expect(
       codes(card({ title: 'Vacuum', recurrence: weekly, dueDate: localDate('2026-12-07') })),
     ).toEqual([]);
+  });
+
+  it('accepts a remembered area on Today, and flags a broken one (D-182)', () => {
+    expect(codes(card({ dayPart: 'evening', dayPlace: 3 }))).toEqual([]);
+    expect(codes(card({ dayPart: 'morning' }))).toEqual([]);
+    expect(codes(card({ dayPart: 'night' as never }))).toEqual(['invalidDayPart']);
+    expect(codes(card({ dayPlace: 2 }))).toEqual(['invalidDayPart']);
   });
 
   it('flags an invalid due date', () => {

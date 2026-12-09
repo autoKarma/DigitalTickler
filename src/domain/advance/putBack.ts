@@ -55,7 +55,7 @@ export function tableAfterUndoPutBack(
   const finished = previous.finished[cardId];
   if (!finished) return table;
   return {
-    date: table.date,
+    ...table,
     gaps: restoreIn(table.gaps, previous.gaps, cardId),
     done: restoreIn(table.done, previous.done, cardId),
     skipped: restoreIn(table.skipped, previous.skipped, cardId),

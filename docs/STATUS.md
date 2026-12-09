@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 11 — Polish and hardening
 - **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180).
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184). The weekly review quick fix done 2026-12-08 (D-185). 11.4c done 2026-12-08 (D-186); 11.4 is complete. 11.5 split in two; 11.5a done 2026-12-09 (D-187); 11.5b done 2026-12-09 (D-188). 11.6 split in two; 11.6a done 2026-12-09 (D-189); 11.6b done 2026-12-09 (D-190). Phase 11 is complete; its PR to `main` is open.
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.3 (Accessibility), on `phase-11-polish`. The weekly review quick fix is still open (see below). Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 is complete.** Its PR from `phase-11-polish` to `main` waits for review and merge by a person. After the merge, Phase 12 is the future outline in PLAN (follow-up tasks first, D-116); it needs detailing with the user. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -24,7 +24,7 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [x] **Select a card's whole text and checklist (2026-12-07):** done 2026-12-07 (D-178): Select text in the editor's tray. selecting text in a card's notes or checklist stops at one line. It should be possible to select the whole list at once, for example to copy it.
 - [x] **Routine titles left-aligned (2026-12-07):** done 2026-12-07 (D-178). routine titles are centered now. Align them left, so a long title that is cut off shows the start of its first word rather than the middle words.
 - [x] **Hold to drag works the first time while typing (2026-12-07):** done 2026-12-07 (D-178): the keyboard closing resized the window, which cancelled the drag. in the card editor (and maybe elsewhere), when the cursor is in the card's text and the user holds the drag area, the folder menu slides out and straight back in, and the user has to let go and hold again to drag. A hold should start the drag at once, so the card can be dropped on a folder without letting go.
-- [ ] **Weekly review only on review day, and once (2026-12-07):** the review banner came back on Monday after the user had finished the review on Sunday night, again after re-importing their cards, and again after filing a new card behind Next week. It should come up only on the review day, and once finished, not again until the next review day. Two causes found: (1) `reviewDoneOn` is not in backups, and an import clears it (the meta table is emptied), so a re-import forgets the finished review; keep it across an import, as `lastExported` is, or put it in backups. (2) D-167 offers the review from its review day until the next one whenever a card is waiting, so a missed or unfinished review stays on offer all week. The user now wants it on the review day only (this changes D-167). Ask: if the review day is missed entirely, should it be offered the next day, or skipped until next week?
+- [x] **Weekly review only on review day, and once (2026-12-07):** done 2026-12-08 (D-185): backups now keep the last finished review, and an import keeps the later of the backup's and the device's. the review banner came back on Monday after the user had finished the review on Sunday night, again after re-importing their cards, and again after filing a new card behind Next week. It should come up only on the review day, and once finished, not again until the next review day. Two causes found: (1) `reviewDoneOn` is not in backups, and an import clears it (the meta table is emptied), so a re-import forgets the finished review; keep it across an import, as `lastExported` is, or put it in backups. (2) D-167 offers the review from its review day until the next one whenever a card is waiting, so a missed or unfinished review stays on offer all week. The user's answer (2026-12-08, D-185): a missed or unfinished review is offered every day until it's finished or the next review day comes; once finished, not again until the next review day. That is what D-167 already does, so (2) needs no change: the fix is (1), keeping `reviewDoneOn` across an import. Check that the banner after filing a card behind Next week came from the same lost `reviewDoneOn`.
 
 ## Open questions for the user
 None.
@@ -111,11 +111,64 @@ None.
 ### Phase 11 — Polish and hardening
 - [x] 11.1 Animation pass — 2026-12-07 (D-179)
 - [x] 11.2 Performance — 2026-12-07 (D-180)
-- [ ] 11.3 Accessibility
-- [ ] 11.4 Starter templates
-- [ ] 11.5 Regression suite
+- [x] 11.3 Accessibility — 2026-12-08 (D-181)
+- [x] 11.4a Today areas: domain and data — 2026-12-08 (D-183)
+- [x] 11.4b Today areas: on the table — 2026-12-08 (D-184)
+- [x] 11.4c Today areas: menu, editor and names — 2026-12-08 (D-186)
+- [x] 11.5a Starter packs: the packs, from Settings — 2026-12-09 (D-187)
+- [x] 11.5b Starter packs: on the first run — 2026-12-09 (D-188)
+- [x] 11.6a Regression suite: journeys and the coverage map — 2026-12-09 (D-189)
+- [x] 11.6b Regression suite: visual baselines — 2026-12-09 (D-190)
 
 ## Hand-off notes (latest first)
+
+### 2026-12-09 — Part 11.6b
+- Built (D-190): `e2e/visual.spec.ts`, 14 full-page baselines per project in `e2e/__screenshots__/<project>/`, made on CI (the `screenshots` artifact) and committed. Compared on CI only; `VISUAL=1` compares locally.
+- To accept a deliberate UI change: delete the screen's baseline, push, and commit the new one from the CI artifact.
+
+### 2026-12-09 — Part 11.6a
+- Built (D-189): `e2e/journeys.spec.ts` with three journeys: a new household's first week (head start → Today → catch-up → weekly review → backup restored in a fresh browser), a lived-in household's Monday to Wednesday (overdue card, routine, weekly card, skip to a date, zone cards, Leave blank), and a layout switch there and back. Screenshots `journey-first-day`, `journey-household`, `journey-household-weekly`.
+- `e2e/household.ts`: `openHousehold(page, testInfo)` restores a fixed household on Monday 7 December 2026. The cards need `filedOn` (catch-up offers a daily card's days from it) and a recurring card needs its next date in `dueDate`.
+- `e2e/files.ts` `plainPath`: write files for upload there, not under `testInfo.outputPath`. A file in a folder whose name has a curly apostrophe or an emoji reaches the file input empty-handed.
+- `docs/TESTS.md` maps the wish list to the tests.
+- For 11.6b: a `visual.spec.ts` on the household with `toHaveScreenshot`; generate on CI with `--update-snapshots=missing`, download the artifact with `gh api`, commit, and skip the comparison off CI.
+
+### 2026-12-09 — Part 11.5b
+- Built (D-188): `src/features/firstRun/HeadStartPage.tsx`, shown by `App` once after the layout is chosen (not after a restore). Skip, or Go to Today after adding a pack.
+- E2E: `finishFirstRun` skips the step; `skipHeadStart` in `e2e/firstRun.ts` for journeys that click Start themselves. New E2E: add a pack on the first run; screenshot `first-run-head-start`.
+
+### 2026-12-09 — Part 11.5a
+- The user chose (D-187): packs in Settings and on the first run; a preview with tick boxes, then Add with Undo; all four packs (morning routine, evening routine, room lists, week plan); the week plan picks each job's day and a meal plan, with an easy way to skip it.
+- Built: `src/domain/packs/` (`content.ts`, `build.ts`), repository `packs`, store `addStarterPack`/`undoStarterPack`, `src/features/packs/` (`PackList`, `PackSheet`), Settings → Starter packs.
+- For 11.5b: put `<PackList onAdded={…} />` in a last first-run step with a Skip button; the sheets work there as they are.
+- Tests: `build.test.ts`, `state/packs.test.ts`, `PackSheet.test.tsx`, Settings section order; E2E `e2e/packs.spec.ts`, screenshots `pack-morning` and `pack-week`.
+
+### 2026-12-08 — Part 11.4c, and the weekly review quick fix
+- Weekly review (D-185): the user wants a missed review offered every day until it's done or the next review day comes, which is what D-167 already did. The bug was that an import forgot `reviewDoneOn`. Backups now keep it, and an import keeps the later of the backup's and the device's.
+- 11.4c (D-186): the user made the time-of-day rows optional, off by default, behind one switch (Settings → Today → "Time of day in the menu and editor"), so making and filing cards stays fast. With it on: a compact row in the tapped folder menu, a "Time of day" row in the card editor (daily and recurring cards keep it; a one-time card, idea or project on today's table moves for today only) and on the routine screen. The area names are renamed in Settings → Today.
+- Built: `@ui/AreaChoice`, `CardAreaChoice.tsx` (editor), `todayAreaOf` selector, `settings.dayPartChoices` (schema v12), the Settings switch and name fields, `FolderMenu area`, the routine screen row.
+- Tests: `AreaChoice.test.tsx`, Settings (switch, names, empty name), TodayPage (menu row off/on, move), EditCardPage (daily saved, one-time moved today, no row), RoutinePage, backup tests for `reviewDoneOn`; E2E in `e2e/areas.spec.ts` (Settings, keyboard move from the menu, editor), screenshots `areas-menu-row` and `card-editor-time-of-day`.
+
+### 2026-12-08 — Part 11.4b
+- The user chose (D-184): area bars down the left edge while a card is carried; area names in the gap above each area's first card. Mid-part they also asked for a narrower folder menu while carrying (it forced drops of cards that started on the right): now `min(8.5rem, 36vw)` while carrying; a tapped-open menu keeps its width.
+- Built: area tones in `@ui/tokens/neutrals.ts`; `CardSlotGrid areas` and `CardSlot area / areaLabel / drop`; `src/features/today/areas.ts` (`entryAreas`, `dropOnTable`, droppable ids); `AreaBars.tsx`; `TodayPage` drop targets (`AreaSlot`), `tableOrFolder` collision, before/after by half; `FolderMenu` `data-mode`.
+- On a phone the narrow menu still covers part of the right column; a card can still go there by dropping before the next card, or at the end of an area with a bar.
+- Tests: `areas.test.ts`, `contrast.test.ts` (tones), a `TodayPage` test for areas and custom names; E2E `e2e/areas.spec.ts` (bars, before/after, folders still file), screenshots `areas-carry` and `areas-table`.
+- For 11.4c: `arrangeOnTable(id, part)` with no index puts a card at the end of its area, which is what the menu buttons need.
+
+### 2026-12-08 — Part 11.4a
+- The user moved morning, afternoon and evening on Today up from Phase 12+ and designed it (D-182). 11.4a is the data and ordering only; nothing on screen changes yet (everything starts in Afternoon, in the old order).
+- Built (D-183): `dayPart`/`dayPlace` on cards and routines, `TodayTable.placed` for day-only moves, `settings.dayPartNames`, schema v12; `@domain/advance/dayParts.ts`, `@domain/advance/arrangeTable.ts`; `tableSlots`/`tableEntries` take today's moves; store `arrangeOnTable(id, part, index?)`; repository `meta.arrangeToday`.
+- For 11.4b: drop targets give `arrangeOnTable` the area and the index among that area's entries (gaps and routines count, as they take a slot). `tableItems(entries, categories, table.placed)` gives each entry's area, for the tones and labels.
+- Tests: `dayPart.test.ts`, `dayParts.test.ts`, `arrangeTable.test.ts`, `today.test.ts` and `routineTable.test.ts` (order by area), `state/dayParts.test.ts` (store, next day, routines, gaps and condense), schema v12, backups (v11 import, export keeps the spot), `repositories.test.ts` (`arrangeToday`).
+
+### 2026-12-08 — Part 11.3
+- The user chose (D-181): the card halves' ✓/⏩ hints stay faint; after completing or skipping by keyboard, focus goes to the next card.
+- Built: `@ui/focus/useDialogFocus.ts` (focus into dialogs, Tab kept inside, focus given back), `@ui/focus/useFocusNextItem.ts` (in `CardSlotGrid`), `src/app/useScreenFocus.ts` (heading focus on a new screen), `@ui/dnd/announcements.ts` (drag messages with names; every `Draggable` now needs a `label`). Swatches gained `label` and `soft` text colors (`fadedInk`); `inkMuted` is darker. The toast area is the live region. The card box dialog no longer uses `display: contents` (it couldn't take focus).
+- Tests: `contrast.test.ts`, `useDialogFocus.test.tsx`, `useFocusNextItem.test.tsx`, `useScreenFocus.test.tsx`, `announcements.test.ts`, `Toast.test.tsx`; E2E `e2e/a11y.spec.ts` (axe on every screen and dialog; a keyboard-only journey, screenshot `a11y-folder-menu-keyboard`).
+- New dev dependency: `@axe-core/playwright`.
+- Cards due the same day are not in a fixed order on Today, so E2E tests that need "the next card" should read the order first.
+- Held back until PR #14 (11.1, 11.2) was merged, so it didn't mix into that PR.
 
 ### 2026-12-07 — Part 11.2
 - Measured first (D-180): the app was already within the Lighthouse budget (98–99 on mobile); with 1,000 cards every screen opened within about 0.5 s on a desktop CPU, except a folder full of cards on a slow phone.

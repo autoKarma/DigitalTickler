@@ -38,6 +38,7 @@ import { swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import todayStyles from '@features/today/Today.module.css';
 import styles from './Review.module.css';
+import { dropAnnouncements } from '@ui/dnd/announcements';
 
 const MINI_WIDTH = 120;
 const back = { href: hrefFor('today'), label: 'Today' };
@@ -201,6 +202,7 @@ function Review({
     <li key={card.id} className={styles.tile}>
       <Draggable
         id={card.id}
+        label={card.title}
         disabled={pulling(card) && pullTabs(card, today, settings).length === 0}
       >
         <button
@@ -240,6 +242,7 @@ function Review({
   return (
     <Page title="Weekly review" subtitle={formatLongDate(review.reviewDate)} back={back}>
       <DndContext
+        accessibility={{ announcements: dropAnnouncements }}
         sensors={sensors}
         collisionDetection={pointerWithin}
         measuring={{ droppable: { strategy: MeasuringStrategy.WhileDragging, frequency: 100 } }}

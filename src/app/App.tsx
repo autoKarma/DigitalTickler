@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react';
 import { FirstRunPage } from '@features/firstRun/FirstRunPage';
+import { HeadStartPage } from '@features/firstRun/HeadStartPage';
 import { formatDay, importErrorText } from '@features/settings/backupWording';
 import TodayPage from '@features/today/TodayPage';
 import { StoreProvider, themeSettings, useAppStore, type AppStore } from '@state/index';
@@ -8,6 +9,7 @@ import { createDefaultStore } from './defaultStore';
 import { ErrorBoundary } from './ErrorBoundary';
 import { useHash, useRoute, type Route } from './router';
 import { useDayRefresh } from './useDayRefresh';
+import { useScreenFocus } from './useScreenFocus';
 import { StoreToast } from './shell/StoreToast';
 import { ProjectCelebration } from '@features/projects/ProjectCelebration';
 import { TopBar } from './shell/TopBar';
@@ -73,6 +75,10 @@ function Screens() {
   const finishFirstRun = useAppStore((s) => s.finishFirstRun);
   const importData = useAppStore((s) => s.importData);
   const showToast = useAppStore((s) => s.showToast);
+  /** Just through the layout chooser: offer the starter packs once (D-187). */
+  const [headStart, setHeadStart] = useState(false);
+  // Another screen: focus its heading (D-181). The key changes with the card or folder too.
+  useScreenFocus(route === 'card' || route === 'folder' || route.startsWith('zone') ? hash : route);
 
   /** Restores a backup from the welcome screen (D-177): the reason it couldn't, or null. */
   const restore = async (text: string) => {
@@ -109,7 +115,35 @@ function Screens() {
       </main>
     );
   }
-  if (!firstRunDone) return <FirstRunPage onChoose={finishFirstRun} onRestore={restore} />;
+  if (!firstRunDone) {
+    return (
+      <FirstRunPage
+        onChoose={async (mode) => {
+          // Set first, so Today never shows in between.
+          setHeadStart(true);
+          try {
+            await finishFirstRun(mode);
+          } catch (error) {
+            setHeadStart(false);
+            throw error;
+          }
+        }}
+        onRestore={restore}
+      />
+    );
+  }
+  if (headStart) {
+    return (
+      <>
+        <HeadStartPage
+          onDone={() => {
+            setHeadStart(false);
+          }}
+        />
+        <StoreToast />
+      </>
+    );
+  }
 
   const Current = PAGES[route];
   const screenKey =

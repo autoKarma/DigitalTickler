@@ -1,3 +1,4 @@
+import { CardAreaChoice } from './CardAreaChoice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hrefForCard } from '@app/router';
 import { kindOf, type Card, type ChecklistItem, type TabId } from '@domain/model';
@@ -190,6 +191,7 @@ export default function CardEditorPage() {
         onFileInRoutine={fileInRoutine}
         onDelete={() => void discard()}
         lineEnd={subtaskLineEnd}
+        areaChoice={<CardAreaChoice card={card} onChange={change} />}
         onDropLine={(lineId, tabId) => {
           const item = lineById(lineId);
           if (item) void scheduleLine(item, { tabId });

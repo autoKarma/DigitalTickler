@@ -1,4 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useDialogFocus } from '@ui/focus/useDialogFocus';
 import { useEffect, useId, useRef } from 'react';
 import { hrefForCardAsProject, hrefForSettingsSection, hrefForSteps } from '@app/router';
 import type { Card } from '@domain/model';
@@ -58,8 +59,8 @@ function Overlay({ card, afterSkips, onClose }: Props & { card: Card }) {
 function Question({ card, afterSkips, onClose }: Props & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialog);
   useEffect(() => {
-    dialog.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };

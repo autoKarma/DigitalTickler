@@ -1,0 +1,108 @@
+/* One row of three areas (D-186), each on its area's tone. */
+.group {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.label {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.choice {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.choice + .choice {
+  border-left: 1px solid var(--color-line);
+}
+
+.choice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choice[data-area='morning'] {
+  background: var(--color-table-morning);
+}
+
+.choice[data-area='afternoon'] {
+  background: var(--color-table-afternoon);
+}
+
+.choice[data-area='evening'] {
+  background: var(--color-table-evening);
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice:has(input:checked) {
+  font-weight: var(--weight-medium);
+  box-shadow: inset 0 -3px 0 var(--color-ink);
+}
+
+.choice:has(input:checked)[data-area='morning'] {
+  background: var(--color-table-morning-bar);
+}
+
+.choice:has(input:checked)[data-area='afternoon'] {
+  background: var(--color-table-afternoon-bar);
+}
+
+.choice:has(input:checked)[data-area='evening'] {
+  background: var(--color-table-evening-bar);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.row[data-compact] {
+  border-inline: none;
+  border-radius: 0;
+}
+
+.row[data-compact] .choice {
+  flex: 1 1 auto;
+  padding: 0 2px;
+  font-size: var(--text-xs);
+}

@@ -155,6 +155,70 @@ describe('tableSlots', () => {
     const a = active({ categoryId: 'oneTime', dueDate: today });
     expect(tableSlots([a], [a], CATEGORIES)).toEqual([{ card: a, gap: false }]);
   });
+  describe('in morning, afternoon and evening (D-182)', () => {
+    const at = (hour: number) => `2026-12-01T${String(hour).padStart(2, '0')}:00:00.000Z`;
+    const daily = (title: string, hour: number, more: Partial<Card> = {}) => ({
+      ...active({ categoryId: 'daily', title }),
+      createdAt: at(hour),
+      ...more,
+    });
+    const oneTime = (title: string, hour: number) => ({
+      ...active({ categoryId: 'oneTime', dueDate: today, title }),
+      createdAt: at(hour),
+    });
+    const titles = (slots: ReturnType<typeof tableSlots>) => slots.map((s) => s.card.title);
+
+    it('keeps the old order while nothing has been moved: all in the middle area', () => {
+      const cards = [oneTime('Pay rent', 1), daily('Stretch', 2), daily('Bed', 3)];
+      expect(titles(tableSlots(cards, [], CATEGORIES))).toEqual(['Stretch', 'Bed', 'Pay rent']);
+    });
+
+    it('lays cards out by area, and by place inside an area', () => {
+      const cards = [
+        daily('Dishes', 1, { dayPart: 'evening', dayPlace: 1 }),
+        daily('Bed', 2, { dayPart: 'morning', dayPlace: 2 }),
+        daily('Stretch', 3, { dayPart: 'morning', dayPlace: 1 }),
+        oneTime('Pay rent', 4),
+      ];
+      expect(titles(tableSlots(cards, [], CATEGORIES))).toEqual([
+        'Stretch',
+        'Bed',
+        'Pay rent',
+        'Dishes',
+      ]);
+    });
+
+    it('puts a card with no place yet at the end of its area', () => {
+      const cards = [
+        daily('Bed', 1),
+        daily('Stretch', 2, { dayPart: 'afternoon', dayPlace: 1 }),
+        daily('Walk', 3, { dayPart: 'afternoon' }),
+      ];
+      expect(titles(tableSlots(cards, [], CATEGORIES))).toEqual(['Stretch', 'Bed', 'Walk']);
+    });
+
+    it('uses today’s moves for one-time cards; a remembered spot on one counts for nothing', () => {
+      const rent = oneTime('Pay rent', 1);
+      const mail = { ...oneTime('Mail', 2), dayPart: 'morning' as const, dayPlace: 1 };
+      const placed = { [rent.id]: { part: 'morning' as const, place: 1 } };
+      expect(titles(tableSlots([mail, rent], [], CATEGORIES, placed))).toEqual([
+        'Pay rent',
+        'Mail',
+      ]);
+    });
+
+    it('keeps a gap in its area, at its place', () => {
+      const bed = daily('Bed', 1, { dayPart: 'morning', dayPlace: 1 });
+      const stretch = daily('Stretch', 2, { dayPart: 'morning', dayPlace: 2 });
+      const dishes = daily('Dishes', 3, { dayPart: 'evening', dayPlace: 1 });
+      const slots = tableSlots([stretch, dishes], [bed], CATEGORIES);
+      expect(slots.map((s) => [s.card.title, s.gap])).toEqual([
+        ['Bed', true],
+        ['Stretch', false],
+        ['Dishes', false],
+      ]);
+    });
+  });
 });
 
 describe('the table of the day', () => {
@@ -164,6 +228,7 @@ describe('the table of the day', () => {
     done,
     skipped,
     finished: {},
+    placed: {},
   });
 
   it('starts empty, and starts again on a new day', () => {
@@ -172,6 +237,24 @@ describe('the table of the day', () => {
     expect(tableFor(yesterday, today)).toEqual(t([], []));
     const sameDay = t(['a'], ['a'], ['b']);
     expect(tableFor(sameDay, today)).toBe(sameDay);
+  });
+
+  it('reads a table stored before the areas on Today with nothing moved yet (D-182)', () => {
+    const old: Partial<TodayTable> = t(['a'], ['a'], ['b']);
+    delete old.placed;
+    expect(tableFor(old as TodayTable, today)).toEqual(t(['a'], ['a'], ['b']));
+    const moved = { ...t([], []), placed: { a: { part: 'evening' as const, place: 1 } } };
+    expect(tableFor(moved, today)).toBe(moved);
+    expect(tableFor({ ...moved, date: d('2026-12-02') }, today).placed).toEqual({});
+  });
+
+  it('keeps today’s moves through completing, skipping, undoing and condensing (D-182)', () => {
+    const placed = { a: { part: 'morning' as const, place: 1 } };
+    let table: TodayTable = { ...t([], []), placed };
+    table = tableAfterComplete(table, 'a', true);
+    expect(table.placed).toEqual(placed);
+    table = tableAfterSkip(table, 'b');
+    expect(condenseTable(tableAfterUndo(table, 'a')).placed).toEqual(placed);
   });
 
   it('reads a table stored before the skipped pile with an empty one (D-100)', () => {

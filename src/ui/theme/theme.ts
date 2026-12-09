@@ -49,6 +49,13 @@ export interface Swatch {
   skip: string;
   /** Text color with readable contrast on the paper. */
   ink: string;
+  /**
+   * Quieter text on the paper: the type label (`label`, about 80% ink) and the zone and
+   * metrics count (`soft`, about 70% ink). Never below 4.5:1, so on a bold paper they are
+   * a little stronger (11.3, D-181).
+   */
+  label: string;
+  soft: string;
 }
 
 /** User-configurable parts of the look (stored with the rest of Settings later). */
@@ -107,7 +114,33 @@ export function swatchFromBase(base: string, skip?: string): Swatch {
   const dark = ink === WHITE;
   const edge = adjust(base, -9, -20);
   const metric = dark ? adjust(base, 22, -10) : adjust(base, -17, -15);
-  return { paper: base.toLowerCase(), edge, metric, skip: skip ?? skipGrayFor(base, dark), ink };
+  return {
+    paper: base.toLowerCase(),
+    edge,
+    metric,
+    skip: skip ?? skipGrayFor(base, dark),
+    ink,
+    label: fadedInk(ink, base, 0.8),
+    soft: fadedInk(ink, base, 0.7),
+  };
+}
+
+/** WCAG AA for text. */
+const READABLE = 4.5;
+
+/**
+ * `ink` faded toward the paper to about `strength`, but no further than still reads at
+ * 4.5:1: the same as CSS opacity on a pastel, a little stronger on a bold color.
+ */
+export function fadedInk(ink: string, paper: string, strength: number): string {
+  const a = hexToRgb(ink);
+  const b = hexToRgb(paper);
+  for (let alpha = strength; alpha < 1; alpha += 0.05) {
+    const mix = (x: number, y: number) => Math.round(x * alpha + y * (1 - alpha));
+    const faded = rgbToHex({ r: mix(a.r, b.r), g: mix(a.g, b.g), b: mix(a.b, b.b) });
+    if (contrastRatio(faded, paper) >= READABLE) return faded;
+  }
+  return ink.toLowerCase();
 }
 
 /**
@@ -239,6 +272,8 @@ export function swatchVars(swatch: Swatch): Record<string, string> {
     '--swatch-metric': swatch.metric,
     '--swatch-skip': swatch.skip,
     '--swatch-ink': swatch.ink,
+    '--swatch-label': swatch.label,
+    '--swatch-soft': swatch.soft,
   };
 }
 

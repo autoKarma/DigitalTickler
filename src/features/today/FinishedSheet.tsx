@@ -1,4 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useDialogFocus } from '@ui/focus/useDialogFocus';
 import { useEffect, useId, useRef } from 'react';
 import type { Card } from '@domain/model';
 import { Button } from '@ui/Button/Button';
@@ -75,8 +76,8 @@ function SheetBody({
   const dialog = useRef<HTMLDivElement>(null);
   const skippedSection = useRef<HTMLElement>(null);
 
+  useDialogFocus(dialog);
   useEffect(() => {
-    dialog.current?.focus();
     const element = skippedSection.current;
     // jsdom has no scrollIntoView.
     if (section === 'skipped' && element && 'scrollIntoView' in element) {

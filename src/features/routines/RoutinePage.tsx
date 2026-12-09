@@ -16,12 +16,14 @@ import {
 import { useId, useRef, useState, type CSSProperties } from 'react';
 import { goBack, hrefFor, hrefForCard, routineIdFromHash } from '@app/router';
 import type { RenameResult } from '@domain/advance';
-import type { Card, Routine } from '@domain/model';
+import { DEFAULT_DAY_PART, type Card, type Routine } from '@domain/model';
 import { useAppStore } from '@state/index';
+import { AreaChoice } from '@ui/AreaChoice/AreaChoice';
 import { Button } from '@ui/Button/Button';
 import { ArrowDownIcon, ArrowUpIcon, CloseIcon, GripIcon, TrashIcon } from '@ui/icons/icons';
 import { Page } from '@ui/Page/Page';
 import styles from './RoutinePage.module.css';
+import { dragLabel, listAnnouncements } from '@ui/dnd/announcements';
 
 const NAME_PROBLEMS = {
   routineNameRequired: () => 'Give the routine a name.',
@@ -44,6 +46,8 @@ export default function RoutinePage() {
   const addToRoutine = useAppStore((s) => s.addToRoutine);
   const removeFromRoutine = useAppStore((s) => s.removeFromRoutine);
   const showToast = useAppStore((s) => s.showToast);
+  const areaChoices = useAppStore((s) => s.settings.dayPartChoices);
+  const areaNames = useAppStore((s) => s.settings.dayPartNames);
   const [reordering, setReordering] = useState(false);
   const listId = useId();
 
@@ -95,6 +99,17 @@ export default function RoutinePage() {
           routine={routine}
           rename={(name) => renameRoutine(routine.id, name)}
         />
+        {areaChoices && (
+          <AreaChoice
+            label="Time of day"
+            names={areaNames}
+            value={routine.dayPart ?? DEFAULT_DAY_PART}
+            onChange={(part) => {
+              // To the end of its new area on Today (D-186).
+              void saveRoutine({ ...routine, dayPart: part, dayPlace: null });
+            }}
+          />
+        )}
 
         <div className={styles.listHead}>
           <h2 id={listId} className={styles.heading}>
@@ -232,7 +247,12 @@ function ItemList({
     return <p className={styles.empty}>No items yet. Add the first one below.</p>;
   }
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={dragEnd}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      accessibility={{ announcements: listAnnouncements }}
+      onDragEnd={dragEnd}
+    >
       <SortableContext items={items.map((c) => c.id)} strategy={verticalListSortingStrategy}>
         <ul className={styles.list} aria-labelledby={labelledBy}>
           {items.map((card, index) => (
@@ -275,7 +295,7 @@ function Item({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: card.id });
+  } = useSortable({ id: card.id, data: dragLabel(card.title) });
   const style: CSSProperties = {
     transform: transform ? `translate3d(0, ${String(Math.round(transform.y))}px, 0)` : undefined,
     transition,

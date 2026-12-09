@@ -8,6 +8,7 @@ import { CardTypesSection } from './CardTypesSection';
 import { LayoutSettingsSection } from './LayoutSettingsSection';
 import { MetricsSettingsSection } from './MetricsSettingsSection';
 import { NudgesSettingsSection } from './NudgesSettingsSection';
+import { StarterPacksSection } from './StarterPacksSection';
 import { TabColorsSection } from './TabColorsSection';
 import { TodaySettingsSection } from './TodaySettingsSection';
 import styles from './Settings.module.css';
@@ -37,6 +38,7 @@ export default function SettingsPage() {
       <CalendarSettingsSection />
       <NudgesSettingsSection />
       <MetricsSettingsSection />
+      <StarterPacksSection />
       <BackupSection />
       <p className={styles.footer}>
         <a href={hrefFor('styleguide')}>Style guide</a>

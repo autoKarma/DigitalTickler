@@ -35,6 +35,7 @@ import {
   targetLabel,
 } from './reviewWording';
 import styles from './ZoneReview.module.css';
+import { dropAnnouncements } from '@ui/dnd/announcements';
 
 const TILE_WIDTH = 132;
 
@@ -151,7 +152,7 @@ function Review({
 
   const tile = (draft: ZoneCardDraft, caption?: string) => (
     <li key={draft.taskId} className={styles.tile}>
-      <Draggable id={draft.taskId}>
+      <Draggable id={draft.taskId} label={draft.card.title}>
         <button
           type="button"
           className={styles.tileButton}
@@ -188,6 +189,7 @@ function Review({
   return (
     <Page title={`New cards for ${zoneName}`} back={back}>
       <DndContext
+        accessibility={{ announcements: dropAnnouncements }}
         sensors={sensors}
         collisionDetection={pointerWithin}
         measuring={{ droppable: { strategy: MeasuringStrategy.WhileDragging, frequency: 100 } }}

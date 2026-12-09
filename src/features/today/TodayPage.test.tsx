@@ -67,6 +67,29 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
     expect(cardTitles()).toEqual(['Water plants', 'Call mom']);
   });
 
+  it('groups the table into its areas, each named above its first card (D-182, D-184)', async () => {
+    await setup(
+      [
+        { title: 'Pay rent' },
+        { title: 'Stretch', categoryId: 'daily', dueDate: null, dayPart: 'evening' },
+        { title: 'Make the bed', categoryId: 'daily', dueDate: null, dayPart: 'morning' },
+      ],
+      { dayPartNames: { morning: 'Early', afternoon: 'Midday', evening: 'Late' } },
+    );
+    expect(cardTitles()).toEqual(['Make the bed', 'Pay rent', 'Stretch']);
+    const areas = slots().map((slot) => [
+      slot.getAttribute('data-area'),
+      slot.querySelector('[class*="areaLabel"]')?.textContent,
+    ]);
+    expect(areas).toEqual([
+      ['morning', 'Early'],
+      ['afternoon', 'Midday'],
+      ['evening', 'Late'],
+    ]);
+    // The bars only come out while a card is carried.
+    expect(screen.queryByTestId('area-bars')).not.toBeInTheDocument();
+  });
+
   it('says so when nothing is on today’s tab', async () => {
     await setup([]);
     expect(screen.getByText('Nothing on today’s tab.')).toBeVisible();
@@ -123,6 +146,39 @@ describe('TodayPage (WL 8.1, 8.4, 8.5)', () => {
     expect(slots()).toHaveLength(1);
     expect(cardTitles()).toEqual(['Call mom']);
     expect((await repos.completions.forCard('c0')).map((r) => r.outcome)).toEqual(['skipped']);
+  });
+
+  describe('the time-of-day row in the tapped folder menu (D-186)', () => {
+    it('is not there unless turned on in Settings', async () => {
+      await setup([{ title: 'Call mom' }]);
+      await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
+      const dialog = screen.getByRole('dialog', { name: 'Skip “Call mom” to…' });
+      expect(within(dialog).queryByRole('group', { name: 'Time of day' })).toBeNull();
+    });
+
+    it('moves the card to the end of the area tapped, for today, and closes the menu', async () => {
+      const { store } = await setup(
+        [
+          { title: 'Call mom' },
+          { title: 'Pay rent' },
+          { title: 'Stretch', categoryId: 'daily', dueDate: null, dayPart: 'evening' },
+        ],
+        { dayPartChoices: true },
+      );
+      expect(cardTitles()).toEqual(['Call mom', 'Pay rent', 'Stretch']);
+      await userEvent.click(screen.getByRole('button', { name: 'Skip: Call mom' }));
+      const dialog = screen.getByRole('dialog', { name: 'Skip “Call mom” to…' });
+      const row = within(dialog).getByRole('group', { name: 'Time of day' });
+      expect(within(row).getByRole('radio', { name: 'Afternoon' })).toBeChecked();
+      await userEvent.click(within(row).getByRole('radio', { name: 'Evening' }));
+      await waitFor(() => {
+        expect(cardTitles()).toEqual(['Pay rent', 'Stretch', 'Call mom']);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+      expect(store.getState().table.placed.c0).toMatchObject({ part: 'evening' });
+    });
   });
 
   describe('skipping a one-time card (D-081, D-083)', () => {

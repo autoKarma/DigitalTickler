@@ -1,0 +1,63 @@
+/* The area bars (D-182, D-184): a slim column at the left edge while a card is carried. */
+.bars {
+  position: fixed;
+  top: 18vh;
+  bottom: 18vh;
+  left: env(safe-area-inset-left);
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 2.5rem;
+  pointer-events: none;
+}
+
+.bar {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-line);
+  border-left: none;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  box-shadow: var(--shadow-card);
+  transition:
+    transform var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.bar[data-area='morning'] {
+  background: var(--color-table-morning-bar);
+}
+
+.bar[data-area='afternoon'] {
+  background: var(--color-table-afternoon-bar);
+}
+
+.bar[data-area='evening'] {
+  background: var(--color-table-evening-bar);
+}
+
+.bar[data-over] {
+  border-color: var(--color-focus);
+  transform: translateX(6px);
+}
+
+/* The name, read from bottom to top. */
+.name {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
+  }
+}

@@ -81,6 +81,7 @@ async function populated(): Promise<TicklerDb> {
     createCompletion({ cardId: daily.id, date: d('2026-12-02'), outcome: 'completed' }, ctx),
   );
   await repos.meta.setLastOpened(d('2026-12-02'));
+  await repos.meta.setReviewDoneOn(d('2026-11-29'));
   return db;
 }
 
@@ -114,6 +115,7 @@ describe('export', () => {
     expect(backup.data.routines).toHaveLength(1);
     expect(backup.data.zones).toHaveLength(1);
     expect(backup.data.meta.lastOpened).toBe('2026-12-02');
+    expect(backup.data.meta.reviewDoneOn).toBe('2026-11-29');
   });
 });
 
@@ -202,6 +204,51 @@ describe('importing an older backup', () => {
     expect(restored.every((c) => c.metricsResetOn === null && c.movedFrom === null)).toBe(true);
   });
 
+  it('imports a v11 backup: everything in the middle area of Today, with the usual names (D-182)', async () => {
+    const current = await exportBackup(await populated(), ctx.clock);
+    const strip = (record: object) => {
+      const old: Record<string, unknown> = { ...record };
+      delete old.dayPart;
+      delete old.dayPlace;
+      delete old.dayPartNames;
+      return old;
+    };
+    const v11 = {
+      ...current,
+      schemaVersion: 11,
+      data: {
+        ...current.data,
+        settings: { ...strip(current.data.settings), schemaVersion: 11 },
+        cards: current.data.cards.map(strip),
+        routines: current.data.routines.map(strip),
+      },
+    };
+    const target = await freshDb();
+    expect(await importBackup(target, backupToJson(v11 as never), ctx)).toMatchObject({
+      ok: true,
+      fromVersion: 11,
+    });
+    const cards = await target.cards.toArray();
+    expect(cards.every((c) => c.dayPart === null && c.dayPlace === null)).toBe(true);
+    const routines = await target.routines.toArray();
+    expect(routines.every((r) => r.dayPart === null && r.dayPlace === null)).toBe(true);
+    expect((await target.settings.get(SETTINGS_KEY))?.dayPartNames).toEqual({
+      morning: 'Morning',
+      afternoon: 'Afternoon',
+      evening: 'Evening',
+    });
+  });
+
+  it('keeps a card’s remembered area through an export and import (D-182)', async () => {
+    const db = await populated();
+    const card = (await db.cards.toArray()).at(0);
+    if (!card) throw new Error('no card');
+    await db.cards.put({ ...card, dayPart: 'evening', dayPlace: 2 });
+    const target = await freshDb();
+    await importBackup(target, backupToJson(await exportBackup(db, ctx.clock)), ctx);
+    expect(await target.cards.get(card.id)).toMatchObject({ dayPart: 'evening', dayPlace: 2 });
+  });
+
   it('imports a v2 backup, whose metrics settings have no display (part 4.3)', async () => {
     const current = await exportBackup(await populated(), ctx.clock);
     const settings = current.data.settings as unknown as Record<string, unknown>;
@@ -254,7 +301,7 @@ function validData(): Record<string, unknown> {
     completions: [],
     routines: [],
     zones: [],
-    meta: { lastOpened: null },
+    meta: { lastOpened: null, reviewDoneOn: null },
   };
 }
 
@@ -388,6 +435,16 @@ describe('refused imports', () => {
         problems: [{ code: 'invalidDate', field: 'lastOpened' }],
       },
     ],
+    [
+      'a bad reviewDoneOn',
+      backupOf({ ...validData(), meta: { lastOpened: null, reviewDoneOn: 'Sunday' } }),
+      {
+        code: 'invalidRecord',
+        table: 'meta',
+        index: 0,
+        problems: [{ code: 'invalidDate', field: 'reviewDoneOn' }],
+      },
+    ],
   ])('refuses %s', async (_name, input, error) => {
     const db = await populated();
     const before = await snapshot(db);
@@ -466,6 +523,28 @@ describe('the backup repository (part 7.3c)', () => {
     expect(await target.meta.lastExported()).toBe('2026-12-01T08:00:00.000Z');
   });
 
+  it('keeps the later finished weekly review, the backup’s or this device’s (D-185)', async () => {
+    const backup = await exportBackup(await populated(), ctx.clock); // finished Nov 29
+    const json = backupToJson(backup);
+
+    const later = createRepositories(await freshDb());
+    await later.meta.setReviewDoneOn(d('2026-12-06'));
+    expect((await later.backup.replace(json, ctx)).ok).toBe(true);
+    expect(await later.meta.reviewDoneOn()).toBe('2026-12-06');
+
+    const earlier = createRepositories(await freshDb());
+    await earlier.meta.setReviewDoneOn(d('2026-11-22'));
+    expect((await earlier.backup.replace(json, ctx)).ok).toBe(true);
+    expect(await earlier.meta.reviewDoneOn()).toBe('2026-11-29');
+
+    // A backup from before reviews were kept in backups.
+    const old = { ...backup, data: { ...backup.data, meta: { lastOpened: d('2026-12-02') } } };
+    const device = createRepositories(await freshDb());
+    await device.meta.setReviewDoneOn(d('2026-12-06'));
+    expect((await device.backup.replace(JSON.stringify(old), ctx)).ok).toBe(true);
+    expect(await device.meta.reviewDoneOn()).toBe('2026-12-06');
+  });
+
   it('a refused import changes nothing', async () => {
     const db = await populated();
     const repos = createRepositories(db);
@@ -502,6 +581,6 @@ function validEmpty(): Record<string, unknown> {
     completions: [],
     routines: [],
     zones: [],
-    meta: { lastOpened: null },
+    meta: { lastOpened: null, reviewDoneOn: null },
   };
 }

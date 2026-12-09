@@ -1,9 +1,19 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useDialogFocus } from '@ui/focus/useDialogFocus';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { MENU_ALWAYS, menuFolders, type FileTarget } from '@domain/advance';
-import { isLocalDate, type Card, type CardKind, type LocalDate, type Tab } from '@domain/model';
+import {
+  isLocalDate,
+  type Card,
+  type CardKind,
+  type DayPart,
+  type DayPartNames,
+  type LocalDate,
+  type Tab,
+} from '@domain/model';
 import { addDays } from '@domain/tabs';
 import { TabRail } from '@features/cardEditor/TabRail';
+import { AreaChoice } from '@ui/AreaChoice/AreaChoice';
 import { Button } from '@ui/Button/Button';
 import { transitionFor } from '@ui/motion/presets';
 import styles from './Today.module.css';
@@ -59,6 +69,18 @@ export interface FolderMenuProps {
    * it today" button, and no date to pick. Dropping it on Daily does the same.
    */
   doToday?: (() => void) | undefined;
+  /**
+   * Opened by a tap on a card on today's table, with the time-of-day choices turned on
+   * (D-186): Morning · Afternoon · Evening at the top; a tap moves the card to the end of
+   * that area.
+   */
+  area?: AreaMove | undefined;
+}
+
+export interface AreaMove {
+  names: DayPartNames;
+  current: DayPart;
+  onMove: (part: DayPart) => void;
 }
 
 export interface SubtaskSchedule {
@@ -108,6 +130,7 @@ export function FolderMenu({
   back,
   onEdit,
   doToday,
+  area,
 }: FolderMenuProps) {
   const reduced = useReducedMotion() ?? false;
   return (
@@ -129,6 +152,7 @@ export function FolderMenu({
           <motion.div
             key="menu"
             className={styles.menu}
+            data-mode={mode}
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
@@ -151,6 +175,7 @@ export function FolderMenu({
               back={back}
               onEdit={onEdit}
               doToday={doToday}
+              area={area}
             />
           </motion.div>
         </>
@@ -176,6 +201,7 @@ function MenuBody({
   back,
   onEdit,
   doToday,
+  area,
 }: FolderMenuProps & { card: Card }) {
   const headingId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -204,9 +230,8 @@ function MenuBody({
     };
   }, [tabs.length, picking]);
 
-  useEffect(() => {
-    if (mode === 'tap') dialog.current?.focus();
-  }, [mode]);
+  // Tapped open: focus moves in and stays inside until it closes (D-181).
+  useDialogFocus(dialog, mode === 'tap');
   useEffect(() => {
     if (mode !== 'tap') return undefined;
     const onKey = (event: KeyboardEvent) => {
@@ -236,6 +261,18 @@ function MenuBody({
         {title ??
           (pull ? `Pull “${card.title}” to…` : menuHeading(card, kind, pastDay, schedule, fromBox))}
       </h2>
+      {mode === 'tap' && area && (
+        <div className={styles.menuArea}>
+          <AreaChoice
+            label="Time of day"
+            hideLabel
+            compact
+            names={area.names}
+            value={area.current}
+            onChange={area.onMove}
+          />
+        </div>
+      )}
       <p className={styles.menuHint}>
         {doToday
           ? mode === 'drag'

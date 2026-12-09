@@ -3,6 +3,7 @@ import type { Tab, TabId } from '@domain/model';
 import { swatchVars } from '@ui/theme/theme';
 import { useTheme } from '@ui/theme/useTheme';
 import styles from './TabRail.module.css';
+import { dragLabel } from '@ui/dnd/announcements';
 
 export interface TabRailProps {
   tabs: readonly Tab[];
@@ -52,7 +53,7 @@ function RailTab({
   onFile: (tabId: TabId) => void;
 }) {
   const theme = useTheme();
-  const { setNodeRef, isOver } = useDroppable({ id: tab.id });
+  const { setNodeRef, isOver } = useDroppable({ id: tab.id, data: dragLabel(tab.label) });
   return (
     <button
       ref={setNodeRef}

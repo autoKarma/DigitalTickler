@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { skipHeadStart } from './firstRun';
 import { captureScreen } from './screenshot';
 
 // Thursday 3 December 2026, so the tabs and dates are the same on every run.
@@ -38,7 +39,7 @@ test('Classic tickler: choose it, file behind a day and a month, see them in the
   await expect(page.getByRole('radio', { name: /Classic tickler/ })).toBeChecked();
   await captureScreen(page, testInfo, 'first-run-classic');
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await skipHeadStart(page);
 
   // Next week files on the 10th; Next month goes behind January (D-172).
   await page.getByRole('link', { name: 'New card' }).click();
@@ -78,7 +79,7 @@ test('Classic tickler has no month tab switch in Settings (part 10.1)', async ({
   await page.goto('/');
   await page.getByText('Classic tickler').click();
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await skipHeadStart(page);
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Calendar' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /A tab for each month/ })).toHaveCount(0);

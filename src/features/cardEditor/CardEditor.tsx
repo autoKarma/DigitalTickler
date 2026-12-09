@@ -61,6 +61,8 @@ import { FolderMenu } from '@features/today/FolderMenu';
 import { ColorRow } from './ColorRow';
 import { TypePicker } from './TypePicker';
 import styles from './CardEditor.module.css';
+import { dropAnnouncements } from '@ui/dnd/announcements';
+import { dragLabel } from '@ui/dnd/announcements';
 
 type Missing = Problem<RoutineFileProblemCode>[] | null;
 
@@ -99,21 +101,27 @@ export interface CardEditorProps {
   lineEnd?: DetailsEditorProps['lineEnd'];
   /** A project's subtask line dropped on a folder (its line end's button, 6.3b, D-121). */
   onDropLine?: (lineId: string, tabId: TabId) => void;
+  /** The Time of day row, under the type row, when turned on (D-186). */
+  areaChoice?: ReactNode;
 }
 
 /** The card, as something to pick up and drop on a folder or a routine. */
 function DraggableCard({
   enabled,
   target,
+  title,
   children,
 }: {
   enabled: boolean;
+  /** The card's title, for screen readers while it is carried (D-181). */
+  title: string;
   target: 'tab' | 'routine';
   children: ReactNode;
 }) {
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: CARD_DRAG_ID,
     disabled: !enabled,
+    data: dragLabel(title),
   });
   return (
     <div
@@ -155,6 +163,7 @@ export function CardEditor({
   metricsPanel,
   lineEnd,
   onDropLine,
+  areaChoice,
 }: CardEditorProps) {
   const keyboard = useKeyboardInset();
   // Toasts ("Filed …") sit above the File bar, so they never cover File (D-082).
@@ -333,6 +342,7 @@ export function CardEditor({
 
   return (
     <DndContext
+      accessibility={{ announcements: dropAnnouncements }}
       sensors={sensors}
       collisionDetection={pointerWithin}
       // The folders slide in after the drag starts: keep measuring where they are.
@@ -350,6 +360,7 @@ export function CardEditor({
           <DraggableCard
             enabled={(filable || routinable) && !filing}
             target={filable ? 'tab' : 'routine'}
+            title={card.title}
           >
             <IndexCard
               categoryId={card.categoryId}
@@ -546,6 +557,7 @@ export function CardEditor({
             }}
           />
         </div>
+        {areaChoice}
       </div>
       {selecting && (
         <SelectTextSheet

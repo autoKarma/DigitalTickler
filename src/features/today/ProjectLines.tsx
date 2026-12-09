@@ -4,6 +4,7 @@ import type { ProjectLine } from '@domain/advance';
 import { transitionFor } from '@ui/motion/presets';
 import { CalendarIcon } from '@ui/icons/icons';
 import styles from './Today.module.css';
+import { dragLabel } from '@ui/dnd/announcements';
 
 /** Drag ids of subtask lines on a project card (card ids never contain this). */
 export const SUBTASK_DRAG = 'subtask|';
@@ -77,6 +78,7 @@ function Line({
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: `${SUBTASK_DRAG}${row.card?.id ?? row.line.id}`,
     disabled: disabled || card === undefined,
+    data: dragLabel(text),
   });
   return (
     <motion.li

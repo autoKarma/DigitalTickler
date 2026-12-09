@@ -45,6 +45,7 @@ export interface Repositories {
   completions: ReturnType<typeof completionsRepo>;
   routines: ReturnType<typeof routinesRepo>;
   zones: ReturnType<typeof zonesRepo>;
+  packs: ReturnType<typeof packsRepo>;
   meta: ReturnType<typeof metaRepo>;
   backup: ReturnType<typeof backupRepo>;
 }
@@ -57,6 +58,7 @@ export function createRepositories(db: TicklerDb): Repositories {
     completions: completionsRepo(db),
     routines: routinesRepo(db),
     zones: zonesRepo(db),
+    packs: packsRepo(db),
     meta: metaRepo(db),
     backup: backupRepo(db),
   };
@@ -325,6 +327,47 @@ function zonesRepo(db: TicklerDb) {
   };
 }
 
+/** What a starter pack adds (part 11.5, D-187). */
+export interface PackRecords {
+  cards: readonly Card[];
+  routines: readonly Routine[];
+  zones: readonly Zone[];
+}
+
+/** Starter packs: everything a pack adds is saved, or taken away again, all or nothing. */
+function packsRepo(db: TicklerDb) {
+  return {
+    async add({ cards, routines, zones }: PackRecords): Promise<void> {
+      for (const card of cards) assertValid('cards', card);
+      for (const routine of routines) assertValid('routines', routine);
+      for (const zone of zones) assertValid('zones', zone);
+      await db.transaction('rw', [db.cards, db.routines, db.zones, db.categories], async () => {
+        for (const id of new Set(cards.map((c) => c.categoryId))) {
+          if (!(await db.categories.get(id))) throw new IntegrityError('unknownCategory', id);
+        }
+        await db.cards.bulkAdd([...cards]);
+        for (const routine of routines) {
+          const members = await db.cards.bulkGet(routine.cardIds);
+          const missing = routine.cardIds.find((_, i) => members[i] === undefined);
+          if (missing !== undefined) throw new IntegrityError('unknownCard', missing);
+        }
+        await db.routines.bulkAdd([...routines]);
+        await db.zones.bulkAdd([...zones]);
+      });
+    },
+    /** Undo: deletes what a pack added (its routines first, then their cards). */
+    async remove({ cards, routines, zones }: PackRecords): Promise<void> {
+      await db.transaction('rw', [db.cards, db.routines, db.zones, db.completions], async () => {
+        await db.routines.bulkDelete(routines.map((r) => r.id));
+        await db.zones.bulkDelete(zones.map((z) => z.id));
+        const ids = cards.map((c) => c.id);
+        await db.completions.where('cardId').anyOf(ids).delete();
+        await db.cards.bulkDelete(ids);
+      });
+    },
+  };
+}
+
 function metaRepo(db: TicklerDb) {
   return {
     /** The last day the app was opened, or null on the very first open. */
@@ -340,6 +383,26 @@ function metaRepo(db: TicklerDb) {
     },
     async setTodayTable(table: TodayTable): Promise<void> {
       await db.meta.put(table, 'todayTable');
+    },
+    /**
+     * Things moved between the Today table's areas (D-182): the cards and routines that
+     * remember their new spot, and today's table, all or nothing.
+     */
+    async arrangeToday(cards: readonly Card[], routines: readonly Routine[], table: TodayTable) {
+      for (const card of cards) assertValid('cards', card);
+      for (const routine of routines) assertValid('routines', routine);
+      await db.transaction('rw', [db.cards, db.routines, db.meta], async () => {
+        const ids = [...cards.map((c) => c.id), ...routines.map((r) => r.id)];
+        const found = [
+          ...(await db.cards.bulkGet(cards.map((c) => c.id))),
+          ...(await db.routines.bulkGet(routines.map((r) => r.id))),
+        ];
+        const missing = ids.find((_, i) => found[i] === undefined);
+        if (missing !== undefined) throw new IntegrityError('unknownCard', missing);
+        await db.cards.bulkPut([...cards]);
+        await db.routines.bulkPut([...routines]);
+        await db.meta.put(table, 'todayTable');
+      });
     },
     /** The day catch-up was last finished, or null if it never was (D-084). */
     async catchUpFrom(): Promise<LocalDate | null> {
@@ -389,17 +452,26 @@ export interface BackupSnapshot {
 
 /** Full backups (D-067; part 7.3c). Import replaces everything, all or nothing. */
 function backupRepo(db: TicklerDb) {
-  async function keepingLastExported<T>(write: () => Promise<T>): Promise<T> {
+  /**
+   * An import keeps when the data was last exported, and the later of the two finished
+   * weekly reviews, so an older backup doesn't offer a review that was done (D-185).
+   */
+  async function keepingOwnDates<T>(write: () => Promise<T>): Promise<T> {
     const lastExported = await db.meta.get('lastExported');
+    const reviewDoneOn = (await db.meta.get('reviewDoneOn')) as LocalDate | undefined;
     const result = await write();
     if (lastExported !== undefined) await db.meta.put(lastExported, 'lastExported');
+    const imported = (await db.meta.get('reviewDoneOn')) as LocalDate | undefined;
+    if (reviewDoneOn !== undefined && (imported === undefined || imported < reviewDoneOn)) {
+      await db.meta.put(reviewDoneOn, 'reviewDoneOn');
+    }
     return result;
   }
   return {
     export: (clock: Clock) => exportBackup(db, clock),
-    /** Replaces all data with the backup's; when it was last exported stays. */
+    /** Replaces all data with the backup's; see `keepingOwnDates` for what stays. */
     replace: (input: unknown, ctx: ModelContext): Promise<ImportResult> =>
-      keepingLastExported(() => importBackup(db, input, ctx)),
+      keepingOwnDates(() => importBackup(db, input, ctx)),
     async snapshot(clock: Clock): Promise<BackupSnapshot> {
       const backup = await exportBackup(db, clock);
       const keys = await db.meta.toCollection().primaryKeys();

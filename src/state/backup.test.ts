@@ -31,6 +31,18 @@ describe('backups in the store (part 7.3c)', () => {
     expect(await repos.meta.lastExported()).toBe('2026-12-03T12:00:00.000Z');
   });
 
+  it('an import of an older backup doesn’t offer a weekly review already finished (D-185)', async () => {
+    const { state } = await start();
+    const done = state().reviewDoneOn;
+    expect(done).not.toBeNull();
+    const { json } = await state().exportData();
+    const old = JSON.parse(json) as { data: { meta: Record<string, unknown> } };
+    old.data.meta = { lastOpened: '2026-12-02' };
+    const result = await state().importData(JSON.stringify(old));
+    expect(result.ok).toBe(true);
+    expect(state().reviewDoneOn).toBe(done);
+  });
+
   it('reads a backup before importing it', async () => {
     const { state } = await start();
     const { json } = await state().exportData();

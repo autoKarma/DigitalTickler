@@ -259,3 +259,14 @@
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
+
+/* The three areas' names (D-186). */
+.names {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+  max-width: 20rem;
+}

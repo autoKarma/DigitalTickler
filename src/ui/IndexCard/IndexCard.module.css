@@ -74,12 +74,13 @@
   font-weight: var(--weight-medium);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  opacity: 0.8;
+  /* Quieter, but readable on any paper (D-181). */
+  color: var(--swatch-label, inherit);
 }
 
 .zone {
   font-size: clamp(0.625rem, 3.2cqw, 0.8125rem);
-  opacity: 0.7;
+  color: var(--swatch-soft, inherit);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -13,8 +13,8 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-async function setup(titles = ['Make bed', 'Stretch', 'Vitamins']) {
-  const { store, repos } = await testStore({ firstRunDone: true });
+async function setup(titles = ['Make bed', 'Stretch', 'Vitamins'], dayPartChoices = false) {
+  const { store, repos } = await testStore({ firstRunDone: true, dayPartChoices });
   const ctx = testCtx();
   const cards = titles.map((title) =>
     createCard({ categoryId: 'daily', title, status: 'active' }, ctx),
@@ -174,5 +174,26 @@ describe('the routine screen (part 5.2b)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Take Make bed out of the routine' }));
     // The last item gone: the routine goes too (D-106).
     expect(await screen.findByText(/This routine isn’t in your box any more/)).toBeInTheDocument();
+  });
+});
+
+describe('the routine’s Time of day (D-186)', () => {
+  it('is not there unless turned on in Settings', async () => {
+    await setup();
+    expect(screen.queryByRole('group', { name: 'Time of day' })).toBeNull();
+  });
+
+  it('puts the routine in the area picked, at its end', async () => {
+    const { repos, morning } = await setup(undefined, true);
+    const row = screen.getByRole('group', { name: 'Time of day' });
+    expect(within(row).getByRole('radio', { name: 'Afternoon' })).toBeChecked();
+    await userEvent.click(within(row).getByRole('radio', { name: 'Morning' }));
+    await waitFor(async () => {
+      expect(await repos.routines.get(morning.id)).toMatchObject({
+        dayPart: 'morning',
+        dayPlace: null,
+      });
+    });
+    expect(within(row).getByRole('radio', { name: 'Morning' })).toBeChecked();
   });
 });
