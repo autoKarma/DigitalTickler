@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 11 — Polish and hardening
 - **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184). The weekly review quick fix done 2026-12-08 (D-185). 11.4c done 2026-12-08 (D-186); 11.4 is complete.
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184). The weekly review quick fix done 2026-12-08 (D-185). 11.4c done 2026-12-08 (D-186); 11.4 is complete. 11.5 split in two; 11.5a done 2026-12-09 (D-187).
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.5 (Starter templates: optional packs from the SHE notes), on `phase-11-polish`. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 — Polish and hardening**, part 11.5b (the starter packs as an optional last step of the first run), on `phase-11-polish`. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -115,10 +115,17 @@ None.
 - [x] 11.4a Today areas: domain and data — 2026-12-08 (D-183)
 - [x] 11.4b Today areas: on the table — 2026-12-08 (D-184)
 - [x] 11.4c Today areas: menu, editor and names — 2026-12-08 (D-186)
-- [ ] 11.5 Starter templates
+- [x] 11.5a Starter packs: the packs, from Settings — 2026-12-09 (D-187)
+- [ ] 11.5b Starter packs: on the first run
 - [ ] 11.6 Regression suite
 
 ## Hand-off notes (latest first)
+
+### 2026-12-09 — Part 11.5a
+- The user chose (D-187): packs in Settings and on the first run; a preview with tick boxes, then Add with Undo; all four packs (morning routine, evening routine, room lists, week plan); the week plan picks each job's day and a meal plan, with an easy way to skip it.
+- Built: `src/domain/packs/` (`content.ts`, `build.ts`), repository `packs`, store `addStarterPack`/`undoStarterPack`, `src/features/packs/` (`PackList`, `PackSheet`), Settings → Starter packs.
+- For 11.5b: put `<PackList onAdded={…} />` in a last first-run step with a Skip button; the sheets work there as they are.
+- Tests: `build.test.ts`, `state/packs.test.ts`, `PackSheet.test.tsx`, Settings section order; E2E `e2e/packs.spec.ts`, screenshots `pack-morning` and `pack-week`.
 
 ### 2026-12-08 — Part 11.4c, and the weekly review quick fix
 - Weekly review (D-185): the user wants a missed review offered every day until it's done or the next review day comes, which is what D-167 already did. The bug was that an import forgot `reviewDoneOn`. Backups now keep it, and an import keeps the later of the backup's and the device's.

@@ -127,6 +127,13 @@ import {
   type RemovedTask,
 } from '@domain/zones';
 import { addDays } from '@domain/tabs';
+import {
+  buildPack,
+  starterPack,
+  type PackChoices,
+  type PackId,
+  type PackResult,
+} from '@domain/packs';
 import { backupToJson, parseBackup, type ImportError, type ParseResult } from '@data/backup';
 import type { BackupSnapshot, Repositories } from '@data/repositories';
 import type { ReviewMoves } from '@data/db';
@@ -277,6 +284,13 @@ export interface AppState {
    * comes back.
    */
   saveRoutine: (routine: Routine) => Promise<void>;
+  /**
+   * Adds a starter pack's picks (part 11.5, D-187): its cards, routine or zones, saved all
+   * at once. Null when nothing was picked. What it returns goes to `undoStarterPack`.
+   */
+  addStarterPack: (id: PackId, choices: PackChoices) => Promise<PackResult | null>;
+  /** Undo: takes away everything a starter pack added. */
+  undoStarterPack: (added: PackResult) => Promise<void>;
   /** Renames a routine; refuses a blank name or one another routine has (D-109). */
   renameRoutine: (id: string, name: string) => Promise<RenameResult | null>;
   /** Moves one of a routine's items to a new place in its list. */
@@ -1399,6 +1413,32 @@ export function createAppStore({ connect, clock, newId, storage }: AppStoreDeps)
           cards: get().cards.map((c) => (c.routineId === id ? { ...c, routineId: null } : c)),
         });
         return routine;
+      },
+
+      async addStarterPack(id, choices) {
+        const { today, settings } = get();
+        const added = buildPack(starterPack(id), choices, today, settings, { clock, newId });
+        if (added.cards.length + added.routines.length + added.zones.length === 0) return null;
+        await (await repositories()).packs.add(added);
+        set({
+          cards: [...get().cards, ...added.cards],
+          routines: withRoutines(get().routines, added.routines, []),
+          zones: [...get().zones, ...added.zones],
+        });
+        return added;
+      },
+
+      async undoStarterPack(added) {
+        await (await repositories()).packs.remove(added);
+        const cards = new Set(added.cards.map((c) => c.id));
+        const routines = new Set(added.routines.map((r) => r.id));
+        const zones = new Set(added.zones.map((z) => z.id));
+        set({
+          cards: get().cards.filter((c) => !cards.has(c.id)),
+          routines: get().routines.filter((r) => !routines.has(r.id)),
+          zones: get().zones.filter((z) => !zones.has(z.id)),
+          todayRecords: get().todayRecords.filter((r) => !cards.has(r.cardId)),
+        });
       },
 
       createZone(name) {

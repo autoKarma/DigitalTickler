@@ -45,6 +45,7 @@ export interface Repositories {
   completions: ReturnType<typeof completionsRepo>;
   routines: ReturnType<typeof routinesRepo>;
   zones: ReturnType<typeof zonesRepo>;
+  packs: ReturnType<typeof packsRepo>;
   meta: ReturnType<typeof metaRepo>;
   backup: ReturnType<typeof backupRepo>;
 }
@@ -57,6 +58,7 @@ export function createRepositories(db: TicklerDb): Repositories {
     completions: completionsRepo(db),
     routines: routinesRepo(db),
     zones: zonesRepo(db),
+    packs: packsRepo(db),
     meta: metaRepo(db),
     backup: backupRepo(db),
   };
@@ -320,6 +322,47 @@ function zonesRepo(db: TicklerDb) {
       await db.transaction('rw', db.zones, db.cards, async () => {
         await db.cards.bulkPut([...cards]);
         await db.zones.delete(id);
+      });
+    },
+  };
+}
+
+/** What a starter pack adds (part 11.5, D-187). */
+export interface PackRecords {
+  cards: readonly Card[];
+  routines: readonly Routine[];
+  zones: readonly Zone[];
+}
+
+/** Starter packs: everything a pack adds is saved, or taken away again, all or nothing. */
+function packsRepo(db: TicklerDb) {
+  return {
+    async add({ cards, routines, zones }: PackRecords): Promise<void> {
+      for (const card of cards) assertValid('cards', card);
+      for (const routine of routines) assertValid('routines', routine);
+      for (const zone of zones) assertValid('zones', zone);
+      await db.transaction('rw', [db.cards, db.routines, db.zones, db.categories], async () => {
+        for (const id of new Set(cards.map((c) => c.categoryId))) {
+          if (!(await db.categories.get(id))) throw new IntegrityError('unknownCategory', id);
+        }
+        await db.cards.bulkAdd([...cards]);
+        for (const routine of routines) {
+          const members = await db.cards.bulkGet(routine.cardIds);
+          const missing = routine.cardIds.find((_, i) => members[i] === undefined);
+          if (missing !== undefined) throw new IntegrityError('unknownCard', missing);
+        }
+        await db.routines.bulkAdd([...routines]);
+        await db.zones.bulkAdd([...zones]);
+      });
+    },
+    /** Undo: deletes what a pack added (its routines first, then their cards). */
+    async remove({ cards, routines, zones }: PackRecords): Promise<void> {
+      await db.transaction('rw', [db.cards, db.routines, db.zones, db.completions], async () => {
+        await db.routines.bulkDelete(routines.map((r) => r.id));
+        await db.zones.bulkDelete(zones.map((z) => z.id));
+        const ids = cards.map((c) => c.id);
+        await db.completions.where('cardId').anyOf(ids).delete();
+        await db.cards.bulkDelete(ids);
       });
     },
   };

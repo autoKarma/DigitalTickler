@@ -32,7 +32,7 @@ const openToday = async (page: Page) => {
 const todayCard = (page: Page, title: string) =>
   page.getByRole('list', { name: 'Today’s cards' }).getByRole('article', { name: title });
 
-test('Settings is one page with a section per area (parts 7.3a, 7.3b, 9.4, 10.3)', async ({
+test('Settings is one page with a section per area (parts 7.3a, 7.3b, 9.4, 10.3, 11.5)', async ({
   page,
 }, testInfo) => {
   await openSettings(page);
@@ -45,6 +45,7 @@ test('Settings is one page with a section per area (parts 7.3a, 7.3b, 9.4, 10.3)
     'Calendar',
     'Nudges',
     'Metrics',
+    'Starter packs',
     'Backup',
   ]);
   await captureScreen(page, testInfo, 'settings');

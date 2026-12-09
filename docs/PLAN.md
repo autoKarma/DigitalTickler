@@ -393,6 +393,17 @@ The Today table in three areas, so the cards lie in the order of the day (WISHLI
 ### 11.5 Starter templates
 - Optional packs from the SHE notes: "up and dressed" morning routine, make the bed, room-by-room zone lists, basic week plan.
 - **WL:** SHE notes.
+- Split in two (2026-12-09, D-187):
+
+#### 11.5a The packs, and adding them from Settings
+- Four packs: Up and dressed (a morning routine, Make the bed one of its items), Evening wind-down (an evening routine), Room lists (zones with daily, weekly and monthly tasks), Basic week plan (weekly cards on chosen days, with an optional meal plan).
+- Settings → Starter packs: each pack opens a preview with a tick box per item; Add makes what is ticked, with Undo.
+- Tests: domain (content, picks, building each pack), store and repository (add, Undo), the preview sheet, E2E from Settings.
+- Done (D-187).
+
+#### 11.5b The packs on the first run
+- An optional last step of the first run, "Want a head start?", with the same packs and a Skip button.
+- Tests: component and E2E (skip, and add a pack during the first run).
 
 ### 11.6 Regression suite
 - Full E2E journey suite and visual baselines for key screens.

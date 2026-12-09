@@ -113,6 +113,7 @@ describe('SettingsPage', () => {
       'Calendar',
       'Nudges',
       'Metrics',
+      'Starter packs',
       'Backup',
     ]);
   });

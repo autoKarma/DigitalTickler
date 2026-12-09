@@ -992,3 +992,20 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Data (Claude):** `settings.dayPartChoices` (false), added to the same schema version 12 as the other area fields, since version 12 hasn't been released. `todayAreaOf(state, id)` in `@state/selectors` gives an entry's area on today's table.
 - **Default names stay (user, 2026-12-09):** asked about AM / Aft / PM as the defaults, the user kept Morning / Afternoon / Evening and will rename them in Settings if they want.
 
+**D-187 · 2026-12-09 · 11.5a · user + Claude** — **Starter packs** (PLAN 11.5; WL "Notes from the Sidetracked Home Executive").
+- *The user's choices:*
+  - **Where:** Settings at any time, plus an optional last step on the first run (11.5b).
+  - **Adding:** a preview of everything in the pack, each with a tick box; untick what you don't want, then Add. A toast says what was added, with Undo.
+  - **Packs:** all four offered. *Up and dressed* (morning routine), *Evening wind-down* (evening routine, the notes' "evening plan"), *Room lists* (zones), and *Basic week plan*. Make the bed is an item of the morning routine, not a pack of its own.
+  - **Week plan:** a day for each job, with sensible days already chosen, plus a meal plan (what kind of meal each day). The user asked for an easy way to skip it.
+- *Claude's choices:*
+  - **Skipping the meals:** one tick box, "Add a meal plan to “Plan meals”", on by default. Untick it and the seven meal choices disappear. The meal plan goes in the notes of the Plan meals card, one line a day in the user's week order ("Monday: Simple"), so it is in front of you when you plan meals. Without the Plan meals job there is no meal plan. The meal kinds are Simple, Elaborate and Crockpot (from the notes), plus Leftovers and Eat out.
+  - **Contents:**
+    - The morning routine: Get up before everyone else; Get dressed, down to your shoes; Make the bed; Eat breakfast; Look over today's cards. In Morning.
+    - The evening routine: Tidy up for 15 minutes; Set out tomorrow's clothes; Look over tomorrow's cards; Lights out on time. In Evening.
+    - The room lists: Kitchen, Bathroom, Bedroom and Living room, each with daily, weekly and monthly tasks. They are zones only; the user makes their cards on each zone's page, with the usual review (D-164), so nothing lands on Today unasked.
+    - The week plan: Laundry (Monday), Clean the house (Thursday), Plan meals (Friday), Grocery shopping (Saturday), Free day (Sunday). They are weekly recurring cards; in Daily / Weekly / Monthly they live behind Weekly (D-173).
+  - **No doubles:** a routine or zone the user already has by that name starts unticked, with a note saying so.
+  - **Wording:** Settings → "Starter packs", with "Look inside" on each pack (read out as "Look inside “Up and dressed”"). The sheet's button reads "Add N" and is off when nothing is ticked.
+  - **Structure:** pack content and building in `src/domain/packs/` (pure; `buildPack` files cards the same way the editor does). Repository `packs.add` / `packs.remove` save or take away everything in one transaction. Store `addStarterPack` / `undoStarterPack`. The screens are in `src/features/packs/` (`PackList`, `PackSheet`), shared with the first run in 11.5b.
+
