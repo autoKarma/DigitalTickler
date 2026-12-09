@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
 const isCI = !!process.env.CI;
+/** Visual baselines (D-190) are checked on CI, or locally with VISUAL=1. */
+const checkVisuals = isCI || !!process.env.VISUAL;
 
 export default defineConfig({
   testDir: './e2e',
@@ -10,6 +12,12 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   ...(isCI ? { workers: 2 } : {}),
+  // The baselines are made on CI: a missing one is written there (and uploaded) instead of
+  // failing, then committed. Elsewhere fonts differ (D-166), so they aren't compared.
+  snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{arg}{ext}',
+  ignoreSnapshots: !checkVisuals,
+  updateSnapshots: isCI ? 'missing' : 'none',
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
     baseURL: `http://localhost:${String(PORT)}`,

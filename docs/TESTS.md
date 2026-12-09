@@ -20,12 +20,16 @@ Run everything with `npm run check && npm run test:e2e` (see CLAUDE.md §10).
 
 Files a test writes for upload go through `plainPath` (`e2e/files.ts`). A file chosen from a folder whose name has a curly apostrophe or an emoji, as many test titles here do, reaches the page's file input empty-handed.
 
+## Visual baselines
+
+`e2e/visual.spec.ts` compares 14 key screens per project with baselines in `e2e/__screenshots__/<project>/` (D-190). They are made and checked on CI only, because its fonts differ from other machines. To accept a deliberate change, delete the screen's file, push, and commit the new one from the CI `screenshots` artifact.
+
 ## Wish list → tests
 
 | Wish list | E2E specs | Unit |
 |---|---|---|
 | 1 Every kind of task | `cardEditor`, `cardTypes`, `ideas`, `projects`, `journeys` | `domain/model`, `domain/recurrence` |
-| 2 Visual, mobile, fast | `performance` (1,000-card box), `motion` (4× CPU), `pwa`, `shell`, `smoke`; budget and Lighthouse in CI | — |
+| 2 Visual, mobile, fast | `visual` (baselines), `performance` (1,000-card box), `motion` (4× CPU), `pwa`, `shell`, `smoke`; budget and Lighthouse in CI | — |
 | 3 Feels like index cards; the card box | `cardBox`, `motion`, `filing` | `features/cardBox` |
 | 4 Three modes, crossover later | `smoke`, `shell` (first run), `broad`, `classic`, `modeSwitch`, `journeys` (box) | `domain/tabs` |
 | 5 Card and tab colors, custom types | `settings`, `cardTypes`, `typeRow`, `styleguide` | `domain/model/category`, `features/settings` |

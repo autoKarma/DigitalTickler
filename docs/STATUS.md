@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 11 — Polish and hardening
 - **Branch:** `phase-11-polish` (restarted from `main` after PR #13 merged)
-- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184). The weekly review quick fix done 2026-12-08 (D-185). 11.4c done 2026-12-08 (D-186); 11.4 is complete. 11.5 split in two; 11.5a done 2026-12-09 (D-187); 11.5b done 2026-12-09 (D-188). 11.6 split in two; 11.6a done 2026-12-09 (D-189).
+- **State:** Phase 10 merged. On 2026-12-07 the quick fixes were done on `phase-11-polish`, first the lost-cards fix (D-177, persistent storage), then the six layout and editing fixes (D-178). PR #13 merged on 2026-12-07; `phase-11-polish` restarted from `main`. 11.1 done 2026-12-07 (D-179); 11.2 done 2026-12-07 (D-180). PR #14 (11.1 and 11.2) merged 2026-12-08. 11.3 done 2026-12-08 (D-181), pushed after #14 was merged. Morning, afternoon and evening on Today moved up to 11.4 and designed with the user (D-182); 11.4a done 2026-12-08 (D-183); 11.4b done 2026-12-08 (D-184). The weekly review quick fix done 2026-12-08 (D-185). 11.4c done 2026-12-08 (D-186); 11.4 is complete. 11.5 split in two; 11.5a done 2026-12-09 (D-187); 11.5b done 2026-12-09 (D-188). 11.6 split in two; 11.6a done 2026-12-09 (D-189); 11.6b done 2026-12-09 (D-190). Phase 11 is complete; its PR to `main` is open.
 
 ## Next up
-**Phase 11 — Polish and hardening**, part 11.6b (visual baselines for key screens, made on CI from the household fixture), on `phase-11-polish`. It is the phase's last part, so the PR to `main` follows it. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
+**Phase 11 is complete.** Its PR from `phase-11-polish` to `main` waits for review and merge by a person. After the merge, Phase 12 is the future outline in PLAN (follow-up tasks first, D-116); it needs detailing with the user. Ask the user to check on their Android phone that Settings → Backup says the cards are kept for good.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -118,9 +118,13 @@ None.
 - [x] 11.5a Starter packs: the packs, from Settings — 2026-12-09 (D-187)
 - [x] 11.5b Starter packs: on the first run — 2026-12-09 (D-188)
 - [x] 11.6a Regression suite: journeys and the coverage map — 2026-12-09 (D-189)
-- [ ] 11.6b Regression suite: visual baselines
+- [x] 11.6b Regression suite: visual baselines — 2026-12-09 (D-190)
 
 ## Hand-off notes (latest first)
+
+### 2026-12-09 — Part 11.6b
+- Built (D-190): `e2e/visual.spec.ts`, 14 full-page baselines per project in `e2e/__screenshots__/<project>/`, made on CI (the `screenshots` artifact) and committed. Compared on CI only; `VISUAL=1` compares locally.
+- To accept a deliberate UI change: delete the screen's baseline, push, and commit the new one from the CI artifact.
 
 ### 2026-12-09 — Part 11.6a
 - Built (D-189): `e2e/journeys.spec.ts` with three journeys: a new household's first week (head start → Today → catch-up → weekly review → backup restored in a fresh browser), a lived-in household's Monday to Wednesday (overdue card, routine, weekly card, skip to a date, zone cards, Leave blank), and a layout switch there and back. Screenshots `journey-first-day`, `journey-household`, `journey-household-weekly`.

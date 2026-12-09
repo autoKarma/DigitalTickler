@@ -29,6 +29,7 @@ const DAY = 86_400_000;
 const daysBefore = (n: number) =>
   new Date(Date.parse(`${HOUSEHOLD_DAY}T00:00:00Z`) - n * DAY).toISOString().slice(0, 10);
 const STAMP = '2026-11-30T09:00:00.000Z';
+const HALL_STEPS = ['Buy paint', 'Tape the edges', 'First coat', 'Second coat'];
 
 /** The household, from an exported template whose first card gives the card shape. */
 export function household(template: Backup): Backup {
@@ -98,15 +99,24 @@ export function household(template: Backup): Backup {
       dueDate: '2026-12-20',
       details: [
         { id: 'h-hall-t', type: 'text', text: 'Soft white, two coats.' },
-        ...['Buy paint', 'Tape the edges', 'First coat', 'Second coat'].map((text, i) => ({
+        ...HALL_STEPS.map((text, i) => ({
           id: `h-hall-${String(i + 1)}`,
           type: 'checklist',
           text,
           checked: i === 0,
-          subtaskCardId: null,
+          subtaskCardId: `subtask-h-hall-${String(i + 1)}`,
         })),
       ],
     }),
+    // Each line of the project is backed by a one-time card that waits with it (D-117).
+    ...HALL_STEPS.map((text, i) =>
+      card(`subtask-h-hall-${String(i + 1)}`, `Paint the hall: ${text}`, {
+        categoryId: 'oneTime',
+        projectId: 'h-hall',
+        filedOn: daysBefore(7),
+        ...(i === 0 ? { status: 'done', doneAt: STAMP } : {}),
+      }),
+    ),
     card('h-garden', 'Plan a spring garden', { categoryId: 'idea', tabId: 'someday' }),
   ];
   // Last week: the routine done most days, the plants watered, the dog walked; Monday's
@@ -198,7 +208,7 @@ export async function openHousehold(page: Page, testInfo: TestInfo): Promise<voi
     .getByRole('dialog', { name: 'Import this backup?' })
     .getByRole('button', { name: 'Replace my data' })
     .click();
-  await expect(page.getByText('Imported 11 cards')).toBeVisible();
+  await expect(page.getByText('Imported 15 cards')).toBeVisible();
   await page.getByRole('link', { name: 'Today' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 }

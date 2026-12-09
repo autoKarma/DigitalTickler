@@ -1023,3 +1023,10 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Files for upload go to a plain path** (`e2e/files.ts`). Found while writing the first journey: a backup saved under `testInfo.outputPath`, whose folder name carries the test title with its curly apostrophe or emoji, reached the welcome screen's file input empty, so the restore silently did nothing. This is a test-harness limit, not an app bug: the same file restores from a plain path.
 - `docs/TESTS.md` maps each wish-list item to the specs and unit folders that cover it, with follow-up tasks marked as not built yet.
 
+**D-190 · 2026-12-09 · 11.6b · Claude** — **Visual baselines for the key screens** (PLAN 11.6b).
+- `e2e/visual.spec.ts` compares 14 screens per project with `toHaveScreenshot`, full page: the welcome screen, the head start, an empty Today, and, from the household fixture (D-189), Today, the card box, a folder, the editor for a project and for a recurring card, a routine, Cards, a zone, catch-up, Settings, and the weekly review on the next Sunday. The fixture's fixed ids let the spec open screens by address (`#/card/h-hall`).
+- **Made and checked on CI only.** CI's fonts differ from the cloud container's (D-166), so baselines made here would never match. The config writes a missing baseline on CI instead of failing (`updateSnapshots: 'missing'`); the `screenshots` artifact carries `e2e/__screenshots__/`, and the files are committed from there. Elsewhere `ignoreSnapshots` skips the comparison, but the steps still run; `VISUAL=1` compares locally on a machine with CI's fonts.
+- **To accept a changed screen:** delete its file in `e2e/__screenshots__/<project>/`, push, and commit the new one from the CI artifact. A deliberate UI change thus shows up in review as a changed picture.
+- Each screen is a soft check, so one changed screen still lets the rest be compared. A screen may differ by 0.2% of its pixels (antialiasing), no more. Motion is reduced and the toast dismissed first; Playwright also stops animations and hides the caret.
+- The household fixture gained the project's four subtask cards (D-117), as the app would have made them.
+

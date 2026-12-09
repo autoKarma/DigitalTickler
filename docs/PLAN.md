@@ -420,6 +420,7 @@ The Today table in three areas, so the cards lie in the order of the day (WISHLI
 - `toHaveScreenshot` baselines for the key screens, drawn from the household fixture with a fixed clock and no motion.
 - The baselines are made on CI (its fonts differ from the cloud container's, D-166) and committed; they are checked on CI only.
 - Tests: the baseline spec; the phase PR follows.
+- Done (D-190).
 
 ---
 
