@@ -61,3 +61,6 @@ Files a test writes for upload go through `plainPath` (`e2e/files.ts`). A file c
 | Accessibility, keyboard | `a11y` | — |
 | Editor's button row on one line (13.1, D-195) | `editorBar` | `features/cardEditor` |
 | Swipe a toast away (13.2, D-196) | `toastSwipe` | `ui/Toast` |
+| Typing in a long checklist stays quick (13.3, D-197) | `performance` | `features/cardEditor`, `ui/keyboard` |
+| Scrolling Today over a routine (13.4, D-199) | `routineScroll` | — |
+| Swiping between days: the day pager, finishing ahead, projects ahead (13.5, 13.6, D-200, D-201, D-202) | `dayPager` | `domain/advance/otherDay`, `features/today` |

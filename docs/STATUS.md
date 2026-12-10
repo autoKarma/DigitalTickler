@@ -4,11 +4,11 @@
 
 ## Current position
 - **Phase:** 13 — Polish from daily use
-- **Branch:** `phase-13-solo-polish` (from `main` after PR #16, Phase 12, merged)
-- **State:** Phase 12 merged on 2026-12-10. The user put sync, family and the app-store wrapper on hold and chose to polish the one-person app first (D-195). 13.1 done 2026-12-10 (D-195). 13.2 done 2026-12-10 (D-196). Both logged quick fixes are done; the phase's PR is open.
+- **Branch:** `phase-13-solo-polish` (started again from `main` after PR #17, 13.1–13.2, merged)
+- **State:** 13.1 and 13.2 merged in PR #17. 13.3 (checklist typing lag) done 2026-12-10 (D-197). 13.4 (scrolling over a routine) done 2026-12-10 (D-199). 13.5 (the day pager) done 2026-12-10 (D-200). 13.6 (finishing ahead) done 2026-12-10 (D-201), with projects on a day ahead added (D-202). 13.7 (changing a past day) done 2026-12-10 (D-203). The phase's PR is open.
 
 ## Next up
-**Phase 13's PR** from `phase-13-solo-polish` to `main` waits for review and merge by a person. Phase 13 can take more parts if the user logs more improvements (on this branch before the merge, or a new part after it).
+**Phase 13's PR** (13.3–13.7) from `phase-13-solo-polish` to `main` waits for review and merge by a person. Phase 13 can take more parts if the user logs more improvements.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -130,8 +130,42 @@ None.
 ### Phase 13 — Polish from daily use
 - [x] 13.1 The new-card button row on one line — 2026-12-10 (D-195)
 - [x] 13.2 Swipe a toast away — 2026-12-10 (D-196)
+- [x] 13.3 Typing in a long checklist stays quick — 2026-12-10 (D-197)
+- [x] 13.4 Scrolling Today over a routine — 2026-12-10 (D-199)
+- [x] 13.5 Swiping between days: the day pager — 2026-12-10 (D-198, D-200)
+- [x] 13.6 Finishing a card from a future day — 2026-12-10 (D-201, D-202)
+- [x] 13.7 Changing a past day — 2026-12-10 (D-203)
 
 ## Hand-off notes (latest first)
+
+### 2026-12-10 — Part 13.7
+- Built (D-203): `pastMarkChoices` and `changePastMark` in `src/domain/advance/otherDay.ts`; the store's `changePastDay` (reuses `changeCatchUp`; Undo is `undoCatchUp`); `PastDay` and `PastMarkSheet` in `OtherDay.tsx` (the sheet, and `FolderMenu` for a one-time skip). Tests: `otherDay.test.ts`, `src/state/pastDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts` (screenshot `day-past-mark`).
+- A tap on a past day's card now opens the sheet, not the card: E2E steps that opened a card from a past day click Open card.
+- Phase 13 is complete for now; its PR is open.
+
+### 2026-12-10 — Part 13.6, projects on a day ahead
+- Built (D-202): `FutureDay` in `OtherDay.tsx` draws a project with `ProjectLines` and its span, and opens `FolderMenu` (tap mode) to move the project or schedule a subtask; `canFinishAhead` takes projects. Tests: `otherDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts`.
+- On a project with lines, the lines cover the middle of the right (move) half, on Today as well; only its top, with ▷▷, takes a tap. The E2E test taps there.
+
+### 2026-12-10 — Part 13.6
+- Built (D-201): `canFinishAhead` in `src/domain/advance/otherDay.ts`; `FutureDay` in `OtherDay.tsx` finishes with `completeInBox` and shows the toast. Tests: `otherDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts`.
+- For 13.7: catch-up already marks past days (`catchUpOutcome`, `reopenCard` in `src/domain/advance/catchUp.ts`, and the catch-up screen's store actions); `PastDay` in `OtherDay.tsx` lists the cards. Clearing a mark means deleting that day's record (and, for a one-time card, `reopenCard`). Past records come from the store's `pastRecords`.
+- A swipe within a moment of a put-back (while Today's cards are still sliding into place) can spring back without changing the day. The E2E helper waits for `document.getAnimations()` to be empty first. Not looked into further.
+
+### 2026-12-10 — Part 13.5
+- Built (D-200): `src/domain/advance/otherDay.ts` (`futureDayCards`, `pastDay`, `pagerOffset`, `DAY_PAGER_DAYS`); `src/features/today/dayPager.ts` (the day shown, `dayTitle`), `useDaySwipe.ts`, `OtherDay.tsx` (`PastDay`, `FutureDay`); `TodayPage` wraps the page in the swipe area, renders the table through `renderTable()` (a render function, so the table keeps its state) and `DayNav`. Tests: `otherDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts`.
+- For 13.6: `FutureDay` draws `TodayCard` with `disabled`; give it `onComplete`. The finish should go through the table's store action so it lands on today's done pile with Undo and Put back (`completeOnTable`, `finished` in `TodayTable`). A recurring card finished ahead counts on that day's occurrence (`pulledFrom`-like, D-102): see `pullCard` in `src/domain/advance/pull.ts`.
+- Visual baselines: `today`, `today-empty` and `card-box` (both projects) made again on CI run 48555074261 for the ‹ › buttons; desktop `editor-project` from run 48548707365 (13.3: the browser now sizes the details lines, 1 px higher). The environment now also allows `productionresultssa3` and `productionresultssa14.blob.core.windows.net` for artifacts.
+- Swiping in E2E: swipe from the heading, not the middle of `main`: on a long page that point can be under the toast, which has its own swipe. Wait for `document.getAnimations()` to be empty before a screenshot.
+
+### 2026-12-10 — Part 13.4
+- Built (D-199): `.items` in `RoutineCard.module.css` no longer sets `overscroll-behavior`. Test: `e2e/routineScroll.spec.ts`.
+- Touch scrolling in tests: CDP `Input.dispatchTouchEvent` moves scroll the page; `Input.synthesizeScrollGesture` did nothing here. Whether a contained list traps a swipe depends on the layout: in a short viewport the old CSS passed, so the spec adds room below the table instead.
+
+### 2026-12-10 — Part 13.3
+- Built (D-197): `DetailsEditor` sizes only new or changed lines; `autosize` is a no-op where `field-sizing: content` works (`sizesByItself`). Tests: `DetailsEditor.test.tsx`, `autosize.test.ts`, the checklist timing in `e2e/performance.spec.ts`.
+- To profile typing: a throwaway Playwright spec with `Emulation.setCPUThrottlingRate` 4 and `Profiler.start/stop` over CDP, then sum self time by function. A `requestAnimationFrame` in the page under test stalls `keyboard.type` here; time with `setTimeout(0)` instead.
+- For 13.5: Today is `src/features/today/TodayPage.tsx` (dnd-kit table, 742 lines); `todayCards` / `placeCard` in `src/domain/advance/today.ts` decide what is on a day's table; past days come from `CompletionRecord`s by date plus `doneAt` for done one-time cards. The toast's swipe rule (`src/ui/Toast/swipe.ts`) can serve the page swipe.
 
 ### 2026-12-10 — Part 13.2
 - Built (D-196): `src/ui/Toast/swipe.ts` (`swipeDismisses`, `SWIPE_START`) and pointer handling in `Toast.tsx` (`data-swipe` on the toast). `e2e/toastSwipe.spec.ts` swipes with CDP touch events on the phone project and the mouse on desktop.

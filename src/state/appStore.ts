@@ -11,6 +11,8 @@ import {
   CATCH_UP_DAYS,
   catchUpOutcome,
   catchUpMove,
+  changePastMark,
+  type PastChange,
   archiveProject,
   completeCard,
   condenseTable,
@@ -204,7 +206,12 @@ export interface AppState {
    * recorded on that past day (D-086, D-087; `catchUpMove`).
    */
   moveFromCatchUp: (item: CatchUpItem, target: FileTarget) => Promise<CatchUpChange | null>;
-  /** Undo for a catch-up answer or refile. */
+  /**
+   * Changes a card's mark on a past day shown on Today (part 13.7, D-203; `changePastMark`):
+   * done, skipped (a one-time card to a folder or date), or cleared. Undo is `undoCatchUp`.
+   */
+  changePastDay: (item: CatchUpItem, change: PastChange) => Promise<CatchUpChange | null>;
+  /** Undo for a catch-up answer or refile, or a past day's changed mark. */
   undoCatchUp: (change: CatchUpChange) => Promise<void>;
   /**
    * Marks several past items at once: a routine card's "Done: all" or "Skip the rest" in
@@ -1176,6 +1183,26 @@ export function createAppStore({ connect, clock, newId, storage }: AppStoreDeps)
             clock,
             newId,
           }),
+        );
+      },
+
+      changePastDay(item, change) {
+        const { pastRecords, today, settings } = get();
+        let latest: CompletionRecord | undefined;
+        for (const rec of pastRecords) {
+          if (rec.cardId !== item.cardId || rec.date !== item.date) continue;
+          if (!latest || latest.recordedAt <= rec.recordedAt) latest = rec;
+        }
+        const current =
+          latest?.outcome === 'completed' || latest?.outcome === 'skipped' ? latest.outcome : null;
+        return changeCatchUp(item, (before, kind) =>
+          changePastMark(
+            before,
+            kind,
+            change,
+            { date: item.date, current, today, settings },
+            { clock, newId },
+          ),
         );
       },
 

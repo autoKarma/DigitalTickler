@@ -626,3 +626,58 @@ button.projectLineText:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Swiping between days (13.5, D-200): sideways is the page's own, up and down scrolls. The
+   whole screen takes the swipe, the heading too, and also where it is empty. */
+.daySwipe {
+  touch-action: pan-y;
+  min-height: calc(100dvh - 4rem);
+}
+
+.dayNav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* A past day: what was done, skipped and left unmarked. */
+.pastDay {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-2);
+}
+
+.daySection {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.daySection h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  color: var(--color-ink-muted);
+}
+
+.dayCount {
+  font-weight: normal;
+}
+
+.dayList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A wrapper that takes no box of its own. */
+.contents {
+  display: contents;
+}
+
+/* A past day's card: its new mark (13.7). */
+.markList {
+  display: grid;
+  gap: var(--space-2);
+}
