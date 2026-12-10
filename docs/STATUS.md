@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 13 — Polish from daily use
 - **Branch:** `phase-13-solo-polish` (started again from `main` after PR #17, 13.1–13.2, merged)
-- **State:** 13.1 and 13.2 merged in PR #17. 13.3 (checklist typing lag) done 2026-12-10 (D-197). 13.4 (scrolling over a routine) done 2026-12-10 (D-199). 13.5 (the day pager) done 2026-12-10 (D-200); 13.6 and 13.7 to come (D-198).
+- **State:** 13.1 and 13.2 merged in PR #17. 13.3 (checklist typing lag) done 2026-12-10 (D-197). 13.4 (scrolling over a routine) done 2026-12-10 (D-199). 13.5 (the day pager) done 2026-12-10 (D-200). 13.6 (finishing ahead) done 2026-12-10 (D-201); 13.7 to come (D-198).
 
 ## Next up
-**13.6 Finishing a card from a future day** (PLAN 13.6, D-198): on a day ahead, a one-time or recurring card can be marked done; it goes onto today's done pile. Then 13.7 (changing a past day). The phase's PR opens after 13.7.
+**13.7 Changing a past day** (PLAN 13.7, D-198): on a past day, mark a card done or skipped, or clear its mark, for daily, recurring and one-time cards; a one-time card no longer done goes back on today's table. The phase's PR opens after 13.7.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -133,10 +133,15 @@ None.
 - [x] 13.3 Typing in a long checklist stays quick — 2026-12-10 (D-197)
 - [x] 13.4 Scrolling Today over a routine — 2026-12-10 (D-199)
 - [x] 13.5 Swiping between days: the day pager — 2026-12-10 (D-198, D-200)
-- [ ] 13.6 Finishing a card from a future day
+- [x] 13.6 Finishing a card from a future day — 2026-12-10 (D-201)
 - [ ] 13.7 Changing a past day
 
 ## Hand-off notes (latest first)
+
+### 2026-12-10 — Part 13.6
+- Built (D-201): `canFinishAhead` in `src/domain/advance/otherDay.ts`; `FutureDay` in `OtherDay.tsx` finishes with `completeInBox` and shows the toast. Tests: `otherDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts`.
+- For 13.7: catch-up already marks past days (`catchUpOutcome`, `reopenCard` in `src/domain/advance/catchUp.ts`, and the catch-up screen's store actions); `PastDay` in `OtherDay.tsx` lists the cards. Clearing a mark means deleting that day's record (and, for a one-time card, `reopenCard`). Past records come from the store's `pastRecords`.
+- A swipe within a moment of a put-back (while Today's cards are still sliding into place) can spring back without changing the day. The E2E helper waits for `document.getAnimations()` to be empty first. Not looked into further.
 
 ### 2026-12-10 — Part 13.5
 - Built (D-200): `src/domain/advance/otherDay.ts` (`futureDayCards`, `pastDay`, `pagerOffset`, `DAY_PAGER_DAYS`); `src/features/today/dayPager.ts` (the day shown, `dayTitle`), `useDaySwipe.ts`, `OtherDay.tsx` (`PastDay`, `FutureDay`); `TodayPage` wraps the page in the swipe area, renders the table through `renderTable()` (a render function, so the table keeps its state) and `DayNav`. Tests: `otherDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts`.

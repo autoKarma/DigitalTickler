@@ -485,6 +485,7 @@ Asked by the user on 2026-12-10 (D-198): swipe left and right on Today to see th
 ### 13.6 Finishing a card from a future day
 - On a future day, a one-time or recurring card can be marked done right there. It counts as done today and goes onto today's done pile, as if it had been moved to today and finished; Undo and Put back work as for any finished card. A recurring card moves on to its next occurrence after that day's.
 - Tests: domain tests for finishing ahead (a recurring card's occurrence, metrics); component and Playwright tests.
+- Done (D-201): a card on its own next date only; a recurring card's later occurrences, projects and ideas stay read-only. Built on `completeInBox`, as finishing a card from an opened folder (6.4). Tests: `canFinishAhead` in `otherDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts` (screenshot `day-finished-ahead`).
 
 ### 13.7 Changing a past day
 - On a past day, a card can be marked done or skipped, or its mark cleared, for daily, recurring and one-time cards. A one-time card no longer done goes back on today's table.

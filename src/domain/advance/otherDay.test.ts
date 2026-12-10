@@ -3,7 +3,7 @@ import { createCompletion, type CompletionOutcome } from '../model/completion';
 import type { RecurrenceRule } from '../model/recurrence';
 import { fixedClock } from '../clock';
 import { sequentialIds } from '../model/ids';
-import { DAY_PAGER_DAYS, futureDayCards, pagerOffset, pastDay } from './otherDay';
+import { canFinishAhead, DAY_PAGER_DAYS, futureDayCards, pagerOffset, pastDay } from './otherDay';
 import { active, CATEGORIES, d } from './testkit';
 
 const TODAY = d('2026-12-07'); // a Monday
@@ -181,6 +181,45 @@ describe('futureDayCards (D-200)', () => {
       call.id,
       evening.id,
     ]);
+  });
+});
+
+describe('canFinishAhead (13.6, D-201)', () => {
+  it('lets one-time and recurring cards be finished on their own next date', () => {
+    const call = active({ categoryId: 'oneTime', dueDate: d('2026-12-08') });
+    const laundry = active({
+      categoryId: 'recurring',
+      recurrence: monThu,
+      dueDate: d('2026-12-10'),
+    });
+    expect(canFinishAhead(call, 'oneTime', d('2026-12-08'), TODAY)).toBe(true);
+    expect(canFinishAhead(laundry, 'recurring', d('2026-12-10'), TODAY)).toBe(true);
+  });
+
+  it('not a recurring card’s later occurrence, while the one before is still to do', () => {
+    const laundry = active({ categoryId: 'recurring', recurrence: monThu, dueDate: TODAY });
+    expect(canFinishAhead(laundry, 'recurring', d('2026-12-10'), TODAY)).toBe(false);
+  });
+
+  it('not projects, ideas or daily cards', () => {
+    const date = d('2026-12-08');
+    for (const kind of ['project', 'idea', 'daily'] as const) {
+      const card = active({ categoryId: kind, dueDate: date });
+      expect(canFinishAhead(card, kind, date, TODAY)).toBe(false);
+    }
+  });
+
+  it('not on today or a day before, nor a card done or waiting for a new date', () => {
+    const today = active({ categoryId: 'oneTime', dueDate: TODAY });
+    expect(canFinishAhead(today, 'oneTime', TODAY, TODAY)).toBe(false);
+    const done = active({ categoryId: 'oneTime', dueDate: d('2026-12-08'), status: 'done' });
+    expect(canFinishAhead(done, 'oneTime', d('2026-12-08'), TODAY)).toBe(false);
+    const waiting = active({
+      categoryId: 'oneTime',
+      dueDate: d('2026-12-08'),
+      needsReschedule: true,
+    });
+    expect(canFinishAhead(waiting, 'oneTime', d('2026-12-08'), TODAY)).toBe(false);
   });
 });
 

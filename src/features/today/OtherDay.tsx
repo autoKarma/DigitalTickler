@@ -1,14 +1,16 @@
 /**
  * A day before or after today, on the Today screen (part 13.5, D-198, D-200). A past day
  * shows what was done, skipped and left unmarked; a day ahead shows the cards that come up
- * then, laid out by area as on Today, without daily cards or routines. Both read-only in
- * this part: tapping a card opens it.
+ * then, laid out by area as on Today, without daily cards or routines. A one-time or
+ * recurring card on its own date can be finished from there (13.6, D-201): it goes onto
+ * today's done pile, as if moved to today and done. The pencil, or a tap on a past day's
+ * card, opens it.
  */
 import { useMemo, useRef } from 'react';
 import { typeName } from '@domain/cards/typeOptions';
-import { cardTableOrder, futureDayCards, pastDay } from '@domain/advance';
+import { canFinishAhead, cardTableOrder, futureDayCards, pastDay } from '@domain/advance';
 import { kindOf, type Card, type LocalDate } from '@domain/model';
-import { hrefForCard } from '@app/router';
+import { hrefForCard, navigate } from '@app/router';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
 import { useAppStore } from '@state/index';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
@@ -85,6 +87,37 @@ function FutureDay({ date }: { date: LocalDate }) {
   }, [cards, categories, date, today]);
   const area = useRef<HTMLDivElement>(null);
   const fit = useTableFit(area, settings.cardsPerView);
+  const completeInBox = useAppStore((s) => s.completeInBox);
+  const undoOnTable = useAppStore((s) => s.undoOnTable);
+  const showToast = useAppStore((s) => s.showToast);
+  const startFollowUp = useAppStore((s) => s.startFollowUp);
+  const busy = useRef(new Set<string>());
+
+  /** Finished ahead: done today, onto today's done pile, with Undo (13.6, D-201). */
+  const finish = async (card: Card) => {
+    if (busy.current.has(card.id)) return;
+    busy.current.add(card.id);
+    try {
+      const outcome = await completeInBox(card.id);
+      if (!outcome) return;
+      const oneTime = kindOf(card.categoryId, categories) === 'oneTime';
+      showToast({
+        message: `Done today: “${card.title}”`,
+        actionLabel: 'Undo',
+        onAction: () => void undoOnTable(outcome),
+        ...(oneTime && {
+          secondary: {
+            label: 'Follow up',
+            onAction: () => {
+              if (startFollowUp(card.id)) navigate('new');
+            },
+          },
+        }),
+      });
+    } finally {
+      busy.current.delete(card.id);
+    }
+  };
 
   return (
     <div ref={area} className={styles.table}>
@@ -93,6 +126,8 @@ function FutureDay({ date }: { date: LocalDate }) {
       ) : (
         <CardSlotGrid label="Cards on this day" fit={fit} areas="shown">
           {coming.map(({ card, part, first }) => {
+            const kind = kindOf(card.categoryId, categories);
+            const finishable = canFinishAhead(card, kind, date, today);
             return (
               <CardSlot
                 key={card.id}
@@ -102,14 +137,15 @@ function FutureDay({ date }: { date: LocalDate }) {
                 <div className={styles.slotCard}>
                   <TodayCard
                     card={card}
-                    kind={kindOf(card.categoryId, categories) ?? 'oneTime'}
+                    kind={kind ?? 'oneTime'}
                     categoryLabel={typeName(card, categories, settings.mode)}
-                    onComplete={() => undefined}
+                    onComplete={() => void finish(card)}
                     onSkip={() => undefined}
                     onEdit={() => {
                       open(card);
                     }}
-                    disabled
+                    disabled={!finishable}
+                    noMove
                     metrics={<CardMetricsStrip card={card} />}
                   />
                 </div>

@@ -36,6 +36,8 @@ async function swipe(page: Page, from: Locator, dx: number, dy = 0) {
 /** The next day (+1) or the one before (-1): swiped on the phone, a button on desktop. */
 async function go(page: Page, step: 1 | -1) {
   if (phone()) {
+    await expect(heading(page)).toBeInViewport();
+    await settled(page);
     await swipe(page, heading(page), step === 1 ? -160 : 160);
   } else {
     await page.getByRole('button', { name: step === 1 ? /^Next day/ : /^Previous day/ }).click();
@@ -139,4 +141,46 @@ test('scrolling up and down doesn’t change the day', async ({ page }, testInfo
   await swipe(page, page.getByRole('article', { name: /Call the dentist/ }), 30, -200);
   await page.waitForTimeout(300);
   await expect(heading(page)).toHaveText('Today');
+});
+
+// Finishing a card from a day ahead (13.6, D-201).
+test('finish tomorrow’s card today: it goes on today’s done pile, and can be put back', async ({
+  page,
+}, testInfo) => {
+  await openHousehold(page, testInfo);
+  await page.getByRole('link', { name: 'New card' }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Buy stamps');
+  await page.getByLabel('Date').fill('2026-12-08');
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.getByText('Filed “Buy stamps”')).toBeVisible();
+  await page.getByRole('link', { name: 'Today' }).click();
+
+  await go(page, 1);
+  await expect(heading(page)).toHaveText('Tomorrow');
+  await settled(page);
+  await page.getByRole('button', { name: 'Done: Buy stamps' }).click();
+  await expect(page.getByText('Done today: “Buy stamps”')).toBeVisible();
+  await expect(page.getByText('Nothing comes up on this day.')).toBeVisible();
+  await expect(page.getByText('Filed “Buy stamps”')).toHaveCount(0);
+  await settled(page);
+  await captureScreen(page, testInfo, 'day-finished-ahead');
+
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await expect(heading(page)).toHaveText('Today');
+  const pile = page.getByRole('region', { name: 'Done today' });
+  await expect(pile.getByText('1 done')).toBeVisible();
+  await pile.getByRole('button').click();
+  await page.getByRole('button', { name: 'Put “Buy stamps” back in Tuesday' }).click();
+  await expect(page.getByRole('region', { name: 'Done today' })).toHaveCount(0);
+
+  await go(page, 1);
+  await expect(page.getByRole('button', { name: 'Done: Buy stamps' })).toBeEnabled();
+});
+
+test('a later laundry can’t be done ahead while this Monday’s waits', async ({
+  page,
+}, testInfo) => {
+  await openHousehold(page, testInfo);
+  for (let i = 0; i < 7; i += 1) await page.getByRole('button', { name: /^Next day/ }).click();
+  await expect(page.getByRole('button', { name: 'Done: Laundry' })).toBeDisabled();
 });

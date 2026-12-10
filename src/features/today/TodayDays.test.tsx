@@ -8,6 +8,7 @@ import {
   type CardInput,
   type CompletionRecord,
 } from '@domain/model';
+import { StoreToast } from '@app/shell/StoreToast';
 import { StoreProvider } from '@state/index';
 import { testCtx } from '../../test/db';
 import { testStore } from '../../test/store';
@@ -39,6 +40,7 @@ async function setup(cards: Partial<CardInput>[], records: CompletionRecord[] = 
   render(
     <StoreProvider store={store}>
       <TodayPage />
+      <StoreToast />
     </StoreProvider>,
   );
   return { store };
@@ -84,8 +86,9 @@ describe('Today, the days before and after (13.5)', () => {
         .getAllByRole('article')
         .map((a) => within(a).getByRole('heading').textContent),
     ).toEqual(['Dentist']);
-    // Read-only in this part: the halves are off, the pencil opens the card.
-    expect(within(list).getByRole('button', { name: 'Done: Dentist' })).toBeDisabled();
+    // It can be finished ahead (13.6); it can't be skipped from here.
+    expect(within(list).getByRole('button', { name: 'Done: Dentist' })).toBeEnabled();
+    expect(within(list).getByRole('button', { name: 'Skip: Dentist' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Today' }));
     expect(heading()).toHaveTextContent('Today');
     expect(screen.getByRole('list', { name: 'Today’s cards' })).toBeVisible();
@@ -153,5 +156,67 @@ describe('Today, the days before and after (13.5)', () => {
     await user.click(next());
     setDayOffset(2);
     expect(await screen.findByRole('heading', { level: 1, name: 'Saturday' })).toBeVisible();
+  });
+});
+
+const weekly = {
+  freq: 'weekly' as const,
+  interval: 1,
+  byWeekday: [4 as const],
+  start: d('2026-11-05'),
+  end: { type: 'never' as const },
+};
+
+describe('Finishing a card from a day ahead (13.6, D-201)', () => {
+  it('a one-time card is done today: it goes onto today’s done pile, with Undo', async () => {
+    const user = userEvent.setup();
+    const { store } = await setup([{ title: 'Dentist', dueDate: d('2026-12-04') }]);
+    await user.click(next());
+    await user.click(screen.getByRole('button', { name: 'Done: Dentist' }));
+    expect(await screen.findByText('Done today: “Dentist”')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Follow up' })).toBeInTheDocument();
+    expect(await screen.findByText('Nothing comes up on this day.')).toBeVisible();
+    const card = store.getState().cards.find((c) => c.title === 'Dentist');
+    expect(card?.status).toBe('done');
+    expect(store.getState().todayRecords.map((r) => [r.date, r.outcome])).toEqual([
+      [TODAY, 'completed'],
+    ]);
+    // Back on Today, it is on the done pile.
+    await user.click(screen.getByRole('button', { name: 'Today' }));
+    expect(
+      within(screen.getByRole('region', { name: 'Done today' })).getByRole('img', {
+        name: 'Dentist',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^1 done: show/ })).toBeInTheDocument();
+    // Undo puts it back on its day.
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await user.click(next());
+    expect(await screen.findByRole('button', { name: 'Done: Dentist' })).toBeEnabled();
+  });
+
+  it('a recurring card counts on that day’s occurrence and moves on to the next', async () => {
+    const user = userEvent.setup();
+    const { store } = await setup([
+      { title: 'Laundry', categoryId: 'recurring', recurrence: weekly, dueDate: d('2026-12-10') },
+    ]);
+    for (let i = 0; i < 7; i += 1) await user.click(next());
+    await user.click(screen.getByRole('button', { name: 'Done: Laundry' }));
+    expect(await screen.findByText('Done today: “Laundry”')).toBeInTheDocument();
+    // No follow-up for a repeating card.
+    expect(screen.queryByRole('button', { name: 'Follow up' })).toBeNull();
+    const card = store.getState().cards.find((c) => c.title === 'Laundry');
+    expect(card?.dueDate).toBe('2026-12-17');
+  });
+
+  it('not a later occurrence while the one before is still to do, nor a project', async () => {
+    const user = userEvent.setup();
+    await setup([
+      { title: 'Laundry', categoryId: 'recurring', recurrence: weekly, dueDate: TODAY },
+      { title: 'Paint the hall', categoryId: 'project', dueDate: d('2026-12-10') },
+    ]);
+    for (let i = 0; i < 7; i += 1) await user.click(next());
+    expect(screen.getByRole('button', { name: 'Done: Laundry' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Done: Paint the hall' })).toBeDisabled();
   });
 });

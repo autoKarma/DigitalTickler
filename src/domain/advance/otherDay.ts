@@ -4,7 +4,7 @@
  * ahead.
  */
 import type { Card } from '../model/card';
-import { kindOf, type Category } from '../model/category';
+import { kindOf, type CardKind, type Category } from '../model/category';
 import type { CompletionRecord } from '../model/completion';
 import type { LocalDate } from '../model/localDate';
 import { occurrencesBetween } from '../recurrence/occurrences';
@@ -59,6 +59,22 @@ export function futureDayCards({ cards, categories, date, today }: FutureDayInpu
     return card.dueDate === date;
   });
   return tableSlots(coming, [], categories).map((slot) => slot.card);
+}
+
+/**
+ * Whether a card shown on a day ahead can be finished from there (part 13.6, D-198, D-201):
+ * a one-time or recurring card on its own next date. It is finished today, as if moved to
+ * today and done (a recurring card counts on that occurrence, D-102). A recurring card's
+ * later occurrences can't: the one before is still to do. Projects and ideas can't either.
+ */
+export function canFinishAhead(
+  card: Card,
+  kind: CardKind | undefined,
+  date: LocalDate,
+  today: LocalDate,
+): boolean {
+  if (date <= today || card.status !== 'active' || card.needsReschedule) return false;
+  return (kind === 'oneTime' || kind === 'recurring') && card.dueDate === date;
 }
 
 export interface PastDay {
