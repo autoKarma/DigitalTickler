@@ -155,6 +155,9 @@
   padding: 2px 0;
   list-style: none;
   overflow-y: auto;
+  /* As a scroll area of its own, it doesn't inherit the table's: sideways swipes change the
+     day (13.5, D-200). */
+  touch-action: pan-y;
   scrollbar-width: thin;
 }
 

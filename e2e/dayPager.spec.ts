@@ -1,0 +1,142 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openHousehold } from './household';
+import { captureScreen } from './screenshot';
+
+// Swiping between days on Today (13.5, D-198, D-200): a finger swipe on the phone, the ‹ ›
+// buttons on desktop. The household's Monday, 7 December 2026.
+
+/** Waits for the new day to finish sliding in. */
+async function settled(page: Page) {
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+}
+
+const phone = () => test.info().project.name === 'phone';
+const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+
+/** Swipes sideways by `dx` px from the middle of `from` with a finger (CDP touch events). */
+async function swipe(page: Page, from: Locator, dx: number, dy = 0) {
+  const box = await from.boundingBox();
+  if (!box) throw new Error('nothing to swipe');
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', tx: number, ty: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x: tx, y: ty }],
+    });
+  await touch('touchStart', x, y);
+  for (let i = 1; i <= 8; i += 1) {
+    await touch('touchMove', x + (dx * i) / 8, y + (dy * i) / 8);
+    await page.waitForTimeout(16);
+  }
+  await touch('touchEnd', x + dx, y + dy);
+}
+
+/** The next day (+1) or the one before (-1): swiped on the phone, a button on desktop. */
+async function go(page: Page, step: 1 | -1) {
+  if (phone()) {
+    await swipe(page, heading(page), step === 1 ? -160 : 160);
+  } else {
+    await page.getByRole('button', { name: step === 1 ? /^Next day/ : /^Previous day/ }).click();
+  }
+}
+
+test('see yesterday and tomorrow from Today, and come back', async ({ page }, testInfo) => {
+  await openHousehold(page, testInfo);
+  // A card for tomorrow.
+  await page.getByRole('link', { name: 'New card' }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Buy stamps');
+  await page.getByLabel('Date').fill('2026-12-08');
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.getByText('Filed “Buy stamps”')).toBeVisible();
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(heading(page)).toHaveText('Today');
+
+  // Tomorrow: its card, laid out as on Today, without daily cards or routines.
+  if (phone()) {
+    // The swipe starts on a card: it changes the day and doesn't tap the card.
+    await swipe(page, page.getByRole('article', { name: /Call the dentist/ }), -160);
+  } else {
+    await go(page, 1);
+  }
+  await expect(heading(page)).toHaveText('Tomorrow');
+  await expect(page.getByText('Tuesday, December 8')).toBeVisible();
+  const tomorrow = page.getByRole('list', { name: 'Cards on this day' });
+  await expect(tomorrow.getByRole('article')).toHaveCount(1);
+  await expect(tomorrow.getByRole('heading', { name: 'Buy stamps' })).toBeVisible();
+  await expect(page.getByText('Water the plants')).toHaveCount(0);
+  await settled(page);
+  await captureScreen(page, testInfo, 'day-tomorrow');
+
+  // Yesterday: what was done, skipped and left unmarked.
+  await go(page, -1);
+  await expect(heading(page)).toHaveText('Today');
+  await go(page, -1);
+  await expect(heading(page)).toHaveText('Yesterday');
+  const done = page.getByRole('region', { name: 'Done', exact: true });
+  await expect(done.getByRole('button')).toHaveCount(5);
+  await expect(done.getByRole('button', { name: 'Walk the dog' })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Skipped' }).getByText('Nothing skipped.'),
+  ).toBeVisible();
+  await settled(page);
+  await captureScreen(page, testInfo, 'day-yesterday');
+
+  // Friday: the water bill was due and left unmarked; Get up was skipped.
+  await go(page, -1);
+  await go(page, -1);
+  await expect(heading(page)).toHaveText('Friday');
+  await expect(
+    page
+      .getByRole('region', { name: 'Not marked' })
+      .getByRole('button', { name: 'Pay the water bill' }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Skipped' })
+      .getByRole('button', { name: 'Get up before everyone else' }),
+  ).toBeVisible();
+
+  // Back to today: nothing on the table was tapped by the swipes.
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await expect(heading(page)).toHaveText('Today');
+  await expect(page.getByRole('article', { name: /Call the dentist/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Done today' })).toHaveCount(0);
+});
+
+test('a week ahead at most; next Monday has the laundry', async ({ page }, testInfo) => {
+  await openHousehold(page, testInfo);
+  const next = page.getByRole('button', { name: /^Next day/ });
+  for (let i = 0; i < 7; i += 1) await next.click();
+  await expect(heading(page)).toHaveText('Next Monday');
+  await expect(next).toBeDisabled();
+  await expect(
+    page.getByRole('list', { name: 'Cards on this day' }).getByRole('heading', { name: 'Laundry' }),
+  ).toBeVisible();
+  // A swipe past the last day springs back.
+  if (phone()) {
+    await swipe(page, heading(page), -160);
+    await expect(heading(page)).toHaveText('Next Monday');
+  }
+});
+
+test('opening a card from another day comes back to that day', async ({ page }, testInfo) => {
+  await openHousehold(page, testInfo);
+  await page.getByRole('button', { name: /^Previous day/ }).click();
+  await page
+    .getByRole('region', { name: 'Done', exact: true })
+    .getByRole('button', { name: 'Walk the dog' })
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit card' })).toBeVisible();
+  await page.goBack();
+  await expect(heading(page)).toHaveText('Yesterday');
+});
+
+test('scrolling up and down doesn’t change the day', async ({ page }, testInfo) => {
+  test.skip(!phone(), 'a finger only');
+  await openHousehold(page, testInfo);
+  await swipe(page, page.getByRole('article', { name: /Call the dentist/ }), 30, -200);
+  await page.waitForTimeout(300);
+  await expect(heading(page)).toHaveText('Today');
+});

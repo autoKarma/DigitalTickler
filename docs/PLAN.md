@@ -479,7 +479,8 @@ Asked by the user on 2026-12-10 (D-198): swipe left and right on Today to see th
 - A sideways swipe anywhere on Today, or ‹ › buttons by the date, moves a day at a time, up to a week back and a week ahead. Holding a card still drags it. Today's header names the day shown ("Yesterday", "Tomorrow", or the weekday and date) with a way back to Today.
 - **Past days** show what happened: Finished, Skipped and Not marked, from that day's records and done cards. Read-only in this part.
 - **Future days** are laid out like Today, by area, with the one-time, recurring, project and idea cards that will be on the table that day; no daily cards and no routines. Read-only in this part; tapping a card opens it in the editor.
-- Tests: domain tests for what a past and a future day show (month/year edges, DST, Classic and Daily/Weekly/Monthly modes); component tests; Playwright swipes with touch on the phone and the buttons on desktop, with screenshots.
+- Tests: domain tests for what a past and a future day show (month/year edges, DST, leap day, schedules moved, pulled and paused); component tests (`TodayDays.test.tsx`); Playwright swipes with touch on the phone and the buttons on desktop (`e2e/dayPager.spec.ts`), with screenshots `day-tomorrow` and `day-yesterday`. The Today visual baselines are made again on CI (the ‹ › buttons).
+- Done (D-200).
 
 ### 13.6 Finishing a card from a future day
 - On a future day, a one-time or recurring card can be marked done right there. It counts as done today and goes onto today's done pile, as if it had been moved to today and finished; Undo and Put back work as for any finished card. A recurring card moves on to its next occurrence after that day's.

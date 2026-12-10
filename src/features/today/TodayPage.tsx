@@ -10,10 +10,10 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { typeName } from '@domain/cards/typeOptions';
-import { LayoutGroup } from 'framer-motion';
+import { LayoutGroup, useReducedMotion } from 'framer-motion';
 import { CarriedCard } from '@ui/motion/CarriedCard';
 import { useFileDrop } from '@ui/motion/useFileDrop';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { hrefForCard, hrefForRoutine, navigate } from '@app/router';
 import {
   menuTabs,
@@ -27,8 +27,15 @@ import {
   type SubtaskTarget,
   type TableEntry,
 } from '@domain/advance';
-import { kindOf, type Card, type CardKind, type DayPart, type Routine } from '@domain/model';
-import { findTab, tabLayout } from '@domain/tabs';
+import {
+  kindOf,
+  type Card,
+  type CardKind,
+  type DayPart,
+  type LocalDate,
+  type Routine,
+} from '@domain/model';
+import { addDays, findTab, tabLayout } from '@domain/tabs';
 import { centreUnderPointer, useCardSensors } from '@features/cardEditor/dragToTab';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
@@ -59,6 +66,10 @@ import styles from './Today.module.css';
 import { dragLabel, dropAnnouncements } from '@ui/dnd/announcements';
 import { AreaBars } from './AreaBars';
 import { AREA_DROP, SLOT_DROP, dropOnTable, entryAreas, entryId } from './areas';
+import { dayTitle, setDayOffset, useDayOffset } from './dayPager';
+import { OtherDay } from './OtherDay';
+import { useDaySwipe } from './useDaySwipe';
+import { DAY_PAGER_DAYS } from '@domain/advance';
 
 const edit = (card: Card) => {
   window.location.hash = hrefForCard(card.id);
@@ -187,6 +198,40 @@ export default function TodayPage() {
   const [sheet, setSheet] = useState<'done' | 'skipped' | null>(null);
   const donePile = useRef<HTMLButtonElement>(null);
   const skippedPile = useRef<HTMLButtonElement>(null);
+
+  /** The day shown: today, or up to a week before or after (13.5, D-198, D-200). */
+  const dayOffset = useDayOffset();
+  const shownDate = dayOffset === 0 ? today : addDays(today, dayOffset);
+  const inReach = (step: 1 | -1) => Math.abs(dayOffset + step) <= DAY_PAGER_DAYS;
+  const goDay = (step: 1 | -1) => {
+    if (inReach(step)) setDayOffset(dayOffset + step);
+  };
+  const dayContent = useRef<HTMLDivElement>(null);
+  const daySwipe = useDaySwipe(
+    dayContent,
+    goDay,
+    inReach,
+    // A card carried or tapped open, a sheet or a question: the swipe is theirs.
+    () => moving !== null || sheet !== null || asking !== null,
+  );
+  const reducedMotion = useReducedMotion() ?? false;
+  const lastOffset = useRef(dayOffset);
+  // The new day slides in from the side it was swiped from.
+  useLayoutEffect(() => {
+    const from = lastOffset.current;
+    lastOffset.current = dayOffset;
+    const element = dayContent.current;
+    if (from === dayOffset || !element || reducedMotion || typeof element.animate !== 'function')
+      return;
+    const side = dayOffset > from ? 1 : -1;
+    element.animate(
+      [
+        { transform: `translateX(${String(side * 24)}%)`, opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 200, easing: 'ease-out' },
+    );
+  }, [dayOffset, reducedMotion]);
 
   // A card picked by tap is off the table while its folder is chosen; a carried card stays
   // (faded) in its slot until it is dropped.
@@ -520,17 +565,39 @@ export default function TodayPage() {
   };
 
   return (
-    <Page
-      title="Today"
-      subtitle={formatLongDate(today)}
-      actions={
-        view.hasGaps ? (
-          <Button size="small" onClick={() => void condense()}>
-            Condense
-          </Button>
-        ) : undefined
-      }
-    >
+    <div className={styles.daySwipe} {...daySwipe}>
+      <Page
+        title={dayTitle(dayOffset, shownDate)}
+        subtitle={formatLongDate(shownDate)}
+        actions={
+          <>
+            {dayOffset === 0 && view.hasGaps && (
+              <Button size="small" onClick={() => void condense()}>
+                Condense
+              </Button>
+            )}
+            <DayNav
+              offset={dayOffset}
+              date={shownDate}
+              canGo={inReach}
+              onGo={goDay}
+              onToday={() => {
+                setDayOffset(0);
+              }}
+            />
+          </>
+        }
+      >
+        <div ref={dayContent}>
+          {dayOffset === 0 ? renderTable() : <OtherDay date={shownDate} today={today} />}
+        </div>
+      </Page>
+    </div>
+  );
+
+  // A render function, not a component: the table keeps its state between renders.
+  function renderTable() {
+    return (
       <DndContext
         accessibility={{ announcements: dropAnnouncements }}
         sensors={sensors}
@@ -737,6 +804,54 @@ export default function TodayPage() {
           )}
         </DragOverlay>
       </DndContext>
-    </Page>
+    );
+  }
+}
+
+/** ‹ and › to the day before and after (13.5, D-200), and back to today from another day. */
+function DayNav({
+  offset,
+  date,
+  canGo,
+  onGo,
+  onToday,
+}: {
+  offset: number;
+  date: LocalDate;
+  canGo: (step: 1 | -1) => boolean;
+  onGo: (step: 1 | -1) => void;
+  onToday: () => void;
+}) {
+  const name = (step: 1 | -1) => dayTitle(offset + step, addDays(date, step));
+  return (
+    <div className={styles.dayNav}>
+      <Button
+        size="small"
+        variant="quiet"
+        aria-label={`Previous day: ${name(-1)}`}
+        disabled={!canGo(-1)}
+        onClick={() => {
+          onGo(-1);
+        }}
+      >
+        ‹
+      </Button>
+      {offset !== 0 && (
+        <Button size="small" onClick={onToday}>
+          Today
+        </Button>
+      )}
+      <Button
+        size="small"
+        variant="quiet"
+        aria-label={`Next day: ${name(1)}`}
+        disabled={!canGo(1)}
+        onClick={() => {
+          onGo(1);
+        }}
+      >
+        ›
+      </Button>
+    </div>
   );
 }

@@ -5,10 +5,11 @@
 ## Current position
 - **Phase:** 13 — Polish from daily use
 - **Branch:** `phase-13-solo-polish` (started again from `main` after PR #17, 13.1–13.2, merged)
-- **State:** 13.1 and 13.2 merged in PR #17. 13.3 (checklist typing lag) done 2026-12-10 (D-197). 13.4 (scrolling over a routine) done 2026-12-10 (D-199). The user asked for swiping between days on Today (D-198), planned as 13.5–13.7.
+- **State:** 13.1 and 13.2 merged in PR #17. 13.3 (checklist typing lag) done 2026-12-10 (D-197). 13.4 (scrolling over a routine) done 2026-12-10 (D-199). 13.5 (the day pager) done 2026-12-10 (D-200); 13.6 and 13.7 to come (D-198).
 
 ## Next up
-**13.5 Swiping between days: the day pager** (PLAN 13.5, D-198): swipe or ‹ › on Today, a week back and ahead; past days read-only (Finished / Skipped / Not marked), future days laid out like Today without daily cards or routines. Then 13.6 (finishing a card from a future day) and 13.7 (changing a past day). The phase's PR opens after 13.7.
+**13.6 Finishing a card from a future day** (PLAN 13.6, D-198): on a day ahead, a one-time or recurring card can be marked done; it goes onto today's done pile. Then 13.7 (changing a past day). The phase's PR opens after 13.7.
+**First, on CI:** the `today` and `today-empty` visual baselines were deleted (the ‹ › buttons); the first CI run on this push fails once while it writes them. Commit the new pictures from that run's `screenshots` artifact (D-190).
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -132,11 +133,16 @@ None.
 - [x] 13.2 Swipe a toast away — 2026-12-10 (D-196)
 - [x] 13.3 Typing in a long checklist stays quick — 2026-12-10 (D-197)
 - [x] 13.4 Scrolling Today over a routine — 2026-12-10 (D-199)
-- [ ] 13.5 Swiping between days: the day pager (D-198)
+- [x] 13.5 Swiping between days: the day pager — 2026-12-10 (D-198, D-200)
 - [ ] 13.6 Finishing a card from a future day
 - [ ] 13.7 Changing a past day
 
 ## Hand-off notes (latest first)
+
+### 2026-12-10 — Part 13.5
+- Built (D-200): `src/domain/advance/otherDay.ts` (`futureDayCards`, `pastDay`, `pagerOffset`, `DAY_PAGER_DAYS`); `src/features/today/dayPager.ts` (the day shown, `dayTitle`), `useDaySwipe.ts`, `OtherDay.tsx` (`PastDay`, `FutureDay`); `TodayPage` wraps the page in the swipe area, renders the table through `renderTable()` (a render function, so the table keeps its state) and `DayNav`. Tests: `otherDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts`.
+- For 13.6: `FutureDay` draws `TodayCard` with `disabled`; give it `onComplete`. The finish should go through the table's store action so it lands on today's done pile with Undo and Put back (`completeOnTable`, `finished` in `TodayTable`). A recurring card finished ahead counts on that day's occurrence (`pulledFrom`-like, D-102): see `pullCard` in `src/domain/advance/pull.ts`.
+- Swiping in E2E: swipe from the heading, not the middle of `main`: on a long page that point can be under the toast, which has its own swipe. Wait for `document.getAnimations()` to be empty before a screenshot.
 
 ### 2026-12-10 — Part 13.4
 - Built (D-199): `.items` in `RoutineCard.module.css` no longer sets `overscroll-behavior`. Test: `e2e/routineScroll.spec.ts`.
