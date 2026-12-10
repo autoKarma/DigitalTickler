@@ -461,7 +461,8 @@ Chosen by the user on 2026-12-10 (D-195): get the one-person app dialed in befor
 
 ### 13.2 Swipe a toast away
 - A sideways swipe past a threshold, or a quick flick, slides the toast off and closes it; a short drag springs back. The ✕ stays for keyboard and mouse. Reduced motion: closes at once.
-- Tests: component tests for the threshold, the spring back and the buttons; Playwright touch swipe on the phone project.
+- Tests: unit tests for the swipe rule (`swipe.test.ts`); Playwright swipes with touch on the phone project and the mouse on desktop (`e2e/toastSwipe.spec.ts`): either way, the spring back, a swipe from Undo, taps, reduced motion.
+- Done (D-196).
 
 ---
 

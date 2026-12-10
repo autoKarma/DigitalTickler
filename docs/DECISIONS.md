@@ -1061,3 +1061,10 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - *Claude, 13.1:* measured on the phone project (iPhone 14, 390 px), the bar's content was 342 px, and Checklist (133) + Select text (44) + trash (44) + File (112, its 7rem minimum) + three 12 px gaps needed 369, so File wrapped to a second line. File, the trash, Checklist and Select text now sit in their own row (`.tools`) that never wraps, with 8 px gaps and File at a 5.5rem minimum: 333 px, so the label still fits at 390 px. Under 21rem of row width Checklist shows only its icon; the label stays for screen readers. The limit is in rem, so a larger phone text size hides the label sooner, as the buttons grow with it.
 - In the page, File still comes first after the details for Tab (D-073); the quick dates now come after the row's buttons instead of between the trash and Checklist.
 - The editor visual baselines (`editor-project`, `editor-recurring`) were made again on CI (D-190).
+
+**D-196 · 2026-12-10 · 13.2 · Claude** — **Swiping a toast away** (PLAN 13.2; the user's quick fix of 2026-12-09).
+- **The rule** (`src/ui/Toast/swipe.ts`): a press becomes a swipe after 8 px sideways (less is a tap; mostly up or down is left to the page, with `touch-action: pan-y`). Let go past 60 px, or 30% of a wide toast, and it closes; a flick of 500 px/s or more the same way closes it after only 20 px. Otherwise it springs back. Either direction works. It fades as it moves.
+- **Plain pointer events and CSS transitions, not Framer Motion's drag.** The first try used `drag="x"` with `animate` and motion values; the first load grew from 198.8 to 205.6 KB gzipped (budget 210, D-180). With pointer events and the toast's own style, it is 199.4 KB. The toast region keeps Framer Motion for coming in and going out.
+- **Taps stay taps.** Once a swipe starts, the toast captures the pointer, and a press that turned into a swipe doesn't run Undo, Follow up or ✕ when it lets go. The ✕ stays for keyboard and mouse.
+- **Reduced motion:** a swipe closes the toast at once, with no slide.
+- The toast still closes itself after 5 seconds, also mid-swipe.

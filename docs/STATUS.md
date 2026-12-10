@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 13 — Polish from daily use
 - **Branch:** `phase-13-solo-polish` (from `main` after PR #16, Phase 12, merged)
-- **State:** Phase 12 merged on 2026-12-10. The user put sync, family and the app-store wrapper on hold and chose to polish the one-person app first (D-195). 13.1 done 2026-12-10 (D-195).
+- **State:** Phase 12 merged on 2026-12-10. The user put sync, family and the app-store wrapper on hold and chose to polish the one-person app first (D-195). 13.1 done 2026-12-10 (D-195). 13.2 done 2026-12-10 (D-196). Both logged quick fixes are done; the phase's PR is open.
 
 ## Next up
-**13.2 Swipe a toast away** (PLAN 13.2). After it, the phase's PR, or more parts if the user logs more improvements.
+**Phase 13's PR** from `phase-13-solo-polish` to `main` waits for review and merge by a person. Phase 13 can take more parts if the user logs more improvements (on this branch before the merge, or a new part after it).
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -25,7 +25,7 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [x] **Routine titles left-aligned (2026-12-07):** done 2026-12-07 (D-178). routine titles are centered now. Align them left, so a long title that is cut off shows the start of its first word rather than the middle words.
 - [x] **Hold to drag works the first time while typing (2026-12-07):** done 2026-12-07 (D-178): the keyboard closing resized the window, which cancelled the drag. in the card editor (and maybe elsewhere), when the cursor is in the card's text and the user holds the drag area, the folder menu slides out and straight back in, and the user has to let go and hold again to drag. A hold should start the drag at once, so the card can be dropped on a folder without letting go.
 - [x] **Weekly review only on review day, and once (2026-12-07):** done 2026-12-08 (D-185): backups now keep the last finished review, and an import keeps the later of the backup's and the device's. the review banner came back on Monday after the user had finished the review on Sunday night, again after re-importing their cards, and again after filing a new card behind Next week. It should come up only on the review day, and once finished, not again until the next review day. Two causes found: (1) `reviewDoneOn` is not in backups, and an import clears it (the meta table is emptied), so a re-import forgets the finished review; keep it across an import, as `lastExported` is, or put it in backups. (2) D-167 offers the review from its review day until the next one whenever a card is waiting, so a missed or unfinished review stays on offer all week. The user's answer (2026-12-08, D-185): a missed or unfinished review is offered every day until it's finished or the next review day comes; once finished, not again until the next review day. That is what D-167 already does, so (2) needs no change: the fix is (1), keeping `reviewDoneOn` across an import. Check that the banner after filing a card behind Next week came from the same lost `reviewDoneOn`.
-- [ ] **Swipe a toast away (2026-12-09):** the user likes the toasts but sometimes wants to dismiss one early. A swipe should dismiss a toast, as the ✕ does now; keep the ✕ for keyboard and mouse.
+- [x] **Swipe a toast away (2026-12-09):** done 2026-12-10 in 13.2 (D-196). the user likes the toasts but sometimes wants to dismiss one early. A swipe should dismiss a toast, as the ✕ does now; keep the ✕ for keyboard and mouse.
 - [x] **The new-card button row on one line (2026-12-09):** done 2026-12-10 in 13.1 (D-195). in the new-card editor, adding the copy-text icon (Select text, D-178) made the row with Checklist, the copy icon, the trash and File wrap to two lines on the user's phone. It should only ever take one line; two cover too much of the screen.
 
 ## Open questions for the user
@@ -129,9 +129,14 @@ None.
 
 ### Phase 13 — Polish from daily use
 - [x] 13.1 The new-card button row on one line — 2026-12-10 (D-195)
-- [ ] 13.2 Swipe a toast away
+- [x] 13.2 Swipe a toast away — 2026-12-10 (D-196)
 
 ## Hand-off notes (latest first)
+
+### 2026-12-10 — Part 13.2
+- Built (D-196): `src/ui/Toast/swipe.ts` (`swipeDismisses`, `SWIPE_START`) and pointer handling in `Toast.tsx` (`data-swipe` on the toast). `e2e/toastSwipe.spec.ts` swipes with CDP touch events on the phone project and the mouse on desktop.
+- Budget: Framer Motion's `drag`, `animate` and motion values cost ~7 KB of first load; prefer plain styles for small gestures.
+- CI artifacts: the environment now allows `productionresultssa5` and `productionresultssa6.blob.core.windows.net`; another artifact host number may need adding.
 
 ### 2026-12-10 — Part 13.1
 - Built (D-195): `.tools` row in `CardEditor.tsx` / `CardEditor.module.css` (container `tools`, label hidden under 21rem). `e2e/editorBar.spec.ts` checks one row at 390 px, on desktop and at 320 px (screenshots `editor-bar-new`, `editor-bar-edit`, `editor-bar-320`).
