@@ -3,12 +3,12 @@
 > Update this file at the end of every part (see CLAUDE.md §7).
 
 ## Current position
-- **Phase:** 12 — Follow-up tasks
-- **Branch:** `phase-12-follow-ups` (from `main` after PR #15, Phase 11, merged)
-- **State:** Phase 11 merged. Phase 12 designed with the user on 2026-12-09 (D-191). 12.1 done 2026-12-09 (D-192). 12.2 done 2026-12-09 (D-193). 12.3 done 2026-12-09 (D-194). Phase 12 is complete; its PR to `main` is open. On 2026-12-09 the user confirmed that their Android phone now keeps the cards for good (the D-177 fix works).
+- **Phase:** 13 — Polish from daily use
+- **Branch:** `phase-13-solo-polish` (from `main` after PR #16, Phase 12, merged)
+- **State:** Phase 12 merged on 2026-12-10. The user put sync, family and the app-store wrapper on hold and chose to polish the one-person app first (D-195). 13.1 done 2026-12-10 (D-195).
 
 ## Next up
-**Phase 12 is complete.** Its PR from `phase-12-follow-ups` to `main` waits for review and merge by a person. After the merge: the two quick fixes logged on 2026-12-09 (swipe a toast away; the new-card button row on one line), if the user wants them next, then Phase 13 from the future outline in PLAN, which needs detailing with the user.
+**13.2 Swipe a toast away** (PLAN 13.2). After it, the phase's PR, or more parts if the user logs more improvements.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -26,7 +26,7 @@ Small changes the user asked for, not tied to a part. Pick them up when the user
 - [x] **Hold to drag works the first time while typing (2026-12-07):** done 2026-12-07 (D-178): the keyboard closing resized the window, which cancelled the drag. in the card editor (and maybe elsewhere), when the cursor is in the card's text and the user holds the drag area, the folder menu slides out and straight back in, and the user has to let go and hold again to drag. A hold should start the drag at once, so the card can be dropped on a folder without letting go.
 - [x] **Weekly review only on review day, and once (2026-12-07):** done 2026-12-08 (D-185): backups now keep the last finished review, and an import keeps the later of the backup's and the device's. the review banner came back on Monday after the user had finished the review on Sunday night, again after re-importing their cards, and again after filing a new card behind Next week. It should come up only on the review day, and once finished, not again until the next review day. Two causes found: (1) `reviewDoneOn` is not in backups, and an import clears it (the meta table is emptied), so a re-import forgets the finished review; keep it across an import, as `lastExported` is, or put it in backups. (2) D-167 offers the review from its review day until the next one whenever a card is waiting, so a missed or unfinished review stays on offer all week. The user's answer (2026-12-08, D-185): a missed or unfinished review is offered every day until it's finished or the next review day comes; once finished, not again until the next review day. That is what D-167 already does, so (2) needs no change: the fix is (1), keeping `reviewDoneOn` across an import. Check that the banner after filing a card behind Next week came from the same lost `reviewDoneOn`.
 - [ ] **Swipe a toast away (2026-12-09):** the user likes the toasts but sometimes wants to dismiss one early. A swipe should dismiss a toast, as the ✕ does now; keep the ✕ for keyboard and mouse.
-- [ ] **The new-card button row on one line (2026-12-09):** in the new-card editor, adding the copy-text icon (Select text, D-178) made the row with Checklist, the copy icon, the trash and File wrap to two lines on the user's phone. It should only ever take one line; two cover too much of the screen.
+- [x] **The new-card button row on one line (2026-12-09):** done 2026-12-10 in 13.1 (D-195). in the new-card editor, adding the copy-text icon (Select text, D-178) made the row with Checklist, the copy icon, the trash and File wrap to two lines on the user's phone. It should only ever take one line; two cover too much of the screen.
 
 ## Open questions for the user
 None.
@@ -127,7 +127,16 @@ None.
 - [x] 12.2 Follow up from the toast — 2026-12-09 (D-193)
 - [x] 12.3 Showing the link — 2026-12-09 (D-194)
 
+### Phase 13 — Polish from daily use
+- [x] 13.1 The new-card button row on one line — 2026-12-10 (D-195)
+- [ ] 13.2 Swipe a toast away
+
 ## Hand-off notes (latest first)
+
+### 2026-12-10 — Part 13.1
+- Built (D-195): `.tools` row in `CardEditor.tsx` / `CardEditor.module.css` (container `tools`, label hidden under 21rem). `e2e/editorBar.spec.ts` checks one row at 390 px, on desktop and at 320 px (screenshots `editor-bar-new`, `editor-bar-edit`, `editor-bar-320`).
+- The editor visual baselines were deleted and made again on CI.
+- For 13.2: the toast is `src/ui/Toast/Toast.tsx` (Framer Motion `motion.div` in `ToastRegion`); `drag="x"` with `onDragEnd` (offset or velocity) can close it. Keep it from starting the Today table's dnd-kit drag.
 
 ### 2026-12-09 — Part 12.3
 - Built (D-194): the "↳ from" line in `TodayCard`'s corner (`useFollowUpOf`), and `src/features/cardEditor/FollowUpChain.tsx` above Edit card and New card. Tests: `TodayFollowUpLine.test.tsx`, `FollowUpChain.test.tsx`, and the chain journey in `e2e/followUps.spec.ts` (screenshots `follow-up-on-today`, `follow-up-chain`).

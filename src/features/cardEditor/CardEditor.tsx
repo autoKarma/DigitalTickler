@@ -428,23 +428,50 @@ export function CardEditor({
           className={styles.bar}
           style={{ '--keyboard-inset': `${String(keyboard)}px` } as CSSProperties}
         >
-          <Button
-            variant="primary"
-            className={styles.file}
-            onClick={() => void file()}
-            disabled={filing}
-          >
-            {mode === 'new' ? 'File' : 'Save'}
-          </Button>
-          <Button
-            variant="quiet"
-            className={styles.delete}
-            icon={<TrashIcon />}
-            aria-label={mode === 'new' ? 'Discard card' : 'Delete card'}
-            title={mode === 'new' ? 'Discard card' : 'Delete card'}
-            onClick={onDelete}
-            disabled={filing}
-          />
+          {/* One row, never two (13.1, D-195): File first for Tab, placed last by the CSS. */}
+          <div className={styles.tools}>
+            <Button
+              variant="primary"
+              className={styles.file}
+              onClick={() => void file()}
+              disabled={filing}
+            >
+              {mode === 'new' ? 'File' : 'Save'}
+            </Button>
+            <Button
+              variant="quiet"
+              className={styles.delete}
+              icon={<TrashIcon />}
+              aria-label={mode === 'new' ? 'Discard card' : 'Delete card'}
+              title={mode === 'new' ? 'Discard card' : 'Delete card'}
+              onClick={onDelete}
+              disabled={filing}
+            />
+            <Button
+              className={styles.checklist}
+              icon={<ChecklistIcon />}
+              aria-pressed={blocks.find((b) => b.id === currentLine)?.type === 'checklist'}
+              // Keep the caret (and the phone keyboard) in the details line.
+              onPointerDown={(event) => {
+                event.preventDefault();
+              }}
+              onClick={toggle}
+            >
+              <span className={styles.checklistLabel}>Checklist</span>
+            </Button>
+            {text !== '' && (
+              <Button
+                variant="quiet"
+                className={styles.selectText}
+                icon={<SelectTextIcon />}
+                aria-label="Select text"
+                title="Select text"
+                onClick={() => {
+                  setSelecting(true);
+                }}
+              />
+            )}
+          </div>
           {chipsShown && (
             <QuickDates
               chips={chips}
@@ -458,30 +485,6 @@ export function CardEditor({
                     }
                   : undefined
               }
-            />
-          )}
-          <Button
-            className={styles.checklist}
-            icon={<ChecklistIcon />}
-            aria-pressed={blocks.find((b) => b.id === currentLine)?.type === 'checklist'}
-            // Keep the caret (and the phone keyboard) in the details line.
-            onPointerDown={(event) => {
-              event.preventDefault();
-            }}
-            onClick={toggle}
-          >
-            Checklist
-          </Button>
-          {text !== '' && (
-            <Button
-              variant="quiet"
-              className={styles.selectText}
-              icon={<SelectTextIcon />}
-              aria-label="Select text"
-              title="Select text"
-              onClick={() => {
-                setSelecting(true);
-              }}
             />
           )}
         </div>

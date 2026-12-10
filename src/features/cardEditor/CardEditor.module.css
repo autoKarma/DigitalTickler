@@ -181,14 +181,48 @@
   backdrop-filter: blur(4px);
 }
 
+/*
+ * File, the trash, Checklist and Select text: one row that never wraps (13.1, D-195), under
+ * the quick dates. On a narrow row Checklist shows only its icon; the limit is in rem, so
+ * it follows the phone's text size.
+ */
+.tools {
+  order: 1;
+  flex: 1 0 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  container: tools / inline-size;
+}
+
+@container tools (width < 21rem) {
+  .checklist {
+    width: 44px;
+    padding: 0;
+  }
+
+  .checklistLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* File comes first for Tab (title → details → File) but sits on the right. */
 .file {
   order: 3;
-  min-width: 7rem;
+  flex-shrink: 0;
+  min-width: 5.5rem;
 }
 
 .checklist {
   order: 1;
+  flex-shrink: 0;
 }
 
 /* The quick date chips (D-103): a row of their own on top of the File bar. */

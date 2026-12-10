@@ -451,7 +451,22 @@ WL "Added later" 1 (D-116). Finishing a one-time task that needs another step (e
 
 ---
 
-## Phase 13+ — Future (outline; detail when reached)
+## Phase 13 — Polish from daily use · `phase-13-solo-polish`
+Chosen by the user on 2026-12-10 (D-195): get the one-person app dialed in before anything for families or teams. The phase works through the improvements the user logs in STATUS ("Quick fixes to make later"), one small part each; new ones become new parts.
+
+### 13.1 The new-card button row on one line
+- File, the trash, Checklist and Select text share one row that never wraps, under the quick dates. File is a little narrower; on a narrow row (under 21rem) Checklist shows only its icon.
+- Tests: `e2e/editorBar.spec.ts` (phone, desktop, 320 px) with screenshots; the editor visual baselines are made again on CI.
+- Done (D-195).
+
+### 13.2 Swipe a toast away
+- A sideways swipe past a threshold, or a quick flick, slides the toast off and closes it; a short drag springs back. The ✕ stays for keyboard and mouse. Reduced motion: closes at once.
+- Tests: component tests for the threshold, the spring back and the buttons; Playwright touch swipe on the phone project.
+
+---
+
+## Phase 14+ — Future (on hold; detail when reached)
+On hold by the user's choice (2026-12-10, D-195) until the one-person app is dialed in.
 - **Follow-up tasks:** Phase 12 (D-191).
 - **Top, middle and bottom of Today:** moved up to Phase 11, part 11.4 (D-182).
 - Cloud sync and accounts (data already has `ownerId`).
