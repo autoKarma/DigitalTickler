@@ -1074,10 +1074,15 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Fix:** `DetailsEditor` remembers each line's text when it was last sized and sizes only new or changed lines. `autosize` does nothing where the browser supports `field-sizing: content`, which the CSS already sets, so the browser sizes the boxes itself. After the fix: about 60–80 ms per keystroke at four times slower, the same on every line, also with 300 cards in the box.
 - **Guard:** `e2e/performance.spec.ts` times keystrokes on the 12th line (under 60 ms on a desktop CPU, scaled by `PERF_CPU`). With the old code it measured 323 ms on the phone project and 78 ms on desktop.
 
-**D-198 · 2026-12-10 · 13.4–13.6 · user** — **Swiping between days on Today** (PLAN 13.4–13.6). Asked by the user: "swipe left and right in order to see yesterday or tomorrow."
+**D-198 · 2026-12-10 · 13.5–13.7 · user** — **Swiping between days on Today** (PLAN 13.5–13.7). Asked by the user: "swipe left and right in order to see yesterday or tomorrow."
 - **How far:** a week back and a week ahead. (Not chosen: one day each way; any day.)
 - **Where:** a sideways swipe anywhere on Today; holding a card still drags it; ‹ › buttons by the date for keyboard and mouse. (Not chosen: only on the date header.)
 - **Past days:** Finished, Skipped and Not marked, and they can be changed there: mark done or skipped, or clear the mark. (Not chosen: read-only; only undo.)
 - **Future days:** laid out like Today, without daily cards or routines ("I don't think it makes much sense to show the daily cards on future days"). A one-time or recurring card can be finished right there; it goes onto today's done pile "as though you had refiled it on today and then completed it." (Not chosen: read-only; a plain list.)
-- **Order:** three parts, 13.4 the pager (read-only), 13.5 finishing ahead, 13.6 changing a past day; after the checklist fix (13.3), which the user asked for first.
+- **Order:** three parts, 13.5 the pager (read-only), 13.6 finishing ahead, 13.7 changing a past day; after the checklist fix (13.3) and the routine scrolling fix (13.4), which the user asked for first.
+
+**D-199 · 2026-12-10 · 13.4 · user + Claude** — **Today scrolls over a routine** (PLAN 13.4). The user: "I cannot scroll today's screen up or down when I'm trying to scroll over the top of a routine box. Is that by design?" Not by design. The user chose to fix it before the day pager.
+- **Cause, measured** with touch swipes on the phone project: a swipe from a routine's items scrolled the page 0 px; from the routine's header or another card, about 245 px. The item list scrolls by itself when a routine is too long for its card, and had `overscroll-behavior: contain`, which keeps a swipe from passing on to the page even when the list has nothing to scroll.
+- **Fix:** no `overscroll-behavior` on the list. A long routine still scrolls its own items first; at their end, or when they fit, the page scrolls. Project cards' subtask lines don't catch touches (`pointer-events: none`), so they never had the problem.
+- **Test:** `e2e/routineScroll.spec.ts` gives the page room below the table, then swipes (phone) or turns the wheel (desktop) over a routine's items; the old CSS fails it on both.
 
