@@ -4,8 +4,9 @@
  * then, laid out by area as on Today, without daily cards or routines. A one-time or
  * recurring card on its own date can be finished from there (13.6, D-201): it goes onto
  * today's done pile, as if moved to today and done. A project works as on Today (D-202):
- * finished, moved, and its subtask lines ticked or scheduled. The pencil, or a tap on a past day's
- * card, opens it.
+ * finished, moved, and its subtask lines ticked or scheduled. The pencil opens a card. On a
+ * past day (13.7, D-203), a tap on a daily, recurring or one-time card offers a new mark:
+ * done, skipped or none; other cards open.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { typeName } from '@domain/cards/typeOptions';
@@ -13,7 +14,11 @@ import {
   canFinishAhead,
   cardTableOrder,
   futureDayCards,
+  menuTabs,
   pastDay,
+  pastMarkChoices,
+  type PastChange,
+  type PastMark,
   projectLines,
   routineSpan,
   subtaskMenuTabs,
@@ -23,13 +28,17 @@ import {
 } from '@domain/advance';
 import { tabLayout } from '@domain/tabs';
 import { formatShortDate } from '@features/cardEditor/formatShortDate';
-import { kindOf, type Card, type LocalDate } from '@domain/model';
+import { kindOf, type Card, type CardKind, type LocalDate } from '@domain/model';
 import { hrefForCard, navigate } from '@app/router';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
 import { useAppStore } from '@state/index';
+import { ChoiceButton } from '@features/cards/ChoiceButton';
+import { Button } from '@ui/Button/Button';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
+import { Sheet } from '@ui/Sheet/Sheet';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
 import { FolderMenu } from './FolderMenu';
+import { formatLongDate } from './formatDate';
 import { ProjectLines } from './ProjectLines';
 import { projectTag } from './projectTag';
 import { subtaskScheduledMessage } from './subtaskMessages';
@@ -46,15 +55,89 @@ export function OtherDay({ date, today }: { date: LocalDate; today: LocalDate })
   return date < today ? <PastDay date={date} today={today} /> : <FutureDay date={date} />;
 }
 
+/** A past day's card opened for a new mark (13.7). */
+interface Marking {
+  card: Card;
+  kind: CardKind | undefined;
+  current: PastMark;
+}
+
 function PastDay({ date, today }: { date: LocalDate; today: LocalDate }) {
   const cards = useAppStore((s) => s.cards);
   const categories = useAppStore((s) => s.categories);
   const records = useAppStore((s) => s.pastRecords);
+  const settings = useAppStore((s) => s.settings);
+  const changePastDay = useAppStore((s) => s.changePastDay);
+  const undoCatchUp = useAppStore((s) => s.undoCatchUp);
+  const showToast = useAppStore((s) => s.showToast);
+  const dismissToast = useAppStore((s) => s.dismissToast);
   const day = useMemo(
     () => pastDay({ cards, categories, records, date, today }),
     [cards, categories, records, date, today],
   );
-  const section = (title: string, list: readonly Card[], none: string) => (
+  /** The card whose mark is being changed, then the one being skipped to a folder. */
+  const [marking, setMarking] = useState<Marking | null>(null);
+  const [skipping, setSkipping] = useState<Card | null>(null);
+  const busy = useRef(false);
+  const closeSheet = useCallback(() => {
+    setMarking(null);
+  }, []);
+  const closeMenu = useCallback(() => {
+    setSkipping(null);
+  }, []);
+  const short = formatShortDate(date);
+
+  const select = (card: Card, current: PastMark) => {
+    const kind = kindOf(card.categoryId, categories);
+    if (pastMarkChoices(kind, current).length === 0) {
+      open(card);
+      return;
+    }
+    dismissToast();
+    setMarking({ card, kind, current });
+  };
+
+  const run = async (card: Card, change: PastChange, where?: string) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const result = await changePastDay({ cardId: card.id, date }, change);
+      if (!result) return;
+      const back = result.before.status === 'done' && result.after.status === 'active';
+      const message =
+        change === 'completed'
+          ? `Done: “${card.title}” · ${short}`
+          : change === 'cleared'
+            ? back
+              ? `“${card.title}” is back on Today`
+              : `Cleared “${card.title}” · ${short}`
+            : change === 'skipped'
+              ? `Skipped “${card.title}” · ${short}`
+              : `Skipped “${card.title}” → ${where ?? ''}`;
+      showToast({ message, actionLabel: 'Undo', onAction: () => void undoCatchUp(result) });
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const choose = (mark: PastMark) => {
+    const current = marking;
+    setMarking(null);
+    if (!current) return;
+    if (mark === 'skipped' && current.kind === 'oneTime') {
+      // As on Today and in catch-up: a one-time card is skipped to a new day (D-203).
+      setSkipping(current.card);
+      return;
+    }
+    void run(current.card, mark ?? 'cleared');
+  };
+
+  const where = (target: FileTarget) =>
+    'date' in target
+      ? formatShortDate(target.date)
+      : (tabLayout(today, settings).tabs.find((t) => t.id === target.tabId)?.label ?? target.tabId);
+
+  const section = (title: string, list: readonly Card[], none: string, current: PastMark) => (
     <section className={styles.daySection} aria-label={title}>
       <h2>
         {title}
@@ -73,7 +156,7 @@ function PastDay({ date, today }: { date: LocalDate; today: LocalDate }) {
                 title={card.title}
                 width={96}
                 onSelect={() => {
-                  open(card);
+                  select(card, current);
                 }}
               />
             </li>
@@ -84,10 +167,96 @@ function PastDay({ date, today }: { date: LocalDate; today: LocalDate }) {
   );
   return (
     <div className={styles.pastDay}>
-      {section('Done', day.done, 'Nothing done.')}
-      {section('Skipped', day.skipped, 'Nothing skipped.')}
-      {section('Not marked', day.unmarked, 'Nothing left unmarked.')}
+      {section('Done', day.done, 'Nothing done.', 'completed')}
+      {section('Skipped', day.skipped, 'Nothing skipped.', 'skipped')}
+      {section('Not marked', day.unmarked, 'Nothing left unmarked.', null)}
+      {/* The sheet's and the menu's own taps and swipes don't change the day (D-200). */}
+      <div
+        className={styles.contents}
+        onPointerDown={(event) => {
+          event.stopPropagation();
+        }}
+      >
+        {marking && (
+          <PastMarkSheet
+            marking={marking}
+            date={date}
+            onChoose={choose}
+            onOpen={() => {
+              setMarking(null);
+              open(marking.card);
+            }}
+            onClose={closeSheet}
+          />
+        )}
+        <FolderMenu
+          card={skipping}
+          kind="oneTime"
+          tabs={skipping ? menuTabs('oneTime', today, settings) : []}
+          mode="tap"
+          today={today}
+          pastDay={short}
+          onFile={(target) => {
+            const card = skipping;
+            setSkipping(null);
+            if (card) void run(card, { skipTo: target }, where(target));
+          }}
+          onClose={closeMenu}
+        />
+      </div>
     </div>
+  );
+}
+
+const MARK_NAMES = { completed: 'Done', skipped: 'Skipped' } as const;
+
+/** What a past day's card can be marked instead (13.7, D-203), and Open card. */
+function PastMarkSheet({
+  marking: { card, kind, current },
+  date,
+  onChoose,
+  onOpen,
+  onClose,
+}: {
+  marking: Marking;
+  date: LocalDate;
+  onChoose: (mark: PastMark) => void;
+  onOpen: () => void;
+  onClose: () => void;
+}) {
+  const oneTime = kind === 'oneTime';
+  const detail = (mark: PastMark): string => {
+    if (mark === 'completed') return oneTime ? 'Finished that day.' : 'Done that day.';
+    if (mark === 'skipped') return oneTime ? 'Choose a new day for it.' : 'Skipped that day.';
+    if (oneTime && current === 'completed' && card.status === 'done')
+      return 'Not done after all: back on today’s table.';
+    return 'No mark: that day isn’t counted.';
+  };
+  return (
+    <Sheet
+      title={`“${card.title}”`}
+      text={`${formatLongDate(date)} · ${current ? MARK_NAMES[current] : 'Not marked'}`}
+      onClose={onClose}
+    >
+      <div className={styles.markList}>
+        {pastMarkChoices(kind, current).map((mark) => (
+          <ChoiceButton
+            key={mark ?? 'clear'}
+            label={mark ? `Mark ${MARK_NAMES[mark].toLowerCase()}` : 'Clear mark'}
+            detail={detail(mark)}
+            onClick={() => {
+              onChoose(mark);
+            }}
+          />
+        ))}
+        <Button variant="secondary" onClick={onOpen}>
+          Open card
+        </Button>
+        <Button variant="quiet" onClick={onClose}>
+          Cancel
+        </Button>
+      </div>
+    </Sheet>
   );
 }
 

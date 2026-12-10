@@ -130,6 +130,8 @@ test('opening a card from another day comes back to that day', async ({ page }, 
     .getByRole('region', { name: 'Done', exact: true })
     .getByRole('button', { name: 'Walk the dog' })
     .click();
+  // A tap offers a new mark (13.7); Open card opens it.
+  await page.getByRole('button', { name: 'Open card' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Edit card' })).toBeVisible();
   await page.goBack();
   await expect(heading(page)).toHaveText('Yesterday');
@@ -228,4 +230,54 @@ test('a project on a day ahead: tick a subtask, schedule one, move it', async ({
   await expect(page.getByText('Moved “Paint the hall” → Next week')).toBeVisible();
   await expect(page.getByText('Nothing comes up on this day.')).toBeVisible();
   await expect(heading(page)).toHaveText('Wednesday');
+});
+
+// Changing a past day (13.7, D-203).
+test('change yesterday’s marks, and finish Friday’s bill or take it back', async ({
+  page,
+}, testInfo) => {
+  await openHousehold(page, testInfo);
+  await go(page, -1);
+  await expect(heading(page)).toHaveText('Yesterday');
+  await settled(page);
+  const region = (name: string) => page.getByRole('region', { name, exact: true });
+
+  // Walk the dog was done; it wasn't after all.
+  await region('Done').getByRole('button', { name: 'Walk the dog' }).click();
+  const sheet = page.getByRole('dialog', { name: '“Walk the dog”' });
+  await expect(sheet).toContainText('· Done');
+  await settled(page);
+  await captureScreen(page, testInfo, 'day-past-mark');
+  await sheet.getByRole('button', { name: /^Mark skipped/ }).click();
+  await expect(page.getByText(/^Skipped “Walk the dog” · /)).toBeVisible();
+  await expect(region('Skipped').getByRole('button', { name: 'Walk the dog' })).toBeVisible();
+  await expect(region('Done').getByRole('button')).toHaveCount(4);
+
+  await region('Skipped').getByRole('button', { name: 'Walk the dog' }).click();
+  await page.getByRole('button', { name: /^Clear mark/ }).click();
+  await expect(region('Not marked').getByRole('button', { name: 'Walk the dog' })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(region('Skipped').getByRole('button', { name: 'Walk the dog' })).toBeVisible();
+
+  // Friday: the water bill was paid that day, so it leaves today's table.
+  await go(page, -1);
+  await go(page, -1);
+  await expect(heading(page)).toHaveText('Friday');
+  await settled(page);
+  await region('Not marked').getByRole('button', { name: 'Pay the water bill' }).click();
+  await page.getByRole('button', { name: /^Mark done/ }).click();
+  await expect(region('Done').getByRole('button', { name: 'Pay the water bill' })).toBeVisible();
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await expect(page.getByRole('article', { name: /Pay the water bill/ })).toHaveCount(0);
+
+  // Not done after all: back on today's table.
+  await page.getByRole('button', { name: /^Previous day/ }).click();
+  await page.getByRole('button', { name: /^Previous day/ }).click();
+  await page.getByRole('button', { name: /^Previous day/ }).click();
+  await expect(heading(page)).toHaveText('Friday');
+  await region('Done').getByRole('button', { name: 'Pay the water bill' }).click();
+  await page.getByRole('button', { name: /^Clear mark/ }).click();
+  await expect(page.getByText('“Pay the water bill” is back on Today')).toBeVisible();
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await expect(page.getByRole('article', { name: /Pay the water bill/ })).toBeVisible();
 });

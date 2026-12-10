@@ -5,10 +5,10 @@
 ## Current position
 - **Phase:** 13 — Polish from daily use
 - **Branch:** `phase-13-solo-polish` (started again from `main` after PR #17, 13.1–13.2, merged)
-- **State:** 13.1 and 13.2 merged in PR #17. 13.3 (checklist typing lag) done 2026-12-10 (D-197). 13.4 (scrolling over a routine) done 2026-12-10 (D-199). 13.5 (the day pager) done 2026-12-10 (D-200). 13.6 (finishing ahead) done 2026-12-10 (D-201), with projects on a day ahead added (D-202); 13.7 to come (D-198).
+- **State:** 13.1 and 13.2 merged in PR #17. 13.3 (checklist typing lag) done 2026-12-10 (D-197). 13.4 (scrolling over a routine) done 2026-12-10 (D-199). 13.5 (the day pager) done 2026-12-10 (D-200). 13.6 (finishing ahead) done 2026-12-10 (D-201), with projects on a day ahead added (D-202). 13.7 (changing a past day) done 2026-12-10 (D-203). The phase's PR is open.
 
 ## Next up
-**13.7 Changing a past day** (PLAN 13.7, D-198): on a past day, mark a card done or skipped, or clear its mark, for daily, recurring and one-time cards; a one-time card no longer done goes back on today's table. The phase's PR opens after 13.7.
+**Phase 13's PR** (13.3–13.7) from `phase-13-solo-polish` to `main` waits for review and merge by a person. Phase 13 can take more parts if the user logs more improvements.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -134,9 +134,14 @@ None.
 - [x] 13.4 Scrolling Today over a routine — 2026-12-10 (D-199)
 - [x] 13.5 Swiping between days: the day pager — 2026-12-10 (D-198, D-200)
 - [x] 13.6 Finishing a card from a future day — 2026-12-10 (D-201, D-202)
-- [ ] 13.7 Changing a past day
+- [x] 13.7 Changing a past day — 2026-12-10 (D-203)
 
 ## Hand-off notes (latest first)
+
+### 2026-12-10 — Part 13.7
+- Built (D-203): `pastMarkChoices` and `changePastMark` in `src/domain/advance/otherDay.ts`; the store's `changePastDay` (reuses `changeCatchUp`; Undo is `undoCatchUp`); `PastDay` and `PastMarkSheet` in `OtherDay.tsx` (the sheet, and `FolderMenu` for a one-time skip). Tests: `otherDay.test.ts`, `src/state/pastDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts` (screenshot `day-past-mark`).
+- A tap on a past day's card now opens the sheet, not the card: E2E steps that opened a card from a past day click Open card.
+- Phase 13 is complete for now; its PR is open.
 
 ### 2026-12-10 — Part 13.6, projects on a day ahead
 - Built (D-202): `FutureDay` in `OtherDay.tsx` draws a project with `ProjectLines` and its span, and opens `FolderMenu` (tap mode) to move the project or schedule a subtask; `canFinishAhead` takes projects. Tests: `otherDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts`.

@@ -133,8 +133,9 @@ describe('Today, the days before and after (13.5)', () => {
     expect(names('Done')).toEqual(['Water plants', 'Pay rent']);
     expect(names('Skipped')).toEqual(['Make bed']);
     expect(names('Not marked')).toEqual(['Stretch']);
-    // Tapping a card opens it.
+    // Tapping a card offers a new mark (13.7), and Open card opens it.
     await user.click(screen.getByRole('button', { name: 'Pay rent' }));
+    await user.click(screen.getByRole('button', { name: 'Open card' }));
     expect(window.location.hash).toBe('#/card/c3');
   });
 
@@ -277,5 +278,103 @@ describe('A project on a day ahead (D-202)', () => {
     await user.click(screen.getByRole('button', { name: 'Done: Paint the hall' }));
     expect(await screen.findByText('Done today: “Paint the hall”')).toBeInTheDocument();
     expect(store.getState().cards.find((c) => c.id === 'c0')?.status).toBe('done');
+  });
+});
+
+describe('Changing a past day (13.7, D-203)', () => {
+  const names = (section: string) =>
+    within(screen.getByRole('region', { name: section }))
+      .queryAllByRole('button')
+      .map((b) => b.getAttribute('aria-label'));
+  const choice = (name: RegExp) => screen.getByRole('button', { name });
+
+  it('marks a daily card done, skipped, then clears it, each with Undo', async () => {
+    const user = userEvent.setup();
+    const { store } = await setup([
+      { title: 'Stretch', categoryId: 'daily', filedOn: d('2026-11-20') },
+    ]);
+    await user.click(previous());
+    await user.click(screen.getByRole('button', { name: 'Stretch' }));
+    const sheet = screen.getByRole('dialog', { name: '“Stretch”' });
+    expect(sheet).toHaveTextContent('Wednesday, December 2 · Not marked');
+    expect(within(sheet).queryByRole('button', { name: /^Clear mark/ })).toBeNull();
+    await user.click(choice(/^Mark done/));
+    expect(await screen.findByText('Done: “Stretch” · Wed, Dec 2')).toBeInTheDocument();
+    expect(names('Done')).toEqual(['Stretch']);
+
+    await user.click(screen.getByRole('button', { name: 'Stretch' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('· Done');
+    await user.click(choice(/^Mark skipped/));
+    expect(await screen.findByText('Skipped “Stretch” · Wed, Dec 2')).toBeInTheDocument();
+    expect(names('Skipped')).toEqual(['Stretch']);
+
+    await user.click(screen.getByRole('button', { name: 'Stretch' }));
+    await user.click(choice(/^Clear mark/));
+    expect(await screen.findByText('Cleared “Stretch” · Wed, Dec 2')).toBeInTheDocument();
+    expect(names('Not marked')).toEqual(['Stretch']);
+    expect(store.getState().pastRecords).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(names('Skipped')).toEqual(['Stretch']);
+    });
+  });
+
+  it('a one-time card no longer done goes back on today’s table', async () => {
+    const user = userEvent.setup();
+    const { store } = await setup(
+      [
+        {
+          title: 'Pay rent',
+          status: 'done',
+          dueDate: d('2026-12-02'),
+          doneAt: '2026-12-02T09:00:00.000Z',
+        },
+      ],
+      [mark('c0', '2026-12-02', 'completed', '2026-12-02T09:00:00Z')],
+    );
+    await user.click(previous());
+    await user.click(screen.getByRole('button', { name: 'Pay rent' }));
+    expect(choice(/^Clear mark/)).toHaveAccessibleName(/back on today’s table/);
+    await user.click(choice(/^Clear mark/));
+    expect(await screen.findByText('“Pay rent” is back on Today')).toBeInTheDocument();
+    expect(store.getState().cards[0]?.status).toBe('active');
+    await user.click(screen.getByRole('button', { name: 'Today' }));
+    expect(await screen.findByRole('heading', { name: 'Pay rent' })).toBeInTheDocument();
+  });
+
+  it('skips a one-time card to a new day with the folder menu', async () => {
+    const user = userEvent.setup();
+    const { store } = await setup([{ title: 'Call bank', dueDate: d('2026-12-02') }]);
+    await user.click(previous());
+    expect(names('Not marked')).toEqual(['Call bank']);
+    await user.click(screen.getByRole('button', { name: 'Call bank' }));
+    await user.click(choice(/^Mark skipped/));
+    const menu = await screen.findByRole('dialog', { name: /Skip “Call bank”/ });
+    const [saturday] = within(menu).getAllByRole('button', { name: /Sat/ });
+    if (!saturday) throw new Error('no Saturday');
+    await user.click(saturday);
+    expect(await screen.findByText(/^Skipped “Call bank” → /)).toBeInTheDocument();
+    expect(store.getState().cards[0]?.dueDate).toBe('2026-12-05');
+    expect(names('Skipped')).toEqual(['Call bank']);
+  });
+
+  it('a project or idea still just opens', async () => {
+    const user = userEvent.setup();
+    await setup(
+      [
+        {
+          title: 'Hall',
+          categoryId: 'project',
+          status: 'done',
+          dueDate: d('2026-12-02'),
+          doneAt: '2026-12-02T09:00:00.000Z',
+        },
+      ],
+      [mark('c0', '2026-12-02', 'completed', '2026-12-02T09:00:00Z')],
+    );
+    await user.click(previous());
+    await user.click(screen.getByRole('button', { name: 'Hall' }));
+    expect(window.location.hash).toBe('#/card/c0');
   });
 });

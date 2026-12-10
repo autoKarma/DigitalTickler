@@ -491,6 +491,7 @@ Asked by the user on 2026-12-10 (D-198): swipe left and right on Today to see th
 ### 13.7 Changing a past day
 - On a past day, a card can be marked done or skipped, or its mark cleared, for daily, recurring and one-time cards. A one-time card no longer done goes back on today's table.
 - Tests: domain tests for each change and its metrics; component and Playwright tests.
+- Done (D-203): a tap opens a sheet with the other marks and Open card; a one-time card is skipped with the folder menu. `changePastMark` and `pastMarkChoices` in `otherDay.ts`, the store's `changePastDay` (Undo: `undoCatchUp`). Tests: `otherDay.test.ts`, `src/state/pastDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts` (screenshot `day-past-mark`).
 
 ---
 

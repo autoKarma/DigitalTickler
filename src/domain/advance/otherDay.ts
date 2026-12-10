@@ -5,11 +5,14 @@
  */
 import type { Card } from '../model/card';
 import { kindOf, type CardKind, type Category } from '../model/category';
-import type { CompletionRecord } from '../model/completion';
+import { createCompletion, type CompletionRecord } from '../model/completion';
+import type { ModelContext } from '../model/ids';
 import type { LocalDate } from '../model/localDate';
 import { occurrencesBetween } from '../recurrence/occurrences';
+import type { TabSettings } from '../tabs/engine';
 import { addDays, maxDate } from '../tabs/dates';
-import { catchUpItems } from './catchUp';
+import type { ActionResult, FileTarget } from './actions';
+import { catchUpItems, catchUpMove, catchUpOutcome, reopenCard } from './catchUp';
 import { isPausedOn } from './pause';
 import { tableSlots } from './today';
 
@@ -135,4 +138,82 @@ export function pastDay({ cards, categories, records, date, today }: PastDayInpu
   ).map((slot) => slot.card);
 
   return { done: cardsMarked('completed'), skipped: cardsMarked('skipped'), unmarked };
+}
+
+/** A card's mark on a past day: done, skipped, or none (not marked, or left blank). */
+export type PastMark = 'completed' | 'skipped' | null;
+
+/**
+ * The marks a card on a past day can be changed to (part 13.7, D-198, D-203): daily,
+ * recurring and one-time cards take any mark but the one they have. Projects and ideas
+ * have none to change.
+ */
+export function pastMarkChoices(kind: CardKind | undefined, current: PastMark): PastMark[] {
+  if (kind !== 'daily' && kind !== 'recurring' && kind !== 'oneTime') return [];
+  return (['completed', 'skipped', null] as const).filter((mark) => mark !== current);
+}
+
+/**
+ * A change to a past day's mark (13.7): done, skipped (a one-time card is skipped to a
+ * folder or date, as on Today and in catch-up), or the mark cleared.
+ */
+export type PastChange = 'completed' | 'skipped' | 'cleared' | { skipTo: FileTarget };
+
+export interface PastChangeInput {
+  /** The past day. */
+  date: LocalDate;
+  /** The card's mark on that day now. */
+  current: PastMark;
+  today: LocalDate;
+  settings: TabSettings;
+}
+
+/**
+ * Changes a card's mark on a past day (part 13.7, D-198, D-203). The day's records are
+ * replaced by the ones returned.
+ * - Daily and recurring cards: a record for the new mark, or none; the card itself has
+ *   moved on and is unchanged.
+ * - One-time cards: done finishes the card (a card already done stays done). One that was
+ *   done that day and no longer is goes back on today's table: active again, and dated
+ *   today if it has no earlier date. Skipped files it where the user chose, the skip on
+ *   that day.
+ */
+export function changePastMark(
+  card: Card,
+  kind: CardKind,
+  change: PastChange,
+  { date, current, today, settings }: PastChangeInput,
+  ctx: ModelContext,
+): ActionResult {
+  if (kind !== 'daily' && kind !== 'recurring' && kind !== 'oneTime') {
+    throw new RangeError(`A ${kind} card has no mark to change`);
+  }
+  if (date >= today) throw new RangeError('Only a past day’s mark can be changed here');
+  const undone =
+    kind === 'oneTime' &&
+    current === 'completed' &&
+    change !== 'completed' &&
+    card.status === 'done';
+  const base = undone ? backOnTable(reopenCard(card, ctx), today) : card;
+  if (change === 'cleared') return { card: base, records: [] };
+  if (typeof change === 'object') {
+    return catchUpMove(base, kind, date, change.skipTo, today, settings, ctx);
+  }
+  if (change === 'skipped' && kind === 'oneTime') {
+    throw new RangeError('A one-time card is skipped to a folder or date');
+  }
+  if (kind === 'oneTime' && base.status === 'done') {
+    const record = createCompletion(
+      { cardId: card.id, date, outcome: 'completed', routineId: card.routineId },
+      ctx,
+    );
+    return { card: base, records: [record] };
+  }
+  return catchUpOutcome(base, kind, date, change, ctx);
+}
+
+/** A one-time card no longer done lies on today's table: overdue, or dated today. */
+function backOnTable(card: Card, today: LocalDate): Card {
+  if (card.needsReschedule || (card.dueDate !== null && card.dueDate <= today)) return card;
+  return { ...card, dueDate: today, tabId: null };
 }
