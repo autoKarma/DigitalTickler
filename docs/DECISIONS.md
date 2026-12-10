@@ -1068,3 +1068,16 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Taps stay taps.** Once a swipe starts, the toast captures the pointer, and a press that turned into a swipe doesn't run Undo, Follow up or ✕ when it lets go. The ✕ stays for keyboard and mouse.
 - **Reduced motion:** a swipe closes the toast at once, with no slide.
 - The toast still closes itself after 5 seconds, also mid-swipe.
+
+**D-197 · 2026-12-10 · 13.3 · Claude** — **Typing in a long checklist stays quick** (PLAN 13.3; the user's report of 2026-12-10).
+- **Cause, measured:** a Playwright profile of typing a checklist on the phone project, with the CPU slowed four times, showed each keystroke taking about 170 ms on the first line and 700 ms by the sixth; two thirds of it in `autosize`. After every keystroke `DetailsEditor` sized every line again (height `auto`, then read `scrollHeight`), and each read forced a layout of the page: one forced layout per line, per keystroke.
+- **Fix:** `DetailsEditor` remembers each line's text when it was last sized and sizes only new or changed lines. `autosize` does nothing where the browser supports `field-sizing: content`, which the CSS already sets, so the browser sizes the boxes itself. After the fix: about 60–80 ms per keystroke at four times slower, the same on every line, also with 300 cards in the box.
+- **Guard:** `e2e/performance.spec.ts` times keystrokes on the 12th line (under 60 ms on a desktop CPU, scaled by `PERF_CPU`). With the old code it measured 323 ms on the phone project and 78 ms on desktop.
+
+**D-198 · 2026-12-10 · 13.4–13.6 · user** — **Swiping between days on Today** (PLAN 13.4–13.6). Asked by the user: "swipe left and right in order to see yesterday or tomorrow."
+- **How far:** a week back and a week ahead. (Not chosen: one day each way; any day.)
+- **Where:** a sideways swipe anywhere on Today; holding a card still drags it; ‹ › buttons by the date for keyboard and mouse. (Not chosen: only on the date header.)
+- **Past days:** Finished, Skipped and Not marked, and they can be changed there: mark done or skipped, or clear the mark. (Not chosen: read-only; only undo.)
+- **Future days:** laid out like Today, without daily cards or routines ("I don't think it makes much sense to show the daily cards on future days"). A one-time or recurring card can be finished right there; it goes onto today's done pile "as though you had refiled it on today and then completed it." (Not chosen: read-only; a plain list.)
+- **Order:** three parts, 13.4 the pager (read-only), 13.5 finishing ahead, 13.6 changing a past day; after the checklist fix (13.3), which the user asked for first.
+

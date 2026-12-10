@@ -45,9 +45,18 @@ export function DetailsEditor({
   lineEnd,
 }: DetailsEditorProps) {
   const fields = useRef(new Map<string, HTMLTextAreaElement>());
+  /** Each line's text when it was last sized. */
+  const sized = useRef(new Map<string, string>());
 
+  // Only lines that are new or changed are sized again: each one measured forces a layout
+  // of the page, so sizing every line on every keystroke made long checklists slow (13.3).
   useLayoutEffect(() => {
-    for (const field of fields.current.values()) autosize(field);
+    for (const [id, field] of fields.current) {
+      if (sized.current.get(id) === field.value) continue;
+      autosize(field);
+      sized.current.set(id, field.value);
+    }
+    for (const id of sized.current.keys()) if (!fields.current.has(id)) sized.current.delete(id);
   }, [blocks]);
 
   useLayoutEffect(() => {

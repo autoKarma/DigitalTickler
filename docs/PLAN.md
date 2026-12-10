@@ -464,6 +464,26 @@ Chosen by the user on 2026-12-10 (D-195): get the one-person app dialed in befor
 - Tests: unit tests for the swipe rule (`swipe.test.ts`); Playwright swipes with touch on the phone project and the mouse on desktop (`e2e/toastSwipe.spec.ts`): either way, the spring back, a swipe from Undo, taps, reduced motion.
 - Done (D-196).
 
+### 13.3 Typing in a long checklist stays quick
+- The user found the editor getting very slow after the third or fourth checklist item. Cause: after every keystroke, every line of the details was sized again to fit its text, and each sizing forced the browser to lay out the page, so each keystroke cost more with every line. Now only a new or changed line is sized, and not at all where the browser sizes text boxes by itself (`field-sizing: content`, already in the CSS).
+- Tests: `DetailsEditor.test.tsx` (only the changed line is sized), `autosize.test.ts`, and a keystroke timing on the 12th line in `e2e/performance.spec.ts`.
+- Done (D-197).
+
+### 13.4 Swiping between days: the day pager
+Asked by the user on 2026-12-10 (D-198): swipe left and right on Today to see the days before and after.
+- A sideways swipe anywhere on Today, or ‹ › buttons by the date, moves a day at a time, up to a week back and a week ahead. Holding a card still drags it. Today's header names the day shown ("Yesterday", "Tomorrow", or the weekday and date) with a way back to Today.
+- **Past days** show what happened: Finished, Skipped and Not marked, from that day's records and done cards. Read-only in this part.
+- **Future days** are laid out like Today, by area, with the one-time, recurring, project and idea cards that will be on the table that day; no daily cards and no routines. Read-only in this part; tapping a card opens it in the editor.
+- Tests: domain tests for what a past and a future day show (month/year edges, DST, Classic and Daily/Weekly/Monthly modes); component tests; Playwright swipes with touch on the phone and the buttons on desktop, with screenshots.
+
+### 13.5 Finishing a card from a future day
+- On a future day, a one-time or recurring card can be marked done right there. It counts as done today and goes onto today's done pile, as if it had been moved to today and finished; Undo and Put back work as for any finished card. A recurring card moves on to its next occurrence after that day's.
+- Tests: domain tests for finishing ahead (a recurring card's occurrence, metrics); component and Playwright tests.
+
+### 13.6 Changing a past day
+- On a past day, a card can be marked done or skipped, or its mark cleared, for daily, recurring and one-time cards. A one-time card no longer done goes back on today's table.
+- Tests: domain tests for each change and its metrics; component and Playwright tests.
+
 ---
 
 ## Phase 14+ — Future (on hold; detail when reached)

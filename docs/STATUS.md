@@ -4,11 +4,11 @@
 
 ## Current position
 - **Phase:** 13 — Polish from daily use
-- **Branch:** `phase-13-solo-polish` (from `main` after PR #16, Phase 12, merged)
-- **State:** Phase 12 merged on 2026-12-10. The user put sync, family and the app-store wrapper on hold and chose to polish the one-person app first (D-195). 13.1 done 2026-12-10 (D-195). 13.2 done 2026-12-10 (D-196). Both logged quick fixes are done; the phase's PR is open.
+- **Branch:** `phase-13-solo-polish` (started again from `main` after PR #17, 13.1–13.2, merged)
+- **State:** 13.1 and 13.2 merged in PR #17. 13.3 (checklist typing lag) done 2026-12-10 (D-197). The user asked for swiping between days on Today (D-198), planned as 13.4–13.6.
 
 ## Next up
-**Phase 13's PR** from `phase-13-solo-polish` to `main` waits for review and merge by a person. Phase 13 can take more parts if the user logs more improvements (on this branch before the merge, or a new part after it).
+**13.4 Swiping between days: the day pager** (PLAN 13.4, D-198): swipe or ‹ › on Today, a week back and ahead; past days read-only (Finished / Skipped / Not marked), future days laid out like Today without daily cards or routines. Then 13.5 (finishing a card from a future day) and 13.6 (changing a past day). The phase's PR opens after 13.6.
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -130,8 +130,17 @@ None.
 ### Phase 13 — Polish from daily use
 - [x] 13.1 The new-card button row on one line — 2026-12-10 (D-195)
 - [x] 13.2 Swipe a toast away — 2026-12-10 (D-196)
+- [x] 13.3 Typing in a long checklist stays quick — 2026-12-10 (D-197)
+- [ ] 13.4 Swiping between days: the day pager (D-198)
+- [ ] 13.5 Finishing a card from a future day
+- [ ] 13.6 Changing a past day
 
 ## Hand-off notes (latest first)
+
+### 2026-12-10 — Part 13.3
+- Built (D-197): `DetailsEditor` sizes only new or changed lines; `autosize` is a no-op where `field-sizing: content` works (`sizesByItself`). Tests: `DetailsEditor.test.tsx`, `autosize.test.ts`, the checklist timing in `e2e/performance.spec.ts`.
+- To profile typing: a throwaway Playwright spec with `Emulation.setCPUThrottlingRate` 4 and `Profiler.start/stop` over CDP, then sum self time by function. A `requestAnimationFrame` in the page under test stalls `keyboard.type` here; time with `setTimeout(0)` instead.
+- For 13.4: Today is `src/features/today/TodayPage.tsx` (dnd-kit table, 742 lines); `todayCards` / `placeCard` in `src/domain/advance/today.ts` decide what is on a day's table; past days come from `CompletionRecord`s by date plus `doneAt` for done one-time cards. The toast's swipe rule (`src/ui/Toast/swipe.ts`) can serve the page swipe.
 
 ### 2026-12-10 — Part 13.2
 - Built (D-196): `src/ui/Toast/swipe.ts` (`swipeDismisses`, `SWIPE_START`) and pointer handling in `Toast.tsx` (`data-swipe` on the toast). `e2e/toastSwipe.spec.ts` swipes with CDP touch events on the phone project and the mouse on desktop.

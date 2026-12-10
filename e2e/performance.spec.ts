@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openBigBox } from './bigBox';
+import { finishFirstRun } from './firstRun';
 
 // Performance (11.2, D-180): with about 1,000 cards and a year of history, the app opens
 // and its main screens appear quickly. Budgets are for a desktop CPU and loose on purpose:
@@ -116,4 +117,46 @@ test('with 1,000 cards, the app opens and its screens appear quickly', async ({
   );
   note('skip a card to Next week', skip);
   expect(skip).toBeLessThan(within(1000));
+});
+
+// Typing in a long checklist (13.3): each keystroke used to size every line again, which
+// forced a layout of the page per line, so typing slowed down line by line.
+test('typing in a long checklist stays quick', async ({ page }) => {
+  await page.goto('/');
+  await finishFirstRun(page);
+  if (SLOWDOWN > 1) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOWDOWN });
+  }
+  await page.getByRole('link', { name: 'New card' }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Groceries');
+  await page.getByRole('textbox', { name: 'Details' }).click();
+  await page.keyboard.type('- ');
+  for (let i = 1; i <= 11; i += 1) {
+    await page.keyboard.insertText(`Item ${String(i)}`);
+    await page.keyboard.press('Enter');
+  }
+  // How long each keystroke keeps the page busy, typing on the 12th line.
+  await page.evaluate(() => {
+    const w = window as unknown as { keystrokes: number[] };
+    w.keystrokes = [];
+    document.addEventListener(
+      'keydown',
+      () => {
+        const start = performance.now();
+        setTimeout(() => w.keystrokes.push(performance.now() - start), 0);
+      },
+      true,
+    );
+  });
+  await page.keyboard.type('Item twelve', { delay: 20 });
+  await expect(page.getByRole('textbox', { name: 'Checklist item' }).last()).toHaveValue(
+    'Item twelve',
+  );
+  const times = await page.evaluate(
+    () => (window as unknown as { keystrokes: number[] }).keystrokes,
+  );
+  const average = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
+  note('keystroke on the 12th checklist line', average);
+  expect(average).toBeLessThan(within(60));
 });
