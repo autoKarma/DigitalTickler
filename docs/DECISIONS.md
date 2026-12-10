@@ -1095,5 +1095,5 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **Motion:** the content follows the finger, and the new day slides in from that side over 200 ms (Web Animations, no new dependency; first load 199.4 → 201.2 KB). Reduced motion: no slide.
 - **The day shown is kept** while the app is open (a small module store), so opening a card from another day and coming back returns to that day; a reload starts on today.
 - **Read-only in this part:** on a day ahead the card's halves are off and the pencil opens it (finishing ahead is 13.6); on a past day tapping a card opens it (changing a mark is 13.7).
-- **Visual baselines:** `today` and `today-empty` (both projects) were deleted for CI to make again with the ‹ › buttons (D-190).
+- **Visual baselines:** `today`, `today-empty` and `card-box` (the card box opens over Today), both projects, were made again on CI with the ‹ › buttons (D-190). The desktop `editor-project` baseline was made again too: since 13.3 (D-197) the browser sizes the details lines, which sit 1 px higher than the script's rounded heights.
 

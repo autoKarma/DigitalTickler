@@ -9,7 +9,6 @@
 
 ## Next up
 **13.6 Finishing a card from a future day** (PLAN 13.6, D-198): on a day ahead, a one-time or recurring card can be marked done; it goes onto today's done pile. Then 13.7 (changing a past day). The phase's PR opens after 13.7.
-**First, on CI:** the `today` and `today-empty` visual baselines were deleted (the ‹ › buttons); the first CI run on this push fails once while it writes them. Commit the new pictures from that run's `screenshots` artifact (D-190).
 
 ## Deferred design decisions (D-045)
 - ✅ **Tab divider look:** settled in 7.1 (D-130): short tabs, a sliver of each divider, card edges between them, darker toward the back.
@@ -142,6 +141,7 @@ None.
 ### 2026-12-10 — Part 13.5
 - Built (D-200): `src/domain/advance/otherDay.ts` (`futureDayCards`, `pastDay`, `pagerOffset`, `DAY_PAGER_DAYS`); `src/features/today/dayPager.ts` (the day shown, `dayTitle`), `useDaySwipe.ts`, `OtherDay.tsx` (`PastDay`, `FutureDay`); `TodayPage` wraps the page in the swipe area, renders the table through `renderTable()` (a render function, so the table keeps its state) and `DayNav`. Tests: `otherDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts`.
 - For 13.6: `FutureDay` draws `TodayCard` with `disabled`; give it `onComplete`. The finish should go through the table's store action so it lands on today's done pile with Undo and Put back (`completeOnTable`, `finished` in `TodayTable`). A recurring card finished ahead counts on that day's occurrence (`pulledFrom`-like, D-102): see `pullCard` in `src/domain/advance/pull.ts`.
+- Visual baselines: `today`, `today-empty` and `card-box` (both projects) made again on CI run 48555074261 for the ‹ › buttons; desktop `editor-project` from run 48548707365 (13.3: the browser now sizes the details lines, 1 px higher). The environment now also allows `productionresultssa3` and `productionresultssa14.blob.core.windows.net` for artifacts.
 - Swiping in E2E: swipe from the heading, not the middle of `main`: on a long page that point can be under the toast, which has its own swipe. Wait for `document.getAnimations()` to be empty before a screenshot.
 
 ### 2026-12-10 — Part 13.4
