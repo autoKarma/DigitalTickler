@@ -670,3 +670,8 @@ button.projectLineText:hover {
   padding: 0;
   list-style: none;
 }
+
+/* A wrapper that takes no box of its own. */
+.contents {
+  display: contents;
+}

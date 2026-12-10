@@ -1103,3 +1103,10 @@ Each color is a single base color. `swatchFromBase` derives the edge (darker), t
 - **The toast:** "Done today: “<title>”", so it is clear the card counts today, not on the day shown; Undo, and Follow up for a one-time card, as on Today (D-193). The user stays on the day shown.
 - **Put back** from the Finished today sheet returns the card to its day, named by its folder as for a card finished from the box (e.g. "Put back in Tuesday").
 
+**D-202 · 2026-12-10 · 13.6 · user + Claude** — **A project on a day ahead can be worked on** (the user: "I think projects should be editable in future days"; they chose all three of: the subtask lines, finishing the project, moving it).
+- **Subtask lines:** as on Today: tick a line, open a subtask card, or schedule one from its line with the folder menu (`tickSubtask`, `scheduleSubtask`), with the same toasts and Undo.
+- **Done:** a project on its own date finishes as a one-time card does from a day ahead (D-201): it goes onto today's done pile with Undo and Put back. `canFinishAhead` now takes projects; ideas stay read-only.
+- **Move:** the right half opens the folder menu, as for a project on Today (`moveInBox`), with "Moved “<title>” → <where>" and Undo. Other cards on a day ahead still have no right half.
+- **Tap only (Claude):** a day ahead has no drag and drop; the menus do what dragging does on Today. Taps and swipes inside the folder menu don't change the day: the menu's wrapper stops `pointerdown` before the day swipe sees it.
+- The card takes as many slots as its lines need (`routineSpan`, as on Today).
+

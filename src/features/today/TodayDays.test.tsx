@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  checklistItem,
   createCard,
   createCompletion,
   localDate as d,
@@ -209,14 +210,72 @@ describe('Finishing a card from a day ahead (13.6, D-201)', () => {
     expect(card?.dueDate).toBe('2026-12-17');
   });
 
-  it('not a later occurrence while the one before is still to do, nor a project', async () => {
+  it('not a later occurrence while the one before is still to do, nor an idea', async () => {
     const user = userEvent.setup();
     await setup([
       { title: 'Laundry', categoryId: 'recurring', recurrence: weekly, dueDate: TODAY },
-      { title: 'Paint the hall', categoryId: 'project', dueDate: d('2026-12-10') },
+      { title: 'Learn piano', categoryId: 'idea', dueDate: d('2026-12-10') },
     ]);
     for (let i = 0; i < 7; i += 1) await user.click(next());
     expect(screen.getByRole('button', { name: 'Done: Laundry' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Done: Paint the hall' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Done: Learn piano' })).toBeDisabled();
+  });
+});
+
+describe('A project on a day ahead (D-202)', () => {
+  /** A project due tomorrow with two subtasks; the store makes their cards. */
+  async function project() {
+    const ctx = testCtx();
+    const user = userEvent.setup();
+    const { store } = await setup([
+      {
+        title: 'Paint the hall',
+        categoryId: 'project',
+        dueDate: d('2026-12-04'),
+        details: [checklistItem('Buy paint', ctx), checklistItem('Tape the edges', ctx)],
+      },
+    ]);
+    const hall = store.getState().cards.find((c) => c.id === 'c0');
+    if (!hall) throw new Error('no project');
+    await store.getState().saveEdits(hall);
+    await user.click(next());
+    return { store, user };
+  }
+
+  it('shows its subtask lines, and ticks one', async () => {
+    const { user } = await project();
+    const box = await screen.findByRole('checkbox', { name: /Buy paint/ });
+    await user.click(box);
+    await waitFor(() => {
+      expect(screen.getByRole('checkbox', { name: /Buy paint/ })).toBeChecked();
+    });
+  });
+
+  it('schedules a subtask from its line', async () => {
+    const { store, user } = await project();
+    await user.click(await screen.findByRole('button', { name: 'Schedule “Tape the edges”' }));
+    await user.click(await screen.findByRole('button', { name: 'File in Next week' }));
+    await waitFor(() => {
+      const tape = store.getState().cards.find((c) => c.title.endsWith('Tape the edges'));
+      expect(tape?.tabId).toBe('nextWeek');
+    });
+  });
+
+  it('moves it to another folder, with Undo', async () => {
+    const { store, user } = await project();
+    await user.click(screen.getByRole('button', { name: 'Move: Paint the hall' }));
+    await user.click(await screen.findByRole('button', { name: 'File in Next week' }));
+    expect(await screen.findByText('Moved “Paint the hall” → Next week')).toBeInTheDocument();
+    expect(store.getState().cards.find((c) => c.id === 'c0')?.tabId).toBe('nextWeek');
+    expect(await screen.findByText('Nothing comes up on this day.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByRole('button', { name: 'Done: Paint the hall' })).toBeEnabled();
+  });
+
+  it('finishes it today, onto today’s done pile', async () => {
+    const { store, user } = await project();
+    await user.click(screen.getByRole('button', { name: 'Done: Paint the hall' }));
+    expect(await screen.findByText('Done today: “Paint the hall”')).toBeInTheDocument();
+    expect(store.getState().cards.find((c) => c.id === 'c0')?.status).toBe('done');
   });
 });

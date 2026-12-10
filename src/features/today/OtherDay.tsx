@@ -3,19 +3,38 @@
  * shows what was done, skipped and left unmarked; a day ahead shows the cards that come up
  * then, laid out by area as on Today, without daily cards or routines. A one-time or
  * recurring card on its own date can be finished from there (13.6, D-201): it goes onto
- * today's done pile, as if moved to today and done. The pencil, or a tap on a past day's
+ * today's done pile, as if moved to today and done. A project works as on Today (D-202):
+ * finished, moved, and its subtask lines ticked or scheduled. The pencil, or a tap on a past day's
  * card, opens it.
  */
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { typeName } from '@domain/cards/typeOptions';
-import { canFinishAhead, cardTableOrder, futureDayCards, pastDay } from '@domain/advance';
+import {
+  canFinishAhead,
+  cardTableOrder,
+  futureDayCards,
+  pastDay,
+  projectLines,
+  routineSpan,
+  subtaskMenuTabs,
+  type FileTarget,
+  type ProjectLine,
+  type SubtaskTarget,
+} from '@domain/advance';
+import { tabLayout } from '@domain/tabs';
+import { formatShortDate } from '@features/cardEditor/formatShortDate';
 import { kindOf, type Card, type LocalDate } from '@domain/model';
 import { hrefForCard, navigate } from '@app/router';
 import { CardMetricsStrip } from '@features/metrics/CardMetricsStrip';
 import { useAppStore } from '@state/index';
 import { CardSlot, CardSlotGrid } from '@ui/CardSlotGrid/CardSlotGrid';
 import { MiniCard } from '@ui/MiniCard/MiniCard';
+import { FolderMenu } from './FolderMenu';
+import { ProjectLines } from './ProjectLines';
+import { projectTag } from './projectTag';
+import { subtaskScheduledMessage } from './subtaskMessages';
 import { TodayCard } from './TodayCard';
+import { useProjectCapacity } from './useRoutineCapacity';
 import { useTableFit } from './useTableFit';
 import styles from './Today.module.css';
 
@@ -92,6 +111,66 @@ function FutureDay({ date }: { date: LocalDate }) {
   const showToast = useAppStore((s) => s.showToast);
   const startFollowUp = useAppStore((s) => s.startFollowUp);
   const busy = useRef(new Set<string>());
+  const moveInBox = useAppStore((s) => s.moveInBox);
+  const undoMoveInBox = useAppStore((s) => s.undoMoveInBox);
+  const tickSubtask = useAppStore((s) => s.tickSubtask);
+  const scheduleSubtask = useAppStore((s) => s.scheduleSubtask);
+  const undoScheduleSubtask = useAppStore((s) => s.undoScheduleSubtask);
+  const dismissToast = useAppStore((s) => s.dismissToast);
+  const projectCapacity = useProjectCapacity(fit?.cardWidth);
+  /** A project being moved, or one of its subtasks being scheduled, by tap (D-202). */
+  const [moving, setMoving] = useState<{ card: Card; subtask?: ProjectLine } | null>(null);
+  const closeMenu = useCallback(() => {
+    setMoving(null);
+  }, [setMoving]);
+
+  const once = async (id: string, action: () => Promise<void>) => {
+    if (busy.current.has(id)) return;
+    busy.current.add(id);
+    try {
+      await action();
+    } finally {
+      busy.current.delete(id);
+    }
+  };
+
+  const where = (target: FileTarget) =>
+    'date' in target
+      ? formatShortDate(target.date)
+      : (tabLayout(today, settings).tabs.find((t) => t.id === target.tabId)?.label ?? target.tabId);
+
+  const move = (card: Card, target: FileTarget) =>
+    void once(card.id, async () => {
+      const change = await moveInBox(card.id, target);
+      if (!change) return;
+      showToast({
+        message: `Moved “${card.title}” → ${where(target)}`,
+        actionLabel: 'Undo',
+        onAction: () => void undoMoveInBox(change),
+      });
+    });
+
+  const schedule = (row: ProjectLine, target: SubtaskTarget) => {
+    const card = row.card;
+    if (!card) return;
+    void once(card.id, async () => {
+      const change = await scheduleSubtask(card.id, target);
+      if (!change) return;
+      showToast({
+        message: subtaskScheduledMessage(row.line.text.trim(), target, today, settings),
+        actionLabel: 'Undo',
+        onAction: () => void undoScheduleSubtask(change),
+      });
+    });
+  };
+
+  const file = (target: FileTarget) => {
+    const current = moving;
+    setMoving(null);
+    if (!current) return;
+    if (current.subtask) schedule(current.subtask, target);
+    else move(current.card, target);
+  };
 
   /** Finished ahead: done today, onto today's done pile, with Undo (13.6, D-201). */
   const finish = async (card: Card) => {
@@ -128,9 +207,20 @@ function FutureDay({ date }: { date: LocalDate }) {
           {coming.map(({ card, part, first }) => {
             const kind = kindOf(card.categoryId, categories);
             const finishable = canFinishAhead(card, kind, date, today);
+            const lines =
+              kind === 'project'
+                ? projectLines(
+                    card,
+                    cards.filter((c) => c.projectId === card.id),
+                    today,
+                    settings,
+                  )
+                : null;
+            const span = lines ? routineSpan(lines.length, projectCapacity) : 1;
             return (
               <CardSlot
                 key={card.id}
+                span={span}
                 area={part}
                 areaLabel={first && part ? settings.dayPartNames[part] : undefined}
               >
@@ -140,12 +230,36 @@ function FutureDay({ date }: { date: LocalDate }) {
                     kind={kind ?? 'oneTime'}
                     categoryLabel={typeName(card, categories, settings.mode)}
                     onComplete={() => void finish(card)}
-                    onSkip={() => undefined}
+                    onSkip={() => {
+                      dismissToast();
+                      setMoving({ card });
+                    }}
                     onEdit={() => {
                       open(card);
                     }}
                     disabled={!finishable}
-                    noMove
+                    // Only a project moves from here (D-202); nothing is skipped ahead.
+                    inBox={kind === 'project'}
+                    noMove={kind !== 'project'}
+                    project={projectTag(card, cards)}
+                    fill={span > 1}
+                    body={
+                      lines && (
+                        <ProjectLines
+                          lines={lines}
+                          overflowing={lines.length > projectCapacity[2]}
+                          onTick={(row, checked) => void tickSubtask(card.id, row.line.id, checked)}
+                          onOpen={(row) => {
+                            if (row.card) open(row.card);
+                          }}
+                          onSchedule={(row) => {
+                            if (!row.card) return;
+                            dismissToast();
+                            setMoving({ card: row.card, subtask: row });
+                          }}
+                        />
+                      )
+                    }
                     metrics={<CardMetricsStrip card={card} />}
                   />
                 </div>
@@ -154,6 +268,35 @@ function FutureDay({ date }: { date: LocalDate }) {
           })}
         </CardSlotGrid>
       )}
+      {/* The menu's own taps and swipes don't change the day (D-200). */}
+      <div
+        className={styles.contents}
+        onPointerDown={(event) => {
+          event.stopPropagation();
+        }}
+      >
+        <FolderMenu
+          card={moving?.card ?? null}
+          kind={moving?.subtask ? 'oneTime' : 'project'}
+          tabs={moving ? subtaskMenuTabs(today, settings) : []}
+          mode="tap"
+          today={today}
+          fromBox={!moving?.subtask}
+          onFile={file}
+          onClose={closeMenu}
+          schedule={
+            moving?.subtask && {
+              name: moving.subtask.line.text.trim(),
+              scheduled: moving.subtask.place !== null,
+              onBack: () => {
+                const row = moving.subtask;
+                setMoving(null);
+                if (row) schedule(row, 'project');
+              },
+            }
+          }
+        />
+      </div>
     </div>
   );
 }

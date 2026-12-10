@@ -201,9 +201,14 @@ describe('canFinishAhead (13.6, D-201)', () => {
     expect(canFinishAhead(laundry, 'recurring', d('2026-12-10'), TODAY)).toBe(false);
   });
 
-  it('not projects, ideas or daily cards', () => {
+  it('a project on its date too (D-202)', () => {
+    const hall = active({ categoryId: 'project', dueDate: d('2026-12-08') });
+    expect(canFinishAhead(hall, 'project', d('2026-12-08'), TODAY)).toBe(true);
+  });
+
+  it('not ideas or daily cards', () => {
     const date = d('2026-12-08');
-    for (const kind of ['project', 'idea', 'daily'] as const) {
+    for (const kind of ['idea', 'daily'] as const) {
       const card = active({ categoryId: kind, dueDate: date });
       expect(canFinishAhead(card, kind, date, TODAY)).toBe(false);
     }

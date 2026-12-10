@@ -184,3 +184,48 @@ test('a later laundry can’t be done ahead while this Monday’s waits', async 
   for (let i = 0; i < 7; i += 1) await page.getByRole('button', { name: /^Next day/ }).click();
   await expect(page.getByRole('button', { name: 'Done: Laundry' })).toBeDisabled();
 });
+
+// A project on a day ahead works as on Today (D-202).
+test('a project on a day ahead: tick a subtask, schedule one, move it', async ({
+  page,
+}, testInfo) => {
+  await openHousehold(page, testInfo);
+  await page.goto('/#/card/h-hall');
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit card' })).toBeVisible();
+  await page.getByLabel('Date').fill('2026-12-09');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(heading(page)).toHaveText('Today');
+
+  await go(page, 1);
+  await go(page, 1);
+  await expect(heading(page)).toHaveText('Wednesday');
+  await settled(page);
+  const day = page.getByRole('list', { name: 'Cards on this day' });
+  await expect(day.getByRole('heading', { name: 'Paint the hall' })).toBeVisible();
+  await expect(day.getByRole('button', { name: 'Done: Paint the hall' })).toBeEnabled();
+
+  // Tick a subtask on the card.
+  await day.getByRole('checkbox', { name: /Tape the edges/ }).click();
+  await expect(day.getByRole('checkbox', { name: /Tape the edges/ })).toBeChecked();
+  await settled(page);
+  await captureScreen(page, testInfo, 'day-ahead-project');
+
+  // Schedule one from its line.
+  await day.getByRole('button', { name: 'Schedule “First coat”' }).click();
+  await page.getByRole('button', { name: 'File in Next week' }).click();
+  await expect(
+    day.getByRole('button', { name: /^Schedule “First coat”, in Next week/ }),
+  ).toBeVisible();
+  await expect(heading(page)).toHaveText('Wednesday');
+
+  // Move the project to next week.
+  // The lines cover the middle of the move half; a person taps its ▷▷ at the top.
+  await day
+    .getByRole('button', { name: 'Move: Paint the hall' })
+    .click({ position: { x: 30, y: 16 } });
+  await page.getByRole('button', { name: 'File in Next week' }).click();
+  await expect(page.getByText('Moved “Paint the hall” → Next week')).toBeVisible();
+  await expect(page.getByText('Nothing comes up on this day.')).toBeVisible();
+  await expect(heading(page)).toHaveText('Wednesday');
+});

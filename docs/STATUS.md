@@ -5,7 +5,7 @@
 ## Current position
 - **Phase:** 13 — Polish from daily use
 - **Branch:** `phase-13-solo-polish` (started again from `main` after PR #17, 13.1–13.2, merged)
-- **State:** 13.1 and 13.2 merged in PR #17. 13.3 (checklist typing lag) done 2026-12-10 (D-197). 13.4 (scrolling over a routine) done 2026-12-10 (D-199). 13.5 (the day pager) done 2026-12-10 (D-200). 13.6 (finishing ahead) done 2026-12-10 (D-201); 13.7 to come (D-198).
+- **State:** 13.1 and 13.2 merged in PR #17. 13.3 (checklist typing lag) done 2026-12-10 (D-197). 13.4 (scrolling over a routine) done 2026-12-10 (D-199). 13.5 (the day pager) done 2026-12-10 (D-200). 13.6 (finishing ahead) done 2026-12-10 (D-201), with projects on a day ahead added (D-202); 13.7 to come (D-198).
 
 ## Next up
 **13.7 Changing a past day** (PLAN 13.7, D-198): on a past day, mark a card done or skipped, or clear its mark, for daily, recurring and one-time cards; a one-time card no longer done goes back on today's table. The phase's PR opens after 13.7.
@@ -133,10 +133,14 @@ None.
 - [x] 13.3 Typing in a long checklist stays quick — 2026-12-10 (D-197)
 - [x] 13.4 Scrolling Today over a routine — 2026-12-10 (D-199)
 - [x] 13.5 Swiping between days: the day pager — 2026-12-10 (D-198, D-200)
-- [x] 13.6 Finishing a card from a future day — 2026-12-10 (D-201)
+- [x] 13.6 Finishing a card from a future day — 2026-12-10 (D-201, D-202)
 - [ ] 13.7 Changing a past day
 
 ## Hand-off notes (latest first)
+
+### 2026-12-10 — Part 13.6, projects on a day ahead
+- Built (D-202): `FutureDay` in `OtherDay.tsx` draws a project with `ProjectLines` and its span, and opens `FolderMenu` (tap mode) to move the project or schedule a subtask; `canFinishAhead` takes projects. Tests: `otherDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts`.
+- On a project with lines, the lines cover the middle of the right (move) half, on Today as well; only its top, with ▷▷, takes a tap. The E2E test taps there.
 
 ### 2026-12-10 — Part 13.6
 - Built (D-201): `canFinishAhead` in `src/domain/advance/otherDay.ts`; `FutureDay` in `OtherDay.tsx` finishes with `completeInBox` and shows the toast. Tests: `otherDay.test.ts`, `TodayDays.test.tsx`, `e2e/dayPager.spec.ts`.
