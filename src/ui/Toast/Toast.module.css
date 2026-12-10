@@ -10,6 +10,9 @@
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-toast);
   font-size: var(--text-sm);
+  /* Swiped sideways to close (13.2); the page still scrolls up and down. */
+  touch-action: pan-y;
+  user-select: none;
 }
 
 .message {

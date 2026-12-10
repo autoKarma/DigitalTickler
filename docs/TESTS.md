@@ -59,3 +59,5 @@ Files a test writes for upload go through `plainPath` (`e2e/files.ts`). A file c
 | Added 4: hard-to-start setting | `hardToStart`, `settings` | `features/settings` |
 | Backup, restore, storage | `backup`, `journeys` (first week, every household) | `data/backup`, `state/backup` |
 | Accessibility, keyboard | `a11y` | — |
+| Editor's button row on one line (13.1, D-195) | `editorBar` | `features/cardEditor` |
+| Swipe a toast away (13.2, D-196) | `toastSwipe` | `ui/Toast` |
